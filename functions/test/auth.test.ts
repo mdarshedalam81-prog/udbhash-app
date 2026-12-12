@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert';
-import { hashPassword, verifyPassword } from '../src/passwordUtils';
+import { hashPassword, verifyPassword } from '../lib/passwordUtils.js';
 
 test('Password hashing and verification should succeed', async () => {
   const plain = 'secretPassword123';
