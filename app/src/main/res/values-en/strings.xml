@@ -1,0 +1,210 @@
+<resources>
+    <string name="app_name">Udbhash</string>
+    <string name="school_name_primary">Ujangram Secondary School</string>
+    <string name="brand_name_bengali">UDBHASH</string>
+    <string name="brand_name_english">UDBHASH</string>
+    <string name="brand_tagline">Ujangram Secondary School • Powered by UDBHASH</string>
+    <string name="splash_brand_bn">উদ্ভাস</string>
+    <string name="splash_brand_en">UDBHASH</string>
+    <string name="splash_tagline">আলোর পথে, জ্ঞানের সাথে</string>
+    <string name="splash_loading">Loading UDBHASH • Ujangram Secondary School...</string>
+
+    <!-- Onboarding Page 1 -->
+    <string name="onboarding_page_1_tag">SMART LEARNING</string>
+    <string name="onboarding_page_1_title">A New Horizon in Smart Education</string>
+    <string name="onboarding_page_1_desc">Simplify and enrich teaching and learning experiences through modern digital technology.</string>
+
+    <!-- Onboarding Page 2 -->
+    <string name="onboarding_page_2_tag">SEAMLESS COMMUNICATION</string>
+    <string name="onboarding_page_2_title">Effortless Campus Communication</string>
+    <string name="onboarding_page_2_desc">Bring essential updates and collaboration between teachers, students, and guardians into one place.</string>
+
+    <!-- Onboarding Page 3 -->
+    <string name="onboarding_page_3_tag">SMART SCHOOL MANAGEMENT</string>
+    <string name="onboarding_page_3_title">School Administration Made Simple</string>
+    <string name="onboarding_page_3_desc">Manage attendance, routines, exams, results, fees, and notices effortlessly from anywhere.</string>
+
+    <!-- Onboarding Actions & Accessibility -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_get_started">Get Started</string>
+    <string name="onboarding_logo_desc">Udbhash brand logo</string>
+    <string name="onboarding_page_indicator_desc">Page %1$d of %2$d</string>
+
+    <!-- Auth Shared -->
+    <string name="auth_or_divider">OR</string>
+    <string name="auth_google_sign_in">Continue with Google</string>
+    <string name="auth_back_to_login">Back to Login</string>
+    <string name="auth_show_password">Show password</string>
+    <string name="auth_hide_password">Hide password</string>
+
+    <!-- Login Screen -->
+    <string name="login_welcome_title">Welcome Back</string>
+    <string name="login_welcome_subtitle">UDBHASH • Sign in using your ID or Mobile Number</string>
+    <string name="login_google_only_subtitle">Sign in securely with your Google account to access UDBHASH Smart Campus</string>
+    <string name="login_google_card_title">Secure Google Access</string>
+    <string name="login_google_card_desc">Students, teachers, guardians, staff, and school administrators can sign in or register directly using their Gmail account below.</string>
+    <string name="login_google_tip">No separate password is required — tap the Google button above and pick your Gmail account.</string>
+    <string name="login_identifier_label">School ID / Student ID / Mobile Number</string>
+    <string name="login_identifier_hint">e.g., STU-2026-01 or 017XXXXXXXX</string>
+    <string name="login_password_label">Password</string>
+    <string name="login_remember_me">Remember me</string>
+    <string name="login_forgot_password">Forgot password?</string>
+    <string name="login_primary_button">Sign In</string>
+    <string name="login_no_account">Don\'t have an account?</string>
+    <string name="login_create_account">Create New Account</string>
+    <string name="retry_button">Try Again</string>
+
+    <!-- Signup Screen -->
+    <string name="signup_title">Registration Request</string>
+    <string name="signup_subtitle">Provide accurate information to create your account (subject to school admin approval)</string>
+    <string name="signup_google_subtitle">Submit your school registration request securely using your Google account</string>
+    <string name="signup_full_name_label">Full Name</string>
+    <string name="signup_school_code_label">School ID or Registration Code</string>
+    <string name="signup_mobile_label">Mobile Number</string>
+    <string name="signup_password_label">Password</string>
+    <string name="signup_confirm_password_label">Confirm Password</string>
+    <string name="signup_account_type_label">Select Account Type</string>
+    <string name="signup_admin_notice">For security, new accounts are activated after verification and approval by school administration.</string>
+    <string name="signup_google_notice">Next, pick your Google (Gmail) account to link your profile. Your dashboard unlocks after school admin approval.</string>
+    <string name="signup_submit_button">Submit Registration Request</string>
+    <string name="signup_google_submit_button">Continue with Google to Register</string>
+    <string name="signup_have_account">Already have an account?</string>
+    <string name="signup_login_link">Sign In</string>
+
+    <!-- Forgot Password Screen -->
+    <string name="forgot_title">Password Recovery</string>
+    <string name="forgot_subtitle">Enter your School/Student ID and registered mobile number to request a password reset</string>
+    <string name="forgot_submit_button">Send Reset Request</string>
+
+    <!-- Session & Pending Approval -->
+    <string name="pending_title">Pending Approval</string>
+    <string name="pending_subtitle">Your registration request has been submitted successfully. Your dashboard will unlock once approved by your school administration.</string>
+    <string name="rejected_title">Application Not Approved</string>
+    <string name="rejected_subtitle">Please contact your school administration office for further details.</string>
+    <string name="sign_out_button">Sign Out</string>
+    <string name="complete_profile_title">Complete School Profile</string>
+    <string name="complete_profile_subtitle">Link your school details and role to your Google account</string>
+
+    <!-- Staff Dashboard Specific -->
+    <string name="staff_dashboard_title">Staff Dashboard</string>
+    <string name="staff_welcome_prefix">Welcome,</string>
+    <string name="staff_nav_overview">Overview</string>
+    <string name="staff_nav_attendance">Attendance &amp; Leave</string>
+    <string name="staff_nav_duties">Duties &amp; Tasks</string>
+    <string name="staff_nav_payroll">Payroll &amp; Documents</string>
+    <string name="staff_nav_communication">Notices &amp; Contact</string>
+
+    <!-- Attendance & Leave -->
+    <string name="staff_attendance_today">Today\'s Shift &amp; Attendance</string>
+    <string name="staff_check_in">Check In</string>
+    <string name="staff_check_out">Check Out</string>
+    <string name="staff_checked_in_status">Checked In</string>
+    <string name="staff_checked_out_status">Shift Completed Today</string>
+    <string name="staff_apply_leave">Apply for Leave</string>
+    <string name="staff_leave_history">Leave Request History</string>
+    <string name="staff_leave_type">Leave Type</string>
+    <string name="staff_leave_reason">Reason for Leave</string>
+    <string name="staff_leave_start_date">Start Date</string>
+    <string name="staff_leave_end_date">End Date</string>
+    <string name="staff_submit_leave_btn">Submit Request</string>
+
+    <!-- Duties & Tasks -->
+    <string name="staff_duties_title">Assigned Duties &amp; Tasks</string>
+    <string name="staff_pending_duties">Active Duties</string>
+    <string name="staff_completed_duties">Completed Duties</string>
+    <string name="staff_mark_complete">Mark Completed</string>
+
+    <!-- Salary & Documents -->
+    <string name="staff_salary_title">Salary &amp; Payment History</string>
+    <string name="staff_official_docs_title">Official Documents</string>
+    <string name="staff_view_doc">View Document</string>
+
+    <!-- Communication & Notices -->
+    <string name="staff_contact_admin">Contact School Administration</string>
+    <string name="staff_school_notices">Notice Board</string>
+    <string name="staff_holiday_calendar">Holiday Calendar</string>
+    <string name="staff_send_message_btn">Send Message</string>
+
+    <!-- Unified Navigation System Strings -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_profile">My Profile</string>
+    <string name="nav_notifications">Notifications</string>
+    <string name="nav_messages">Messages &amp; Chat</string>
+    <string name="nav_help">Help &amp; Support</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_logout">Logout</string>
+    <string name="nav_drawer_title">Navigation Menu</string>
+    <string name="nav_section_modules">Core Modules</string>
+    <string name="nav_section_common">General</string>
+    <string name="nav_role_switch_hint">Role-based dashboard menu</string>
+
+    <!-- Logout Confirmation -->
+    <string name="logout_dialog_title">Confirm Logout</string>
+    <string name="logout_dialog_message">Are you sure you want to log out from Udbhash?</string>
+    <string name="logout_dialog_confirm">Logout</string>
+    <string name="logout_dialog_cancel">Cancel</string>
+
+    <!-- Role Nav: Super Admin -->
+    <string name="nav_sa_school_mgmt">School Management</string>
+    <string name="nav_sa_admins">School Administrators</string>
+    <string name="nav_sa_system_overview">System Overview</string>
+    <string name="nav_sa_global_reports">Global Network Reports</string>
+    <string name="nav_sa_system_settings">System Configuration</string>
+
+    <!-- Role Nav: School Admin -->
+    <string name="nav_adm_students">Students</string>
+    <string name="nav_adm_teachers">Teachers</string>
+    <string name="nav_adm_staff">Staff Members</string>
+    <string name="nav_adm_admissions">Admissions</string>
+    <string name="nav_adm_classes">Classes &amp; Sections</string>
+    <string name="nav_adm_attendance">Attendance</string>
+    <string name="nav_adm_exams">Exams &amp; Results</string>
+    <string name="nav_adm_fees">Fees &amp; Payments</string>
+    <string name="nav_library">Digital Library</string>
+    <string name="nav_ai_hub">AI Chatbot &amp; Learning</string>
+    <string name="nav_adm_notices">Notice Publishing</string>
+    <string name="nav_adm_reports">Institutional Reports</string>
+
+    <!-- Role Nav: Teacher -->
+    <string name="nav_tea_classes">My Classes</string>
+    <string name="nav_tea_routine">Class Routine</string>
+    <string name="nav_tea_attendance">Student Attendance</string>
+    <string name="nav_tea_homework">Homework &amp; Assignments</string>
+    <string name="nav_tea_exams">Exams &amp; Marks</string>
+    <string name="nav_tea_materials">Study Materials</string>
+    <string name="nav_tea_notices">Teacher Notices</string>
+
+    <!-- Role Nav: Student -->
+    <string name="nav_stu_routine">Daily Class Routine</string>
+    <string name="nav_stu_attendance">My Attendance</string>
+    <string name="nav_stu_results">Results &amp; Gradesheet</string>
+    <string name="nav_stu_homework">Homework</string>
+    <string name="nav_stu_materials">Books &amp; Study Notes</string>
+    <string name="nav_stu_notices">Student Notices</string>
+    <string name="nav_stu_calendar">Academic Calendar</string>
+
+    <!-- Role Nav: Guardian -->
+    <string name="nav_gua_children">Children Profiles</string>
+    <string name="nav_gua_homework">Homework &amp; Lessons</string>
+    <string name="nav_gua_attendance">Daily Attendance</string>
+    <string name="nav_gua_results">Exam Results</string>
+    <string name="nav_gua_fees">Tuition Fees &amp; Payments</string>
+    <string name="nav_gua_teachers">Teacher Communication</string>
+    <string name="nav_gua_notices">Guardian Notices</string>
+
+    <!-- Role Nav: Staff -->
+    <string name="nav_stf_duties">Assigned Duties</string>
+    <string name="nav_stf_attendance">Daily Staff Attendance</string>
+    <string name="nav_stf_leave">Leave Applications</string>
+    <string name="nav_stf_salary">Salary &amp; Payroll</string>
+    <string name="nav_stf_notices">Staff Circulars</string>
+    <string name="nav_stf_schedule">Work Schedule</string>
+
+    <!-- Communication & Notification Center -->
+    <string name="comm_notice_board_title">Smart Notice Board</string>
+    <string name="comm_sa_notice_board_title">Central Notice Board</string>
+    <string name="comm_messaging_hub_title">Messaging &amp; Chat Hub</string>
+    <string name="comm_notification_center_title">Notifications &amp; Alerts</string>
+    <string name="comm_notification_prefs_title">Notification &amp; Push Preferences</string>
+</resources>

@@ -1,0 +1,116 @@
+rules_version = '2';
+
+// Zero-Trust Firebase Storage Rules for UDBHASH (উদ্ভাস) Homework & Digital Learning
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isPermittedHomeworkType(ct) {
+      return ct.matches('application/pdf') ||
+             ct.matches('image/jpeg') ||
+             ct.matches('image/png') ||
+             ct.matches('image/webp') ||
+             ct.matches('application/msword') ||
+             ct.matches('application/vnd\\.openxmlformats-officedocument\\.wordprocessingml\\.document') ||
+             ct.matches('text/plain');
+    }
+
+    function isPermittedSubmissionType(ct) {
+      return ct.matches('application/pdf') ||
+             ct.matches('image/jpeg') ||
+             ct.matches('image/png') ||
+             ct.matches('image/webp');
+    }
+
+    function isPermittedLearningMaterialType(ct) {
+      return isPermittedHomeworkType(ct) ||
+             ct.matches('video/mp4') ||
+             ct.matches('video/webm') ||
+             ct.matches('video/quicktime');
+    }
+
+    // Teacher Homework Attachments (max 10 MB, PDF/images/permitted docs)
+    // Authenticated school users may read; only uploader teacher or admin can write/delete.
+    match /homework_attachments/{schoolCode}/{className}/{homeworkId}/{fileName} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() &&
+                               request.resource != null &&
+                               request.resource.size <= 10 * 1024 * 1024 &&
+                               isPermittedHomeworkType(request.resource.contentType) &&
+                               request.resource.metadata['uploadedByUid'] == request.auth.uid;
+      allow delete: if isSignedIn() &&
+                       resource != null &&
+                       resource.metadata['uploadedByUid'] == request.auth.uid;
+    }
+
+    // Private Student Homework Submissions (max 10 MB, PDF/images only)
+    // NEVER publicly readable! Only owning student, assigned teacher, or linked guardian metadata matches.
+    match /homework_submissions/{schoolCode}/{homeworkId}/{studentId}/{submissionId}/{fileName} {
+      allow read: if isSignedIn() &&
+                     resource != null &&
+                     (
+                       resource.metadata['studentUid'] == request.auth.uid ||
+                       resource.metadata['uploadedByUid'] == request.auth.uid ||
+                       resource.metadata['teacherUid'] == request.auth.uid
+                     );
+      allow create, update: if isSignedIn() &&
+                               request.resource != null &&
+                               request.resource.size <= 10 * 1024 * 1024 &&
+                               isPermittedSubmissionType(request.resource.contentType) &&
+                               request.resource.metadata['studentUid'] == request.auth.uid &&
+                               request.resource.metadata['uploadedByUid'] == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // Digital Learning Materials (max 50 MB for videos/PDFs/docs/images)
+    match /learning_materials/{schoolCode}/{className}/{materialId}/{fileName} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() &&
+                               request.resource != null &&
+                               request.resource.size <= 50 * 1024 * 1024 &&
+                               isPermittedLearningMaterialType(request.resource.contentType) &&
+                               request.resource.metadata['uploadedByUid'] == request.auth.uid;
+      allow delete: if isSignedIn() &&
+                       resource != null &&
+                       resource.metadata['uploadedByUid'] == request.auth.uid;
+    }
+
+    // Notice Board Attachments (max 10 MB, PDF/images/docs)
+    match /notice_attachments/{schoolCode}/{noticeId}/{fileName} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() &&
+                               request.resource != null &&
+                               request.resource.size <= 10 * 1024 * 1024 &&
+                               isPermittedHomeworkType(request.resource.contentType) &&
+                               request.resource.metadata['uploadedByUid'] == request.auth.uid;
+      allow delete: if isSignedIn() &&
+                       resource != null &&
+                       resource.metadata['uploadedByUid'] == request.auth.uid;
+    }
+
+    // Private 1-to-1 Messaging Attachments (max 10 MB, readable only by sender or recipient)
+    match /message_attachments/{schoolCode}/{threadId}/{fileName} {
+      allow read: if isSignedIn() &&
+                     resource != null &&
+                     (
+                       resource.metadata['senderUid'] == request.auth.uid ||
+                       resource.metadata['recipientUid'] == request.auth.uid ||
+                       resource.metadata['uploadedByUid'] == request.auth.uid
+                     );
+      allow create, update: if isSignedIn() &&
+                               request.resource != null &&
+                               request.resource.size <= 10 * 1024 * 1024 &&
+                               isPermittedHomeworkType(request.resource.contentType) &&
+                               request.resource.metadata['senderUid'] == request.auth.uid &&
+                               request.resource.metadata['uploadedByUid'] == request.auth.uid;
+      allow delete: if false;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

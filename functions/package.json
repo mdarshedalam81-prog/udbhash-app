@@ -1,0 +1,28 @@
+{
+  "name": "udbhash-auth-functions",
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test lib/test/**/*.test.js",
+    "serve": "npm run build && firebase emulators:start --only functions",
+    "start": "node lib/index.js",
+    "deploy": "firebase deploy --only functions"
+  },
+  "engines": {
+    "node": "18"
+  },
+  "main": "lib/index.js",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "firebase-admin": "^12.1.0",
+    "firebase-functions": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "typescript": "^5.4.5"
+  },
+  "private": true
+}

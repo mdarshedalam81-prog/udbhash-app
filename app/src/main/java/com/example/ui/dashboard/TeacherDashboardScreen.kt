@@ -1,0 +1,425 @@
+package com.example.ui.dashboard
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.AssignmentTurnedIn
+import androidx.compose.material.icons.rounded.Class
+import androidx.compose.material.icons.rounded.EventAvailable
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.R
+import com.example.model.SchoolUserProfile
+import com.example.ui.theme.BengaliFontFamily
+import com.example.ui.theme.BrandDisplayFontFamily
+import com.example.ui.theme.UdbhashAmber
+import com.example.ui.theme.UdbhashBrandDark
+import com.example.ui.theme.UdbhashBrandDivider
+import com.example.ui.theme.UdbhashCanvas
+import com.example.ui.theme.UdbhashCardBorder
+import com.example.ui.theme.UdbhashCyan
+import com.example.ui.theme.UdbhashCyanBright
+import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashPureWhite
+import com.example.ui.theme.UdbhashRoyalBlue
+import com.example.ui.theme.UdbhashSlateText
+import com.example.ui.theme.UdbhashSuccessGreen
+import com.example.ui.theme.UdbhashWhiteText
+import com.example.ui.theme.localizedString
+import com.example.ui.theme.tr
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TeacherDashboardScreen(
+    profile: SchoolUserProfile,
+    onSignOutClick: () -> Unit,
+    onOpenRoutineCalendar: () -> Unit = {},
+    onOpenAttendance: () -> Unit = {},
+    onOpenExamsResults: () -> Unit = {},
+    onOpenHomework: () -> Unit = {},
+    onOpenLearningMaterials: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    Scaffold(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("teacher_dashboard_screen"),
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(36.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            color = UdbhashPureWhite,
+                            border = BorderStroke(1.dp, UdbhashCardBorder)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.udbhash_app_icon_1796696575306),
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(2.dp)
+                                    .clip(RoundedCornerShape(8.dp)),
+                                contentScale = ContentScale.Fit
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = tr("উদ্ভাস — শিক্ষক ড্যাশবোর্ড", "UDBHASH — Teacher Dashboard"),
+                                fontFamily = BengaliFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = UdbhashNavy
+                            )
+                            Text(
+                                text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয় • কোড: ${profile.schoolCode}", "Ujangram Secondary School • Code: ${profile.schoolCode}"),
+                                fontFamily = BengaliFontFamily,
+                                fontSize = 11.sp,
+                                color = UdbhashRoyalBlue
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = onSignOutClick,
+                        modifier = Modifier.testTag("teacher_sign_out_button")
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = localizedString(id = R.string.sign_out_button), tint = UdbhashNavy)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = UdbhashPureWhite)
+            )
+        },
+        containerColor = UdbhashCanvas
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = UdbhashBrandDark,
+                    border = BorderStroke(1.dp, UdbhashBrandDivider)
+                ) {
+                    Box(
+                        modifier = Modifier.padding(18.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Surface(
+                                        modifier = Modifier.size(46.dp),
+                                        shape = CircleShape,
+                                        color = UdbhashCyanBright.copy(alpha = 0.2f)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.School,
+                                                contentDescription = null,
+                                                tint = UdbhashCyanBright,
+                                                modifier = Modifier.size(26.dp)
+                                            )
+                                        }
+                                    }
+                                    Column {
+                                        Text(
+                                            text = tr("উদ্ভাস ডিজিটাল ক্যাম্পাস", "UDBHASH Digital Campus"),
+                                            fontFamily = BengaliFontFamily,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = UdbhashCyanBright
+                                        )
+                                        Text(
+                                            text = profile.fullName,
+                                            fontFamily = BengaliFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 18.sp,
+                                            color = UdbhashWhiteText
+                                        )
+                                        Text(
+                                            text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School"),
+                                            fontFamily = BengaliFontFamily,
+                                            fontSize = 11.sp,
+                                            color = UdbhashWhiteText.copy(alpha = 0.88f)
+                                        )
+                                    }
+                                }
+                                Surface(shape = RoundedCornerShape(8.dp), color = UdbhashRoyalBlue) {
+                                    Text(
+                                        text = tr("শিক্ষক", "TEACHER"),
+                                        fontFamily = BengaliFontFamily,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = UdbhashWhiteText,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    TeacherMetricCard(
+                        title = tr("আজকের ক্লাস", "Today's Classes"),
+                        value = tr("৪ টি", "4"),
+                        icon = Icons.Rounded.Class,
+                        color = UdbhashRoyalBlue,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TeacherMetricCard(
+                        title = tr("অ্যাসাইনমেন্ট", "Assignments"),
+                        value = tr("২৮ জমা", "28 Submitted"),
+                        icon = Icons.Rounded.AssignmentTurnedIn,
+                        color = UdbhashCyan,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TeacherMetricCard(
+                        title = tr("পাঠ পরিকল্পনা", "Lesson Plan"),
+                        value = tr("৮০% সম্পন্ন", "80% Done"),
+                        icon = Icons.AutoMirrored.Rounded.MenuBook,
+                        color = UdbhashAmber,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            item {
+                Text(
+                    text = tr("আজকের ক্লাস রুটিন ও উপস্থিতি", "Today's Routine & Attendance"),
+                    fontFamily = BengaliFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = UdbhashNavy
+                )
+            }
+
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = UdbhashPureWhite,
+                    border = BorderStroke(1.dp, UdbhashCardBorder),
+                    shadowElevation = 2.dp
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(
+                                text = tr("দশম শ্রেণি • পদার্থবিজ্ঞান", "Class 10 • Physics"),
+                                fontFamily = BengaliFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = UdbhashNavy
+                            )
+                            Text(
+                                text = tr("১০:০০ - ১০:৪৫", "10:00 AM - 10:45 AM"),
+                                fontFamily = BrandDisplayFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 11.sp,
+                                color = UdbhashRoyalBlue
+                            )
+                        }
+                        Text(
+                            text = tr("অধ্যায় ৪: কাজ, ক্ষমতা ও শক্তি • উপস্থিতি গ্রহণ সম্পন্ন", "Chapter 4: Work, Power & Energy • Attendance Recorded"),
+                            fontFamily = BengaliFontFamily,
+                            fontSize = 12.sp,
+                            color = UdbhashSlateText
+                        )
+                    }
+                }
+            }
+
+            item {
+                androidx.compose.material3.Button(
+                    onClick = onOpenRoutineCalendar,
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("teacher_dashboard_open_routine_button")
+                ) {
+                    Text(
+                        text = tr("সাপ্তাহিক রুটিন ও একাডেমিক ক্যালেন্ডার দেখুন", "View Weekly Routine & Academic Calendar"),
+                        fontFamily = BengaliFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+
+            item {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = onOpenAttendance,
+                    border = BorderStroke(1.dp, UdbhashRoyalBlue),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = UdbhashPureWhite),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("teacher_dashboard_open_attendance_button")
+                ) {
+                    Text(
+                        text = tr("শিক্ষার্থী হাজিরা গ্রহণ ও আমার উপস্থিতি দেখুন", "Take Student Attendance & View My Attendance"),
+                        fontFamily = BengaliFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = UdbhashRoyalBlue
+                    )
+                }
+            }
+
+            item {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = onOpenExamsResults,
+                    border = BorderStroke(1.dp, UdbhashCardBorder),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = UdbhashPureWhite),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("teacher_dashboard_open_exams_button")
+                ) {
+                    Text(
+                        text = tr("পরীক্ষার নম্বর এন্ট্রি ও শ্রেণির ফলাফল দেখুন", "Enter Exam Marks & View Class Results"),
+                        fontFamily = BengaliFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = UdbhashNavy
+                    )
+                }
+            }
+
+            item {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = onOpenHomework,
+                    border = BorderStroke(1.dp, UdbhashRoyalBlue),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = UdbhashPureWhite),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("teacher_dashboard_open_homework_button")
+                ) {
+                    Text(
+                        text = tr("বাড়ির কাজ প্রদান ও মূল্যায়ন প্যানেল", "Homework Assignment & Evaluation Panel"),
+                        fontFamily = BengaliFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = UdbhashRoyalBlue
+                    )
+                }
+            }
+
+            item {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = onOpenLearningMaterials,
+                    border = BorderStroke(1.dp, UdbhashCyan),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = UdbhashPureWhite),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("teacher_dashboard_open_materials_button")
+                ) {
+                    Text(
+                        text = tr("ডিজিটাল পাঠ উপকরণ ও নোটস", "Digital Study Materials & Notes"),
+                        fontFamily = BengaliFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = UdbhashCyan
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TeacherMetricCard(
+    title: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = UdbhashPureWhite,
+        border = BorderStroke(1.dp, UdbhashCardBorder),
+        shadowElevation = 2.dp
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(
+                modifier = Modifier.size(36.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = color.copy(alpha = 0.12f)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+                }
+            }
+            Text(text = value, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = UdbhashNavy)
+            Text(text = title, fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashSlateText)
+        }
+    }
+}

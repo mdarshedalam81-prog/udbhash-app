@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path
+        name="routine_pdfs_cache"
+        path="routines/" />
+    <cache-path
+        name="exam_marksheets_cache"
+        path="marksheets/" />
+    <cache-path
+        name="homework_learning_cache"
+        path="learning_downloads/" />
+    <external-files-path
+        name="routine_pdfs_external"
+        path="Download/" />
+</paths>

@@ -1,0 +1,125 @@
+package com.example.ui.auth
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Job
+
+@Composable
+fun AuthFlowScreen(
+    viewModel: AuthViewModel,
+    enableAutoSignIn: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+    var autoSignInJob by remember { mutableStateOf<Job?>(null) }
+
+    LaunchedEffect(enableAutoSignIn) {
+        if (enableAutoSignIn) {
+            autoSignInJob = attemptAutoGoogleSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                scope = scope,
+                onTokenReceived = { idToken ->
+                    viewModel.signInWithGoogleIdToken(idToken)
+                },
+                onUnavailable = {}
+            )
+        }
+    }
+
+    LaunchedEffect(viewModel, context, credentialManager) {
+        viewModel.googleSignInRequests.collect {
+            autoSignInJob?.cancel()
+            autoSignInJob = null
+            launchInteractiveGoogleSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                scope = scope,
+                onTokenReceived = viewModel::signInWithGoogleIdToken,
+                onCancelled = viewModel::onGoogleSignInCancelled,
+                onError = viewModel::onGoogleSignInError
+            )
+        }
+    }
+
+    AnimatedContent(
+        targetState = uiState.currentRoute,
+        modifier = modifier,
+        transitionSpec = {
+            fadeIn(tween(200)).togetherWith(fadeOut(tween(150)))
+        },
+        label = "auth_route_transition"
+    ) { route ->
+        when (route) {
+            AuthRoute.LOGIN -> {
+                LoginScreen(
+                    state = uiState.login,
+                    onIdentifierChange = viewModel::onLoginIdentifierChange,
+                    onPasswordChange = viewModel::onLoginPasswordChange,
+                    onTogglePasswordVisibility = viewModel::toggleLoginPasswordVisibility,
+                    onRememberMeChange = viewModel::onRememberMeChange,
+                    onForgotPasswordClick = { viewModel.navigateTo(AuthRoute.FORGOT_PASSWORD) },
+                    onLoginClick = viewModel::submitLogin,
+                    onGoogleSignInClick = {
+                        autoSignInJob?.cancel()
+                        autoSignInJob = null
+                        viewModel.onGoogleSignInStarted()
+                        launchInteractiveGoogleSignIn(
+                            context = context,
+                            credentialManager = credentialManager,
+                            scope = scope,
+                            onTokenReceived = viewModel::signInWithGoogleIdToken,
+                            onCancelled = viewModel::onGoogleSignInCancelled,
+                            onError = viewModel::onGoogleSignInError
+                        )
+                    },
+                    onCreateAccountClick = { viewModel.navigateTo(AuthRoute.SIGNUP) }
+                )
+            }
+
+            AuthRoute.SIGNUP -> {
+                SignupScreen(
+                    state = uiState.signup,
+                    onFullNameChange = viewModel::onSignupFullNameChange,
+                    onSchoolCodeChange = viewModel::onSignupSchoolCodeChange,
+                    onMobileChange = viewModel::onSignupMobileChange,
+                    onPasswordChange = viewModel::onSignupPasswordChange,
+                    onConfirmPasswordChange = viewModel::onSignupConfirmPasswordChange,
+                    onTogglePasswordVisibility = viewModel::toggleSignupPasswordVisibility,
+                    onToggleConfirmPasswordVisibility = viewModel::toggleSignupConfirmPasswordVisibility,
+                    onRoleSelected = viewModel::onSignupRoleSelected,
+                    onSubmitClick = viewModel::submitSignup,
+                    onNavigateToLogin = { viewModel.navigateTo(AuthRoute.LOGIN) }
+                )
+            }
+
+            AuthRoute.FORGOT_PASSWORD -> {
+                ForgotPasswordScreen(
+                    state = uiState.forgotPassword,
+                    onIdentifierChange = viewModel::onForgotIdentifierChange,
+                    onSchoolCodeChange = viewModel::onForgotSchoolCodeChange,
+                    onMobileChange = viewModel::onForgotMobileChange,
+                    onSubmitClick = viewModel::submitForgotPassword,
+                    onBackToLogin = { viewModel.navigateTo(AuthRoute.LOGIN) }
+                )
+            }
+        }
+    }
+}

@@ -1,0 +1,210 @@
+<resources>
+    <string name="app_name">উদ্ভাস</string>
+    <string name="school_name_primary">উজানগ্রাম মাধ্যমিক বিদ্যালয়</string>
+    <string name="brand_name_bengali">উদ্ভাস</string>
+    <string name="brand_name_english">উদ্ভাস</string>
+    <string name="brand_tagline">উজানগ্রাম মাধ্যমিক বিদ্যালয় • উদ্ভাস স্মার্ট ক্যাম্পাস</string>
+    <string name="splash_brand_bn">উদ্ভাস</string>
+    <string name="splash_brand_en">UDBHASH</string>
+    <string name="splash_tagline">আলোর পথে, জ্ঞানের সাথে</string>
+    <string name="splash_loading">উদ্ভাস • উজানগ্রাম মাধ্যমিক বিদ্যালয় চালু হচ্ছে...</string>
+
+    <!-- Onboarding Page 1 -->
+    <string name="onboarding_page_1_tag">স্মার্ট লার্নিং</string>
+    <string name="onboarding_page_1_title">স্মার্ট শিক্ষার নতুন দিগন্ত</string>
+    <string name="onboarding_page_1_desc">ডিজিটাল প্রযুক্তির মাধ্যমে শিক্ষা ও শেখার অভিজ্ঞতাকে আরও সহজ ও সমৃদ্ধ করুন।</string>
+
+    <!-- Onboarding Page 2 -->
+    <string name="onboarding_page_2_tag">সহজ যোগাযোগ</string>
+    <string name="onboarding_page_2_title">সবার সঙ্গে সহজ যোগাযোগ</string>
+    <string name="onboarding_page_2_desc">শিক্ষক, শিক্ষার্থী ও অভিভাবকদের মধ্যে প্রয়োজনীয় তথ্য ও যোগাযোগ এক জায়গায়।</string>
+
+    <!-- Onboarding Page 3 -->
+    <string name="onboarding_page_3_tag">স্মার্ট বিদ্যালয় ব্যবস্থাপনা</string>
+    <string name="onboarding_page_3_title">বিদ্যালয় ব্যবস্থাপনা এখন সহজ</string>
+    <string name="onboarding_page_3_desc">উপস্থিতি, রুটিন, পরীক্ষা, ফলাফল ও নোটিশ পরিচালনা করুন সহজেই।</string>
+
+    <!-- Onboarding Actions & Accessibility -->
+    <string name="onboarding_skip">এড়িয়ে যান</string>
+    <string name="onboarding_next">পরবর্তী</string>
+    <string name="onboarding_get_started">শুরু করুন</string>
+    <string name="onboarding_logo_desc">উদ্ভাস ব্র্যান্ড লোগো</string>
+    <string name="onboarding_page_indicator_desc">পৃষ্ঠা %1$d / %2$d</string>
+
+    <!-- Auth Shared -->
+    <string name="auth_or_divider">অথবা</string>
+    <string name="auth_google_sign_in">গুগল দিয়ে প্রবেশ করুন</string>
+    <string name="auth_back_to_login">লগইন পেজে ফিরে যান</string>
+    <string name="auth_show_password">পাসওয়ার্ড দেখুন</string>
+    <string name="auth_hide_password">পাসওয়ার্ড লুকান</string>
+
+    <!-- Login Screen -->
+    <string name="login_welcome_title">পুনরায় স্বাগতম</string>
+    <string name="login_welcome_subtitle">উদ্ভাস-এ • আপনার আইডি বা মোবাইল নম্বর দিয়ে লগইন করুন</string>
+    <string name="login_google_only_subtitle">উদ্ভাস স্মার্ট ক্যাম্পাসে প্রবেশ করতে আপনার গুগল অ্যাকাউন্ট ব্যবহার করুন</string>
+    <string name="login_google_card_title">নিরাপদ গুগল প্রবেশ</string>
+    <string name="login_google_card_desc">শিক্ষার্থী, শিক্ষক, অভিভাবক, কর্মী এবং বিদ্যালয় প্রশাসক সবাই নিচের বাটনে ট্যাপ করে নিজেদের জিমেইল অ্যাকাউন্ট দিয়ে নিরাপদে প্রবেশ ও নিবন্ধন করতে পারবেন।</string>
+    <string name="login_google_tip">আলাদাভাবে ইমেইল বা পাসওয়ার্ড টাইপ করার প্রয়োজন নেই — সরাসরি নিচের গুগল বাটনে ট্যাপ করুন।</string>
+    <string name="login_identifier_label">স্কুল আইডি / শিক্ষার্থী আইডি / মোবাইল নম্বর</string>
+    <string name="login_identifier_hint">যেমন: STU-2026-01 বা 017XXXXXXXX</string>
+    <string name="login_password_label">পাসওয়ার্ড</string>
+    <string name="login_remember_me">মনে রাখুন</string>
+    <string name="login_forgot_password">পাসওয়ার্ড ভুলে গেছেন?</string>
+    <string name="login_primary_button">লগইন করুন</string>
+    <string name="login_no_account">অ্যাকাউন্ট নেই?</string>
+    <string name="login_create_account">নতুন অ্যাকাউন্ট তৈরি করুন</string>
+    <string name="retry_button">আবার চেষ্টা করুন</string>
+
+    <!-- Signup Screen -->
+    <string name="signup_title">নিবন্ধন অনুরোধ</string>
+    <string name="signup_subtitle">অ্যাকাউন্ট তৈরি করতে আপনার সঠিক তথ্য প্রদান করুন (প্রশাসনিক অনুমোদন প্রযোজ্য)</string>
+    <string name="signup_google_subtitle">নিরাপদ গুগল অ্যাকাউন্ট ব্যবহার করে আপনার বিদ্যালয় নিবন্ধন অনুরোধ জমা দিন</string>
+    <string name="signup_full_name_label">পূর্ণ নাম</string>
+    <string name="signup_school_code_label">স্কুল আইডি বা রেজিস্ট্রেশন কোড</string>
+    <string name="signup_mobile_label">মোবাইল নম্বর</string>
+    <string name="signup_password_label">পাসওয়ার্ড</string>
+    <string name="signup_confirm_password_label">পাসওয়ার্ড নিশ্চিত করুন</string>
+    <string name="signup_account_type_label">অ্যাকাউন্টের ধরন নির্বাচন করুন</string>
+    <string name="signup_admin_notice">নিরাপত্তার স্বার্থে নতুন অ্যাকাউন্ট বিদ্যালয় প্রশাসনের অনুমোদনের পর সক্রিয় হবে।</string>
+    <string name="signup_google_notice">তথ্য যাচাইয়ের পর গুগল (Gmail) অ্যাকাউন্ট নির্বাচন করুন। প্রশাসনিক অনুমোদনের পর ড্যাশবোর্ড চালু হবে।</string>
+    <string name="signup_submit_button">নিবন্ধন অনুরোধ জমা দিন</string>
+    <string name="signup_google_submit_button">গুগল দিয়ে নিবন্ধন সম্পন্ন করুন</string>
+    <string name="signup_have_account">ইতিমধ্যে অ্যাকাউন্ট আছে?</string>
+    <string name="signup_login_link">লগইন করুন</string>
+
+    <!-- Forgot Password Screen -->
+    <string name="forgot_title">পাসওয়ার্ড পুনরুদ্ধার</string>
+    <string name="forgot_subtitle">আপনার স্কুল বা শিক্ষার্থী আইডি ও নিবন্ধিত মোবাইল নম্বর দিয়ে রিসেট অনুরোধ পাঠান</string>
+    <string name="forgot_submit_button">রিসেট অনুরোধ পাঠান</string>
+
+    <!-- Session & Pending Approval -->
+    <string name="pending_title">অনুমোদনের অপেক্ষায়</string>
+    <string name="pending_subtitle">আপনার নিবন্ধন অনুরোধ সফলভাবে জমা হয়েছে। বিদ্যালয় প্রশাসন যাচাই করে অনুমোদন দিলে ড্যাশবোর্ড চালু হবে।</string>
+    <string name="rejected_title">আবেদন অনুমোদিত হয়নি</string>
+    <string name="rejected_subtitle">বিস্তারিত জানতে অনুগ্রহ করে আপনার বিদ্যালয় অফিসের সাথে যোগাযোগ করুন।</string>
+    <string name="sign_out_button">সাইন আউট</string>
+    <string name="complete_profile_title">স্কুল প্রোফাইল সম্পূর্ণ করুন</string>
+    <string name="complete_profile_subtitle">গুগল অ্যাকাউন্টের সাথে আপনার বিদ্যালয়ের তথ্য ও ভূমিকা যুক্ত করুন</string>
+
+    <!-- Staff Dashboard Specific -->
+    <string name="staff_dashboard_title">কর্মী ড্যাশবোর্ড</string>
+    <string name="staff_welcome_prefix">স্বাগতম,</string>
+    <string name="staff_nav_overview">সংক্ষিপ্ত বিবরণ</string>
+    <string name="staff_nav_attendance">উপস্থিতি ও ছুটি</string>
+    <string name="staff_nav_duties">দায়িত্ব ও কাজ</string>
+    <string name="staff_nav_payroll">বেতন ও কাগজপত্র</string>
+    <string name="staff_nav_communication">যোগাযোগ ও নোটিশ</string>
+
+    <!-- Attendance & Leave -->
+    <string name="staff_attendance_today">আজকের কর্মঘণ্টা ও উপস্থিতি</string>
+    <string name="staff_check_in">হাজিরা শুরু করুন</string>
+    <string name="staff_check_out">হাজিরা সমাপ্ত করুন</string>
+    <string name="staff_checked_in_status">হাজিরা গৃহীত</string>
+    <string name="staff_checked_out_status">আজকের দায়িত্ব সম্পন্ন</string>
+    <string name="staff_apply_leave">ছুটির আবেদন করুন</string>
+    <string name="staff_leave_history">ছুটির আবেদনের ইতিহাস</string>
+    <string name="staff_leave_type">ছুটির প্রকার</string>
+    <string name="staff_leave_reason">ছুটির কারণ</string>
+    <string name="staff_leave_start_date">শুরুর তারিখ</string>
+    <string name="staff_leave_end_date">শেষের তারিখ</string>
+    <string name="staff_submit_leave_btn">আবেদন জমা দিন</string>
+
+    <!-- Duties & Tasks -->
+    <string name="staff_duties_title">অর্পিত দায়িত্ব ও কার্যতালিকা</string>
+    <string name="staff_pending_duties">চলমান দায়িত্ব</string>
+    <string name="staff_completed_duties">সম্পন্ন দায়িত্ব</string>
+    <string name="staff_mark_complete">সম্পন্ন চিহ্নিত করুন</string>
+
+    <!-- Salary & Documents -->
+    <string name="staff_salary_title">বেতন ও পরিশোধ বিবরণী</string>
+    <string name="staff_official_docs_title">প্রাতিষ্ঠানিক কাগজপত্র</string>
+    <string name="staff_view_doc">কাগজপত্র দেখুন</string>
+
+    <!-- Communication & Notices -->
+    <string name="staff_contact_admin">বিদ্যালয় প্রশাসনের সাথে যোগাযোগ</string>
+    <string name="staff_school_notices">নোটিশ বোর্ড</string>
+    <string name="staff_holiday_calendar">ছুটির ক্যালেন্ডার</string>
+    <string name="staff_send_message_btn">বার্তা পাঠান</string>
+
+    <!-- Unified Navigation System Strings -->
+    <string name="nav_dashboard">ড্যাশবোর্ড</string>
+    <string name="nav_profile">আমার প্রোফাইল</string>
+    <string name="nav_notifications">বিজ্ঞপ্তি</string>
+    <string name="nav_messages">বার্তা ও চ্যাট</string>
+    <string name="nav_help">সহায়তা ও সেবা</string>
+    <string name="nav_settings">সেটিংস</string>
+    <string name="nav_logout">লগআউট</string>
+    <string name="nav_drawer_title">মেনু তালিকা</string>
+    <string name="nav_section_modules">প্রধান কার্যাবলি</string>
+    <string name="nav_section_common">সাধারণ সুবিধা</string>
+    <string name="nav_role_switch_hint">ভূমিকা অনুযায়ী ড্যাশবোর্ড মেনু</string>
+
+    <!-- Logout Confirmation -->
+    <string name="logout_dialog_title">লগআউট নিশ্চিতকরণ</string>
+    <string name="logout_dialog_message">আপনি কি নিশ্চিতভাবে উদ্ভাস সিস্টেম থেকে লগআউট করতে চান?</string>
+    <string name="logout_dialog_confirm">লগআউট করুন</string>
+    <string name="logout_dialog_cancel">ফিরে যান</string>
+
+    <!-- Role Nav: Super Admin -->
+    <string name="nav_sa_school_mgmt">বিদ্যালয় ব্যবস্থাপনা</string>
+    <string name="nav_sa_admins">বিদ্যালয় প্রশাসকবৃন্দ</string>
+    <string name="nav_sa_system_overview">সিস্টেম পর্যালোচনা</string>
+    <string name="nav_sa_global_reports">সার্বিক নেটওয়ার্ক প্রতিবেদন</string>
+    <string name="nav_sa_system_settings">সিস্টেম কনফিগারেশন</string>
+
+    <!-- Role Nav: School Admin -->
+    <string name="nav_adm_students">শিক্ষার্থীবৃন্দ</string>
+    <string name="nav_adm_teachers">শিক্ষকমণ্ডলী</string>
+    <string name="nav_adm_staff">কর্মচারীবৃন্দ</string>
+    <string name="nav_adm_admissions">ভর্তি ও নিবন্ধন</string>
+    <string name="nav_adm_classes">শ্রেণি ও শাখা</string>
+    <string name="nav_adm_attendance">উপস্থিতি তদারকি</string>
+    <string name="nav_adm_exams">পরীক্ষা ও ফলাফল</string>
+    <string name="nav_adm_fees">ফি ও পরিশোধ</string>
+    <string name="nav_library">ডিজিটাল গ্রন্থাগার</string>
+    <string name="nav_ai_hub">এআই চ্যাটবট ও শিক্ষা</string>
+    <string name="nav_adm_notices">নোটিশ প্রকাশনা</string>
+    <string name="nav_adm_reports">প্রাতিষ্ঠানিক প্রতিবেদন</string>
+
+    <!-- Role Nav: Teacher -->
+    <string name="nav_tea_classes">আমার ক্লাসসমূহ</string>
+    <string name="nav_tea_routine">ক্লাস রুটিন</string>
+    <string name="nav_tea_attendance">শিক্ষার্থী হাজিরা</string>
+    <string name="nav_tea_homework">বাড়ির কাজ ও মূল্যায়ন</string>
+    <string name="nav_tea_exams">পরীক্ষা ও নম্বরপত্র</string>
+    <string name="nav_tea_materials">ডিজিটাল পাঠ উপকরণ</string>
+    <string name="nav_tea_notices">শিক্ষক নোটিশ</string>
+
+    <!-- Role Nav: Student -->
+    <string name="nav_stu_routine">দৈনিক ক্লাস রুটিন</string>
+    <string name="nav_stu_attendance">আমার উপস্থিতি</string>
+    <string name="nav_stu_results">ফলাফল ও গ্রেডশিট</string>
+    <string name="nav_stu_homework">বাড়ির কাজ</string>
+    <string name="nav_stu_materials">পড়ার বই ও নোটস</string>
+    <string name="nav_stu_notices">শিক্ষার্থী নোটিশ</string>
+    <string name="nav_stu_calendar">একাডেমিক ক্যালেন্ডার</string>
+
+    <!-- Role Nav: Guardian -->
+    <string name="nav_gua_children">সন্তানের প্রোফাইল</string>
+    <string name="nav_gua_homework">বাড়ির কাজ ও পাঠ</string>
+    <string name="nav_gua_attendance">সন্তানের দৈনিক হাজিরা</string>
+    <string name="nav_gua_results">পরীক্ষার ফলাফল</string>
+    <string name="nav_gua_fees">টিউশন ফি ও পরিশোধ</string>
+    <string name="nav_gua_teachers">শিক্ষকের সাথে যোগাযোগ</string>
+    <string name="nav_gua_notices">অভিভাবক নোটিশ</string>
+
+    <!-- Role Nav: Staff -->
+    <string name="nav_stf_duties">অর্পিত দায়িত্ব ও কাজ</string>
+    <string name="nav_stf_attendance">দৈনিক কর্মী হাজিরা</string>
+    <string name="nav_stf_leave">ছুটির আবেদন ও অবস্থা</string>
+    <string name="nav_stf_salary">বেতন ও পরিশোধ তথ্য</string>
+    <string name="nav_stf_notices">কর্মী নোটিশ</string>
+    <string name="nav_stf_schedule">কর্মঘণ্টা ও সময়সূচি</string>
+
+    <!-- Communication & Notification Center -->
+    <string name="comm_notice_board_title">স্মার্ট নোটিশ বোর্ড</string>
+    <string name="comm_sa_notice_board_title">কেন্দ্রীয় নোটিশ বোর্ড</string>
+    <string name="comm_messaging_hub_title">বার্তা ও যোগাযোগ হাব</string>
+    <string name="comm_notification_center_title">বিজ্ঞপ্তি ও ঘোষণা</string>
+    <string name="comm_notification_prefs_title">বিজ্ঞপ্তি ও পুশ পছন্দসমূহ</string>
+</resources>

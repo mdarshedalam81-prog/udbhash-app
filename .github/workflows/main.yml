@@ -1,0 +1,147 @@
+name: UDBHASH Android Debug APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Prepare temporary debug keystore
+        run: |
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              base64 -d debug.keystore.base64 > debug.keystore || true
+            fi
+            if [ ! -s debug.keystore ]; then
+              rm -f debug.keystore
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+              echo "Generated temporary debug.keystore via keytool"
+            else
+              echo "Restored debug.keystore from debug.keystore.base64"
+            fi
+          fi
+          test -s debug.keystore
+
+      - name: Prepare and verify google-services.json
+        env:
+          GOOGLE_SERVICES_JSON_SECRET: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, re, shutil, sys
+
+          app_gs_path = "app/google-services.json"
+          root_gs_path = "google-services.json"
+          secret_val = os.environ.get("GOOGLE_SERVICES_JSON_SECRET", "").strip()
+
+          if not os.path.isfile(app_gs_path):
+              if os.path.isfile(root_gs_path):
+                  shutil.copyfile(root_gs_path, app_gs_path)
+                  print("Copied google-services.json from project root to app/google-services.json")
+              elif secret_val:
+                  decoded_text = None
+                  if secret_val.startswith("{"):
+                      decoded_text = secret_val
+                  else:
+                      try:
+                          decoded_text = base64.b64decode(secret_val).decode("utf-8").strip()
+                      except Exception as exc:
+                          print(f"::error::Failed to base64-decode GOOGLE_SERVICES_JSON secret: {exc}", file=sys.stderr)
+                          sys.exit(1)
+                  try:
+                      parsed = json.loads(decoded_text)
+                  except Exception as exc:
+                      print(f"::error::GOOGLE_SERVICES_JSON secret is not valid JSON: {exc}", file=sys.stderr)
+                      sys.exit(1)
+                  if "project_info" not in parsed or "client" not in parsed:
+                      print("::error::GOOGLE_SERVICES_JSON secret is missing required Firebase fields.", file=sys.stderr)
+                      sys.exit(1)
+                  with open(app_gs_path, "w", encoding="utf-8") as f:
+                      f.write(decoded_text + "\n")
+                  print("Wrote app/google-services.json from GOOGLE_SERVICES_JSON secret")
+              else:
+                  print(
+                      "::error::google-services.json is missing in both app/ and project root, and GOOGLE_SERVICES_JSON secret is not set.",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+          else:
+              print("Found app/google-services.json in repository workspace.")
+
+          with open("app/build.gradle.kts", "r", encoding="utf-8") as f:
+              gradle_text = f.read()
+
+          match = re.search(r'applicationId\s*=\s*"([^"]+)"', gradle_text)
+          if not match:
+              print("::error::Could not determine applicationId from app/build.gradle.kts", file=sys.stderr)
+              sys.exit(1)
+          app_id = match.group(1)
+
+          with open(app_gs_path, "r", encoding="utf-8") as f:
+              gs_data = json.load(f)
+
+          package_names = [
+              c.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for c in gs_data.get("client", [])
+          ]
+          print(f"Configured applicationId: {app_id}")
+          print(f"google-services.json package_names: {package_names}")
+
+          if app_id not in package_names:
+              print(
+                  f"::error::applicationId '{app_id}' does not match any package_name in app/google-services.json: {package_names}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          print("Verified google-services.json package_name matches applicationId.")
+          PY
+
+      - name: Prepare default .env if missing
+        run: |
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+            echo "Copied .env.example to .env for CI build"
+          fi
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Debug APK
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: UDBHASH-Debug-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
