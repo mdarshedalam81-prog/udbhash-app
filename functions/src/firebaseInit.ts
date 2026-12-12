@@ -8,14 +8,41 @@ if (!admin.apps.length) {
         credential: admin.credential.cert(creds)
       });
     } catch (e) {
-      console.warn('Failed to parse FIREBASE_SERVICE_ACCOUNT, falling back to default credentials:', e);
-      admin.initializeApp();
+      console.error('Failed to parse FIREBASE_SERVICE_ACCOUNT:', e);
     }
   } else {
-    admin.initializeApp();
+    try {
+      admin.initializeApp();
+    } catch {
+      console.warn('Firebase credentials not detected on startup. Server running in standby mode.');
+    }
   }
 }
 
-export const db = admin.firestore();
-export const auth = admin.auth();
+export const getDb = (): FirebaseFirestore.Firestore => {
+  if (!admin.apps.length) {
+    throw new Error('Firebase Admin not initialized. Please set FIREBASE_SERVICE_ACCOUNT in Render Environment Variables.');
+  }
+  return admin.firestore();
+};
+
+export const getAuth = (): admin.auth.Auth => {
+  if (!admin.apps.length) {
+    throw new Error('Firebase Admin not initialized. Please set FIREBASE_SERVICE_ACCOUNT in Render Environment Variables.');
+  }
+  return admin.auth();
+};
+
+export const db: FirebaseFirestore.Firestore = new Proxy({} as FirebaseFirestore.Firestore, {
+  get: (_target, prop) => {
+    return (getDb() as any)[prop];
+  }
+});
+
+export const auth: admin.auth.Auth = new Proxy({} as admin.auth.Auth, {
+  get: (_target, prop) => {
+    return (getAuth() as any)[prop];
+  }
+});
+
 export default admin;

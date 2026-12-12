@@ -4,11 +4,12 @@
     "noImplicitReturns": true,
     "noUnusedLocals": true,
     "outDir": "lib",
+    "rootDir": "src",
     "sourceMap": true,
     "strict": true,
     "target": "es2021",
     "skipLibCheck": true
   },
   "compileOnSave": true,
-  "include": ["src", "test"]
+  "include": ["src"]
 }
