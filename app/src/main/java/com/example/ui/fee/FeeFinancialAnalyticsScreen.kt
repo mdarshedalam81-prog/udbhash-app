@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,7 +52,7 @@ import com.example.ui.theme.UdbhashDangerBg
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashSuccessBg
@@ -153,13 +154,13 @@ fun FeeFinancialAnalyticsScreen(
                         Text(
                             text = "${tr("মোট ধার্য:", "Total Billed:")} ৳${String.format(Locale.US, "%,.0f", analytics.totalExpected)}",
                             fontFamily = BengaliFontFamily,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = UdbhashWhiteText.copy(alpha = 0.85f)
                         )
                         Text(
                             text = "${tr("মোট আদায়:", "Total Collected:")} ৳${String.format(Locale.US, "%,.0f", analytics.totalCollected)}",
                             fontFamily = BengaliFontFamily,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = UdbhashCyanBright
                         )
                     }
@@ -216,7 +217,7 @@ fun FeeFinancialAnalyticsScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Rounded.PieChart, contentDescription = null, tint = UdbhashRoyalBlue)
+                        Icon(Icons.Rounded.PieChart, contentDescription = null, tint = UdbhashAccentInk)
                         Text(
                             text = tr("হেড-ভিত্তিক রাজস্ব বিভাজন", "Head-wise Revenue Breakdown"),
                             fontFamily = BengaliFontFamily,
@@ -250,7 +251,7 @@ fun FeeFinancialAnalyticsScreen(
                                         .fillMaxWidth()
                                         .height(4.dp)
                                         .clip(RoundedCornerShape(2.dp)),
-                                    color = UdbhashRoyalBlue,
+                                    color = UdbhashAccentInk,
                                     trackColor = UdbhashSoftSurface
                                 )
                             }
@@ -291,15 +292,15 @@ fun FeeFinancialAnalyticsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
-                                Text(localizeClass(cls.className), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = UdbhashNavy)
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(localizeClass(cls.className), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = UdbhashNavy)
                                 Text(
                                     tr(
                                         "আদায়: ৳${String.format(Locale.US, "%,.0f", cls.totalCollected)} / বকেয়া: ৳${String.format(Locale.US, "%,.0f", cls.totalDue)}",
                                         "Collected: ৳${String.format(Locale.US, "%,.0f", cls.totalCollected)} / Due: ৳${String.format(Locale.US, "%,.0f", cls.totalDue)}"
                                     ),
                                     fontFamily = BengaliFontFamily,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = UdbhashSlateText
                                 )
                             }
@@ -312,9 +313,9 @@ fun FeeFinancialAnalyticsScreen(
                                     text = "${String.format(Locale.US, "%.0f", cls.collectionRate)}% ${tr("আদায়", "Collected")}",
                                     fontFamily = BrandDisplayFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = if (cls.collectionRate >= 80) UdbhashSuccessGreen else UdbhashDangerRed,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
                         }
@@ -349,22 +350,22 @@ fun FeeFinancialAnalyticsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(tx.receiptNumber, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = UdbhashNavy)
-                        Text("${tx.studentName} (${localizeClass(tx.className)}) • ${tr(tx.paymentMethod.titleBn, tx.paymentMethod.titleEn)}", fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashSlateText)
-                        Text(tx.formattedDate, fontFamily = BrandDisplayFontFamily, fontSize = 10.sp, color = UdbhashSlateText)
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(tx.receiptNumber, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = UdbhashNavy)
+                        Text("${tx.studentName} (${localizeClass(tx.className)}) • ${tr(tx.paymentMethod.titleBn, tx.paymentMethod.titleEn)}", fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
+                        Text(tx.formattedDate, fontFamily = BrandDisplayFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
                     }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("৳${String.format(Locale.US, "%,.0f", tx.amountPaid)}", fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = UdbhashSuccessGreen)
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("৳${String.format(Locale.US, "%,.0f", tx.amountPaid)}", fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = UdbhashSuccessGreen)
                         OutlinedButton(
                             onClick = { viewModel.selectReceiptForView(tx) },
-                            shape = RoundedCornerShape(6.dp),
-                            border = BorderStroke(1.dp, UdbhashRoyalBlue),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, UdbhashAccentInk),
                             modifier = Modifier
-                                .height(28.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("btn_view_tx_${tx.receiptNumber}")
                         ) {
-                            Text(tr("রিসিট", "Receipt"), fontFamily = BengaliFontFamily, fontSize = 10.sp, color = UdbhashRoyalBlue)
+                            Text(tr("রিসিট", "Receipt"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = UdbhashAccentInk)
                         }
                     }
                 }
@@ -389,9 +390,9 @@ private fun AnalyticsMetricCard(
         shadowElevation = 2.dp
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = title, fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashSlateText)
+            Text(text = title, fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
             Text(text = value, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = accentColor)
-            Text(text = sub, fontFamily = BengaliFontFamily, fontSize = 10.sp, color = UdbhashSlateText)
+            Text(text = sub, fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
         }
     }
 }

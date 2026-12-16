@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,7 +68,9 @@ import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerRed
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -78,6 +82,8 @@ import com.example.ui.theme.localizeClass
 import com.example.ui.theme.localizeMonthYear
 import com.example.ui.theme.localizeSection
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 import java.util.Locale
 
 @Composable
@@ -127,7 +133,7 @@ fun FeeInvoiceManagementScreen(
         }
 
         // Action Toolbar (Generate Invoices & Send Overdue Reminder)
-        if (viewModel.userRole == UserRole.SCHOOL_ADMIN || viewModel.userRole == UserRole.SUPER_ADMIN) {
+        if (viewModel.userRole == UserRole.ADMIN || viewModel.userRole == UserRole.HEAD_TEACHER) {
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -137,29 +143,31 @@ fun FeeInvoiceManagementScreen(
                         onClick = { showGenerateDialog = true },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = UdbhashRoyalBlue,
-                            contentColor = UdbhashWhiteText
+                            contentColor = UdbhashOnPrimary
                         ),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .weight(1f)
+                            .heightIn(min = 48.dp)
                             .testTag("btn_open_generate_invoices")
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, tint = UdbhashWhiteText, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(tr("ইনভয়েস তৈরি", "Generate Invoices"), fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashWhiteText)
+                        Icon(Icons.Rounded.Add, contentDescription = null, tint = UdbhashOnPrimary, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(tr("ইনভয়েস তৈরি", "Generate Invoices"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = UdbhashOnPrimary)
                     }
 
                     OutlinedButton(
                         onClick = { showReminderDialog = true },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, UdbhashWarningAmber),
                         modifier = Modifier
                             .weight(1f)
+                            .heightIn(min = 48.dp)
                             .testTag("btn_open_send_reminder")
                     ) {
-                        Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = UdbhashWarningAmber, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(tr("বকেয়া তাগিদ", "Due Reminder"), fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashWarningAmber)
+                        Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = UdbhashWarningAmber, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(tr("বকেয়া তাগিদ", "Due Reminder"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = UdbhashWarningAmber)
                     }
                 }
             }
@@ -170,10 +178,13 @@ fun FeeInvoiceManagementScreen(
             OutlinedTextField(
                 value = uiState.searchQuery,
                 onValueChange = { viewModel.setSearchQuery(it) },
-                label = { Text(tr("শিক্ষার্থী, রোল, ইনভয়েস আইডি খুঁজুন", "Search student, roll, invoice ID"), fontFamily = BengaliFontFamily) },
+                textStyle = udbhashInputTextStyle(),
+                colors = udbhashInputColors(),
+                label = { Text(tr("শিক্ষার্থী, রোল, ইনভয়েস আইডি খুঁজুন", "Search student, roll, invoice ID"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = UdbhashSlateText) },
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 56.dp)
                     .testTag("input_fee_invoice_search"),
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true
@@ -195,13 +206,13 @@ fun FeeInvoiceManagementScreen(
                             Text(
                                 text = localizeClass(c),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.15f),
-                            selectedLabelColor = UdbhashRoyalBlue
+                            selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.15f),
+                            selectedLabelColor = UdbhashAccentInk
                         ),
                         modifier = Modifier.testTag("filter_class_$c")
                     )
@@ -224,7 +235,7 @@ fun FeeInvoiceManagementScreen(
                             Text(
                                 text = st?.let { tr(it.titleBn, it.titleEn) } ?: tr("সকল অবস্থা", "All Status"),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                             )
                         },
@@ -302,7 +313,7 @@ fun FeeInvoiceManagementScreen(
                                 sectionName = invoice.sectionName,
                                 guardianMobile = invoice.guardianMobile,
                                 amountPaid = invoice.paidAmount,
-                                formattedDate = invoice.lastPaymentDate ?: "08-06-2026",
+                                formattedDate = invoice.lastPaymentDate.orEmpty(),
                                 remainingDueAfterPayment = invoice.dueAmount
                             )
                         viewModel.selectReceiptForView(tx)
@@ -350,8 +361,8 @@ private fun SummaryMetricBox(
             modifier = Modifier.padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(text = title, fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashSlateText)
-            Text(text = value, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = accentColor)
+            Text(text = title, fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
+            Text(text = value, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = accentColor)
         }
     }
 }
@@ -379,7 +390,7 @@ fun InvoiceCardItem(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
                         text = invoice.studentName,
                         fontFamily = BengaliFontFamily,
@@ -405,13 +416,13 @@ fun InvoiceCardItem(
                 Text(
                     text = "${tr("আইডি:", "ID:")} ${invoice.invoiceId}",
                     fontFamily = BrandDisplayFontFamily,
-                    fontSize = 11.sp,
-                    color = UdbhashRoyalBlue
+                    fontSize = 12.sp,
+                    color = UdbhashAccentInk
                 )
                 Text(
                     text = "${tr("মেয়াদ:", "Due Date:")} ${invoice.dueDate}",
                     fontFamily = BengaliFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = if (invoice.isOverdue) UdbhashDangerRed else UdbhashSlateText
                 )
             }
@@ -424,16 +435,16 @@ fun InvoiceCardItem(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text(tr("মোট ধার্য:", "Total Billed:"), fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashSlateText)
-                    Text("৳${String.format(Locale.US, "%,.0f", invoice.totalPayable)}", fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = UdbhashNavy)
+                    Text(tr("মোট ধার্য:", "Total Billed:"), fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
+                    Text("৳${String.format(Locale.US, "%,.0f", invoice.totalPayable)}", fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = UdbhashNavy)
                 }
                 Column {
-                    Text(tr("পরিশোধিত:", "Paid:"), fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashSlateText)
-                    Text("৳${String.format(Locale.US, "%,.0f", invoice.paidAmount)}", fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = UdbhashSuccessGreen)
+                    Text(tr("পরিশোধিত:", "Paid:"), fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
+                    Text("৳${String.format(Locale.US, "%,.0f", invoice.paidAmount)}", fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = UdbhashSuccessGreen)
                 }
                 Column {
-                    Text(tr("বকেয়া:", "Due:"), fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashSlateText)
-                    Text("৳${String.format(Locale.US, "%,.0f", invoice.dueAmount)}", fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (invoice.dueAmount > 0) UdbhashDangerRed else UdbhashSlateText)
+                    Text(tr("বকেয়া:", "Due:"), fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
+                    Text("৳${String.format(Locale.US, "%,.0f", invoice.dueAmount)}", fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = if (invoice.dueAmount > 0) UdbhashDangerRed else UdbhashSlateText)
                 }
             }
 
@@ -446,14 +457,14 @@ fun InvoiceCardItem(
                         .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(tr("ফি বিভাজন:", "Itemized Fee Breakdown:"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = UdbhashNavy)
+                    Text(tr("ফি বিভাজন:", "Itemized Fee Breakdown:"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = UdbhashNavy)
                     invoice.items.forEach { item ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(item.localizedHeadName(), fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashSlateText)
-                            Text("৳${item.netPayable}", fontFamily = BrandDisplayFontFamily, fontSize = 11.sp, color = UdbhashNavy)
+                            Text(item.localizedHeadName(), fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
+                            Text("৳${item.netPayable}", fontFamily = BrandDisplayFontFamily, fontSize = 12.sp, color = UdbhashNavy)
                         }
                     }
                     if (invoice.totalWaiverDiscount > 0) {
@@ -461,8 +472,8 @@ fun InvoiceCardItem(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(tr("অনুমোদিত ছাড়:", "Approved Waiver:"), fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashCyan)
-                            Text("-৳${invoice.totalWaiverDiscount}", fontFamily = BrandDisplayFontFamily, fontSize = 11.sp, color = UdbhashCyan)
+                            Text(tr("অনুমোদিত ছাড়:", "Approved Waiver:"), fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashCyan)
+                            Text("-৳${invoice.totalWaiverDiscount}", fontFamily = BrandDisplayFontFamily, fontSize = 12.sp, color = UdbhashCyan)
                         }
                     }
                     if (invoice.totalLateFine > 0) {
@@ -470,8 +481,8 @@ fun InvoiceCardItem(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(tr("বিলম্ব ফি:", "Late Fine:"), fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashDangerRed)
-                            Text("+৳${invoice.totalLateFine}", fontFamily = BrandDisplayFontFamily, fontSize = 11.sp, color = UdbhashDangerRed)
+                            Text(tr("বিলম্ব ফি:", "Late Fine:"), fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashDangerRed)
+                            Text("+৳${invoice.totalLateFine}", fontFamily = BrandDisplayFontFamily, fontSize = 12.sp, color = UdbhashDangerRed)
                         }
                     }
                 }
@@ -485,19 +496,22 @@ fun InvoiceCardItem(
             ) {
                 TextButton(
                     onClick = { expanded = !expanded },
-                    modifier = Modifier.testTag("btn_toggle_invoice_details_${invoice.invoiceId}")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("btn_toggle_invoice_details_${invoice.invoiceId}")
                 ) {
                     Text(
                         text = if (expanded) tr("সংক্ষেপ করুন", "Show Less") else tr("বিস্তারিত দেখুন", "View Details"),
                         fontFamily = BengaliFontFamily,
-                        fontSize = 11.sp,
-                        color = UdbhashRoyalBlue
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = UdbhashAccentInk
                     )
                     Icon(
                         imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                         contentDescription = null,
-                        tint = UdbhashRoyalBlue,
-                        modifier = Modifier.size(16.dp)
+                        tint = UdbhashAccentInk,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
 
@@ -505,13 +519,15 @@ fun InvoiceCardItem(
                     if (invoice.receiptIds.isNotEmpty()) {
                         OutlinedButton(
                             onClick = { onViewReceiptClick(invoice.receiptIds.first()) },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(10.dp),
                             border = BorderStroke(1.dp, UdbhashSuccessGreen),
-                            modifier = Modifier.testTag("btn_view_receipt_${invoice.invoiceId}")
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("btn_view_receipt_${invoice.invoiceId}")
                         ) {
-                            Icon(Icons.Rounded.Receipt, contentDescription = null, tint = UdbhashSuccessGreen, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Rounded.Receipt, contentDescription = null, tint = UdbhashSuccessGreen, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(tr("রিসিট", "Receipt"), fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashSuccessGreen)
+                            Text(tr("রিসিট", "Receipt"), fontFamily = BengaliFontFamily, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = UdbhashSuccessGreen)
                         }
                     }
 
@@ -520,14 +536,16 @@ fun InvoiceCardItem(
                             onClick = onCollectPaymentClick,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = UdbhashRoyalBlue,
-                                contentColor = UdbhashWhiteText
+                                contentColor = UdbhashOnPrimary
                             ),
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.testTag("btn_collect_fee_${invoice.invoiceId}")
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("btn_collect_fee_${invoice.invoiceId}")
                         ) {
-                            Icon(Icons.Rounded.Payment, contentDescription = null, tint = UdbhashWhiteText, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Rounded.Payment, contentDescription = null, tint = UdbhashOnPrimary, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(tr("আদায় করুন", "Collect Fee"), fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashWhiteText)
+                            Text(tr("আদায় করুন", "Collect Fee"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = UdbhashOnPrimary)
                         }
                     }
                 }

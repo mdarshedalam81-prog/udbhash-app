@@ -223,8 +223,8 @@ class FirebaseCommunicationRepository(
         val role = profile?.resolvedRole ?: return flowOf(emptyList())
         return callbackFlow {
             val baseQuery: Query = when (role) {
-                UserRole.SUPER_ADMIN -> noticesCol
-                UserRole.SCHOOL_ADMIN -> noticesCol.whereEqualTo("schoolCode", profile.schoolCode.trim())
+                UserRole.ADMIN -> noticesCol
+                UserRole.HEAD_TEACHER -> noticesCol.whereEqualTo("schoolCode", profile.schoolCode.trim())
                 else -> noticesCol.whereArrayContains("targetRoles", role.name)
             }
             val sub = baseQuery.limit(100).addSnapshotListener { snap, err ->
@@ -235,7 +235,8 @@ class FirebaseCommunicationRepository(
                 }
                 val docs = snap?.toObjects(SchoolNoticeBoardRecord::class.java).orEmpty()
                     .filter { notice ->
-                        role == UserRole.SUPER_ADMIN ||
+                        role == UserRole.ADMIN ||
+                            role == UserRole.EDUCATION_ENTHUSIAST ||
                             notice.isSystemWide ||
                             notice.schoolCode.equals(profile.schoolCode.trim(), ignoreCase = true)
                     }
@@ -254,8 +255,8 @@ class FirebaseCommunicationRepository(
         val role = profile?.resolvedRole ?: return@withContext Result.success(PaginatedNoticesResult())
         try {
             var query: Query = when (role) {
-                UserRole.SUPER_ADMIN -> noticesCol
-                UserRole.SCHOOL_ADMIN -> noticesCol.whereEqualTo("schoolCode", profile.schoolCode.trim())
+                UserRole.ADMIN -> noticesCol
+                UserRole.HEAD_TEACHER -> noticesCol.whereEqualTo("schoolCode", profile.schoolCode.trim())
                 else -> noticesCol.whereArrayContains("targetRoles", role.name)
             }.limit(pageSize)
             if (cursor != null) {
@@ -263,7 +264,12 @@ class FirebaseCommunicationRepository(
             }
             val snap = query.get().await()
             val items = snap.toObjects(SchoolNoticeBoardRecord::class.java)
-                .filter { role == UserRole.SUPER_ADMIN || it.isSystemWide || it.schoolCode.equals(profile.schoolCode.trim(), ignoreCase = true) }
+                .filter {
+                    role == UserRole.ADMIN ||
+                        role == UserRole.EDUCATION_ENTHUSIAST ||
+                        it.isSystemWide ||
+                        it.schoolCode.equals(profile.schoolCode.trim(), ignoreCase = true)
+                }
                 .sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
             val lastDoc = snap.documents.lastOrNull()
             Result.success(
@@ -415,7 +421,7 @@ class FirebaseCommunicationRepository(
                 contextLabel = contextLabel.ifBlank { profile.designation ?: profile.resolvedRole.titleBn },
                 assignedClassesList = profile.resolvedAssignedClasses,
                 linkedClassesList = linkedClasses.distinct(),
-                isMessagingEnabled = profile.resolvedRole != UserRole.STUDENT
+                isMessagingEnabled = profile.resolvedRole != UserRole.EDUCATION_ENTHUSIAST
             )
             directoryCol.document(uid).set(entry.toUpsertMap()).await()
             Result.success(Unit)
@@ -430,9 +436,9 @@ class FirebaseCommunicationRepository(
     override fun observeDirectoryPeers(profile: SchoolUserProfile?): Flow<List<CommunicationDirectoryEntry>> {
         val currentProfile = profile ?: return flowOf(emptyList())
         val myRole = currentProfile.resolvedRole
-        if (myRole == UserRole.STUDENT) return flowOf(emptyList())
+        if (myRole == UserRole.EDUCATION_ENTHUSIAST) return flowOf(emptyList())
         return callbackFlow {
-            val query = if (myRole == UserRole.SUPER_ADMIN) {
+            val query = if (myRole == UserRole.ADMIN) {
                 directoryCol.limit(120)
             } else {
                 directoryCol.whereEqualTo("schoolCode", currentProfile.schoolCode.trim()).limit(120)
@@ -576,7 +582,7 @@ class FirebaseCommunicationRepository(
                 return@withContext Result.success(parsed)
             }
 
-            val school = if (myProfile.resolvedRole == UserRole.SUPER_ADMIN) {
+            val school = if (myProfile.resolvedRole == UserRole.ADMIN) {
                 peerEntry.schoolCode.ifBlank { myProfile.schoolCode }
             } else {
                 myProfile.schoolCode
@@ -953,7 +959,7 @@ class FirebaseCommunicationRepository(
         val role = profile?.resolvedRole ?: return flowOf(emptyList())
         return callbackFlow {
             val query = when (role) {
-                UserRole.SUPER_ADMIN -> commNotificationsCol.limit(80)
+                UserRole.ADMIN -> commNotificationsCol.limit(80)
                 else -> commNotificationsCol.whereArrayContains("targetRoles", role.name).limit(80)
             }
             val sub = query.addSnapshotListener { snap, err ->
@@ -964,7 +970,7 @@ class FirebaseCommunicationRepository(
                 }
                 val list = snap?.toObjects(CommunicationNotificationRecord::class.java).orEmpty()
                     .filter { n ->
-                        role == UserRole.SUPER_ADMIN ||
+                        role == UserRole.ADMIN ||
                             ((n.schoolCode == "SYSTEM_WIDE" || n.schoolCode.equals(profile.schoolCode, ignoreCase = true)) &&
                                 (n.targetUserIds.isEmpty() || profile.userId in n.targetUserIds))
                     }
@@ -977,7 +983,7 @@ class FirebaseCommunicationRepository(
     override fun observeRoutineNotifications(profile: SchoolUserProfile?): Flow<List<RoutineCalendarNotification>> {
         val role = profile?.resolvedRole ?: return flowOf(emptyList())
         return callbackFlow {
-            val query = if (role == UserRole.SUPER_ADMIN || role == UserRole.SCHOOL_ADMIN) {
+            val query = if (role == UserRole.ADMIN || role == UserRole.HEAD_TEACHER) {
                 routineNotificationsCol.limit(40)
             } else {
                 routineNotificationsCol.whereArrayContains("targetRoles", role.name).limit(40)
@@ -997,19 +1003,20 @@ class FirebaseCommunicationRepository(
         val role = profile?.resolvedRole ?: return flowOf(emptyList())
         return callbackFlow {
             val query: Query = when (role) {
-                UserRole.SUPER_ADMIN, UserRole.SCHOOL_ADMIN -> attendanceNotificationsCol.limit(40)
+                UserRole.ADMIN, UserRole.HEAD_TEACHER -> attendanceNotificationsCol.limit(40)
                 UserRole.GUARDIAN -> attendanceNotificationsCol
                     .whereArrayContains("targetRoles", "GUARDIAN")
                     .whereEqualTo("guardianMobile", profile.mobileNumber.trim())
                     .limit(40)
-                UserRole.STUDENT -> attendanceNotificationsCol
-                    .whereArrayContains("targetRoles", "STUDENT")
-                    .whereEqualTo("targetStudentId", profile.studentOrStaffId.orEmpty())
-                    .limit(40)
-                UserRole.TEACHER, UserRole.STAFF -> attendanceNotificationsCol
+                UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER, UserRole.STAFF -> attendanceNotificationsCol
                     .whereArrayContains("targetRoles", role.name)
                     .whereEqualTo("targetUserId", profile.userId)
                     .limit(40)
+                UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> {
+                    trySend(emptyList())
+                    awaitClose {}
+                    return@callbackFlow
+                }
             }
             val sub = query.addSnapshotListener { snap, err ->
                 if (err != null) {
@@ -1024,8 +1031,9 @@ class FirebaseCommunicationRepository(
 
     override fun observeExamNotifications(profile: SchoolUserProfile?): Flow<List<ExamNotificationRecord>> {
         val role = profile?.resolvedRole ?: return flowOf(emptyList())
+        if (role == UserRole.SMC_MEMBER || role == UserRole.EDUCATION_ENTHUSIAST) return flowOf(emptyList())
         return callbackFlow {
-            val query: Query = if (role == UserRole.SUPER_ADMIN || role == UserRole.SCHOOL_ADMIN) {
+            val query: Query = if (role == UserRole.ADMIN || role == UserRole.HEAD_TEACHER) {
                 examNotificationsCol.limit(40)
             } else {
                 examNotificationsCol.whereArrayContains("targetRoles", role.name).limit(40)
@@ -1039,7 +1047,6 @@ class FirebaseCommunicationRepository(
                     .filter { n ->
                         when (role) {
                             UserRole.GUARDIAN -> n.guardianMobile.isBlank() || n.guardianMobile == profile.mobileNumber.trim()
-                            UserRole.STUDENT -> n.targetStudentId.isBlank() || n.targetStudentId == profile.studentOrStaffId.orEmpty()
                             else -> true
                         }
                     }
@@ -1051,8 +1058,9 @@ class FirebaseCommunicationRepository(
 
     override fun observeHomeworkNotifications(profile: SchoolUserProfile?): Flow<List<HomeworkNotificationRecord>> {
         val role = profile?.resolvedRole ?: return flowOf(emptyList())
+        if (role == UserRole.SMC_MEMBER || role == UserRole.EDUCATION_ENTHUSIAST) return flowOf(emptyList())
         return callbackFlow {
-            val query: Query = if (role == UserRole.SUPER_ADMIN || role == UserRole.SCHOOL_ADMIN) {
+            val query: Query = if (role == UserRole.ADMIN || role == UserRole.HEAD_TEACHER) {
                 homeworkNotificationsCol.limit(40)
             } else {
                 homeworkNotificationsCol.whereArrayContains("targetRoles", role.name).limit(40)
@@ -1065,9 +1073,10 @@ class FirebaseCommunicationRepository(
                 val list = snap?.toObjects(HomeworkNotificationRecord::class.java).orEmpty()
                     .filter { n ->
                         when (role) {
-                            UserRole.TEACHER -> n.notificationType == "NEW_HOMEWORK" || n.targetTeacherUid == profile.userId
-                            UserRole.GUARDIAN -> n.notificationType == "NEW_HOMEWORK" || (profile.mobileNumber.isNotBlank() && n.guardianMobile == profile.mobileNumber.trim())
-                            UserRole.STUDENT -> n.notificationType == "NEW_HOMEWORK" || n.targetStudentId.isBlank() || n.targetStudentId == profile.studentOrStaffId.orEmpty()
+                            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER ->
+                                n.notificationType == "NEW_HOMEWORK" || n.targetTeacherUid == profile.userId
+                            UserRole.GUARDIAN ->
+                                n.notificationType == "NEW_HOMEWORK" || (profile.mobileNumber.isNotBlank() && n.guardianMobile == profile.mobileNumber.trim())
                             else -> true
                         }
                     }

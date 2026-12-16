@@ -256,9 +256,9 @@ fun LanguageTogglePill(
                 )
                 val chipFg by animateColorAsState(
                     targetValue = when {
-                        selected -> UdbhashWhiteText
+                        selected -> UdbhashOnPrimary
                         darkSurface -> UdbhashWhiteText.copy(alpha = 0.88f)
-                        else -> UdbhashSlateText
+                        else -> UdbhashNavy
                     },
                     animationSpec = tween(180),
                     label = "lang_pill_fg_${lang.code}"
@@ -268,7 +268,7 @@ fun LanguageTogglePill(
                     shape = CircleShape,
                     color = chipBg,
                     modifier = Modifier
-                        .defaultMinSize(minWidth = 44.dp, minHeight = 38.dp)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(CircleShape)
                         .clickable(role = Role.RadioButton) {
                             if (!selected) onLanguageChange(lang)
@@ -284,13 +284,13 @@ fun LanguageTogglePill(
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                     ) {
                         Text(
                             text = lang.shortBadge,
                             fontFamily = if (lang == AppLanguage.BENGALI) BengaliFontFamily else BrandDisplayFontFamily,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            fontSize = 11.sp,
+                            fontSize = 12.5.sp,
                             color = chipFg
                         )
                     }
@@ -332,13 +332,13 @@ fun SettingsLanguageSelectorCard(
                     Surface(
                         modifier = Modifier.size(40.dp),
                         shape = RoundedCornerShape(12.dp),
-                        color = UdbhashRoyalBlue.copy(alpha = 0.12f)
+                        color = UdbhashAccentInk.copy(alpha = 0.12f)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.Language,
                                 contentDescription = null,
-                                tint = UdbhashRoyalBlue,
+                                tint = UdbhashAccentInk,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
@@ -434,8 +434,8 @@ private fun LanguageOptionTile(
                         text = language.shortBadge,
                         fontFamily = if (language == AppLanguage.BENGALI) BengaliFontFamily else BrandDisplayFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        color = if (isSelected) UdbhashWhiteText else UdbhashNavy,
+                        fontSize = 12.sp,
+                        color = if (isSelected) UdbhashOnPrimary else UdbhashNavy,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
@@ -443,7 +443,7 @@ private fun LanguageOptionTile(
                     Icon(
                         imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = null,
-                        tint = UdbhashRoyalBlue,
+                        tint = UdbhashAccentInk,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -461,15 +461,15 @@ private fun LanguageOptionTile(
             Text(
                 text = subtitle,
                 fontFamily = BengaliFontFamily,
-                fontSize = 11.sp,
+                fontSize = 12.5.sp,
                 color = UdbhashSlateText
             )
             Text(
                 text = previewSample,
                 fontFamily = BengaliFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 11.sp,
-                color = UdbhashRoyalBlue
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.5.sp,
+                color = UdbhashAccentInk
             )
         }
     }

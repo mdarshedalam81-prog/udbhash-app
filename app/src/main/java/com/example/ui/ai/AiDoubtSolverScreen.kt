@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,7 +45,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,6 +72,7 @@ import com.example.model.AiQuickPromptRegistry
 import com.example.model.SchoolAiContext
 import com.example.model.UserRole
 import com.example.ui.theme.BengaliFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashBrandDark
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashCardBorder
@@ -80,6 +82,7 @@ import com.example.ui.theme.UdbhashDangerBg
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashMutedText
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -87,6 +90,8 @@ import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashSuccessGreen
 import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 
 @Composable
 fun AiDoubtSolverScreen(
@@ -132,7 +137,7 @@ fun AiDoubtSolverScreen(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                 ) {
                     Surface(
                         modifier = Modifier.size(38.dp),
@@ -166,7 +171,7 @@ fun AiDoubtSolverScreen(
                                 "${schoolContext.role.titleEn} Mode • Live Smart Assistance"
                             ),
                             fontFamily = BengaliFontFamily,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = UdbhashCyanBright,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -247,16 +252,22 @@ fun AiDoubtSolverScreen(
                         shape = RoundedCornerShape(20.dp),
                         color = UdbhashSoftSurface,
                         border = BorderStroke(1.dp, UdbhashCardBorder),
-                        modifier = Modifier.clickable { viewModel.sendChatMessage(prompt) }
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clickable { viewModel.sendChatMessage(prompt) }
                     ) {
-                        Text(
-                            text = label,
-                            fontFamily = BengaliFontFamily,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = UdbhashRoyalBlue,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
+                        Box(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                fontFamily = BengaliFontFamily,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = UdbhashAccentInk
+                            )
+                        }
                     }
                 }
             }
@@ -289,8 +300,11 @@ fun AiDoubtSolverScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                     },
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
                     modifier = Modifier
                         .weight(1f)
+                        .defaultMinSize(minHeight = 52.dp)
                         .testTag("input_doubt_query"),
                     shape = RoundedCornerShape(12.dp),
                     maxLines = 4,
@@ -303,12 +317,6 @@ fun AiDoubtSolverScreen(
                                 viewModel.sendChatMessage(text)
                             }
                         }
-                    ),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = UdbhashRoyalBlue,
-                        unfocusedBorderColor = UdbhashCardBorder,
-                        focusedTextColor = UdbhashNavy,
-                        unfocusedTextColor = UdbhashNavy
                     )
                 )
                 Button(
@@ -322,7 +330,7 @@ fun AiDoubtSolverScreen(
                     enabled = inputQuery.isNotBlank() && !isGenerating,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = UdbhashRoyalBlue,
-                        contentColor = UdbhashWhiteText,
+                        contentColor = UdbhashOnPrimary,
                         disabledContainerColor = UdbhashCardBorder,
                         disabledContentColor = UdbhashMutedText
                     ),
@@ -337,13 +345,13 @@ fun AiDoubtSolverScreen(
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
-                            color = UdbhashRoyalBlue
+                            color = UdbhashAccentInk
                         )
                     } else {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.Send,
                             contentDescription = tr("বার্তা পাঠান", "Send message"),
-                            tint = UdbhashWhiteText
+                            tint = UdbhashOnPrimary
                         )
                     }
                 }
@@ -382,7 +390,7 @@ private fun ChatWelcomeState(
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = null,
-                            tint = UdbhashRoyalBlue,
+                            tint = UdbhashAccentInk,
                             modifier = Modifier.size(22.dp)
                         )
                         Text(
@@ -411,8 +419,8 @@ private fun ChatWelcomeState(
                                     "Live school context linked: ${schoolContext.recentNoticesTitles.size} notices, ${schoolContext.todayClassesSummary.size} classes & ${schoolContext.upcomingExamsTitles.size} exams."
                                 ),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
-                                color = UdbhashRoyalBlue,
+                                fontSize = 12.sp,
+                                color = UdbhashAccentInk,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
@@ -460,7 +468,7 @@ private fun ChatWelcomeState(
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
-                                tint = UdbhashRoyalBlue,
+                                tint = UdbhashAccentInk,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -476,7 +484,7 @@ private fun ChatWelcomeState(
                         Text(
                             text = fullPrompt,
                             fontFamily = BengaliFontFamily,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = UdbhashSlateText,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
@@ -514,15 +522,15 @@ private fun ChatBubbleItem(
                         fontFamily = BengaliFontFamily,
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
-                        color = UdbhashWhiteText
+                        color = UdbhashOnPrimary
                     )
                     if (message.timestamp.isNotBlank()) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = message.timestamp,
                             fontFamily = BengaliFontFamily,
-                            fontSize = 10.sp,
-                            color = UdbhashWhiteText.copy(alpha = 0.78f),
+                            fontSize = 12.sp,
+                            color = UdbhashOnPrimary.copy(alpha = 0.78f),
                             modifier = Modifier.align(Alignment.End)
                         )
                     }
@@ -547,7 +555,7 @@ private fun ChatBubbleItem(
                     Icon(
                         imageVector = if (message.isError) Icons.Rounded.ErrorOutline else Icons.Rounded.AutoAwesome,
                         contentDescription = null,
-                        tint = if (message.isError) UdbhashDangerRed else UdbhashRoyalBlue,
+                        tint = if (message.isError) UdbhashDangerRed else UdbhashAccentInk,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -571,13 +579,13 @@ private fun ChatBubbleItem(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
                                 strokeWidth = 2.dp,
-                                color = UdbhashRoyalBlue
+                                color = UdbhashAccentInk
                             )
                             Text(
                                 text = tr("এআই চিন্তা করছে ও উত্তর লিখছে...", "Thinking and drafting reply..."),
                                 fontFamily = BengaliFontFamily,
                                 fontSize = 12.sp,
-                                color = UdbhashRoyalBlue
+                                color = UdbhashAccentInk
                             )
                         }
                     } else {
@@ -604,29 +612,31 @@ private fun ChatBubbleItem(
                                     message.timestamp
                                 },
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 10.sp,
+                                fontSize = 12.sp,
                                 color = if (message.isError) UdbhashDangerRed else UdbhashMutedText
                             )
 
                             if (message.isError) {
                                 OutlinedButton(
                                     onClick = onRetryClick,
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                     shape = RoundedCornerShape(8.dp),
                                     border = BorderStroke(1.dp, UdbhashDangerRed),
-                                    modifier = Modifier.testTag("btn_retry_chat")
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("btn_retry_chat")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Refresh,
                                         contentDescription = tr("আবার চেষ্টা করুন", "Retry"),
                                         tint = UdbhashDangerRed,
-                                        modifier = Modifier.size(14.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = tr("আবার চেষ্টা", "Retry"),
                                         fontFamily = BengaliFontFamily,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = UdbhashDangerRed
                                     )
@@ -637,13 +647,13 @@ private fun ChatBubbleItem(
                                         clipboardManager.setText(AnnotatedString(message.text))
                                         copied = true
                                     },
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
                                         contentDescription = tr("উত্তর কপি করুন", "Copy answer"),
                                         tint = if (copied) UdbhashSuccessGreen else UdbhashMutedText,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }
@@ -666,17 +676,17 @@ private fun welcomeHeadlineForRole(context: SchoolAiContext): String {
 
 @Composable
 private fun welcomeBodyForRole(role: UserRole): String = when (role) {
-    UserRole.STUDENT -> tr(
-        "যেকোনো কঠিন অধ্যায় সহজভাবে বুঝতে, গণিত-বিজ্ঞান সমাধানে বা পরীক্ষার রুটিন তৈরিতে আমাকে প্রশ্ন করুন।",
-        "Ask me to explain tough chapters, solve science or math problems, or plan your exam preparation."
-    )
-    UserRole.TEACHER -> tr(
+    UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> tr(
         "ক্লাস লেসন প্ল্যান, সৃজনশীল ও MCQ প্রশ্নপত্র, বা অভিভাবক বার্তা দ্রুত তৈরি করতে সহায়তা নিন।",
         "Get instant help drafting lesson plans, creative/MCQ questions, or parent feedback notes."
     )
-    UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> tr(
+    UserRole.ADMIN, UserRole.HEAD_TEACHER -> tr(
         "বিদ্যালয়ের অফিশিয়াল নোটিশ, সভার এজেন্ডা, একাডেমিক পরিকল্পনা বা রিপোর্ট সারসংক্ষেপ তৈরিতে সাহায্য নিন।",
         "Draft official school notices, meeting agendas, academic policies, and administrative summaries."
+    )
+    UserRole.SMC_MEMBER -> tr(
+        "এসএমসি সভার এজেন্ডা, প্রাতিষ্ঠানিক উন্নয়ন প্রস্তাবনা বা স্কুল প্রতিবেদন বিশ্লেষণে সহায়তা নিন।",
+        "Draft SMC meeting agendas, institutional development notes, or review school reports."
     )
     UserRole.GUARDIAN -> tr(
         "সন্তানের বাড়ির কাজ ও পরীক্ষার প্রস্তুতিতে সহায়তা, পড়াশোনার পরামর্শ বা শিক্ষকের জন্য বার্তা লিখতে প্রশ্ন করুন।",
@@ -686,13 +696,18 @@ private fun welcomeBodyForRole(role: UserRole): String = when (role) {
         "ছুটির আবেদন, অফিসিয়াল চিঠি, দৈনন্দিন কাজের চেকলিস্ট বা দাপ্তরিক নোট সহজে তৈরি করুন।",
         "Draft leave applications, official letters, daily facility checklists, or office memos effortlessly."
     )
+    UserRole.EDUCATION_ENTHUSIAST -> tr(
+        "বিদ্যালয়ের ইতিহাস, পাঠ্যক্রম, সহশিক্ষা কার্যক্রম বা শিক্ষামূলক যেকোনো প্রশ্ন করুন।",
+        "Ask about school activities, curriculum overview, or general educational topics."
+    )
 }
 
 @Composable
 private fun placeholderForRole(role: UserRole): String = when (role) {
-    UserRole.STUDENT -> tr("পড়াশোনার যেকোনো প্রশ্ন লিখুন...", "Ask any study question...")
-    UserRole.TEACHER -> tr("লেসন প্ল্যান বা প্রশ্নের বিষয় লিখুন...", "Ask about lesson plans or questions...")
-    UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> tr("নোটিশ বা প্রশাসনিক সহায়তার কথা লিখুন...", "Ask to draft a notice or plan...")
+    UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> tr("লেসন প্ল্যান বা প্রশ্নের বিষয় লিখুন...", "Ask about lesson plans or questions...")
+    UserRole.ADMIN, UserRole.HEAD_TEACHER -> tr("নোটিশ বা প্রশাসনিক সহায়তার কথা লিখুন...", "Ask to draft a notice or plan...")
+    UserRole.SMC_MEMBER -> tr("এসএমসি সভা বা প্রতিবেদন বিষয়ে লিখুন...", "Ask about SMC agendas or reports...")
     UserRole.GUARDIAN -> tr("সন্তানের পড়া বা স্কুল সম্পর্কে লিখুন...", "Ask about study tips or school help...")
     UserRole.STAFF -> tr("দাপ্তরিক চিঠি বা কাজের কথা লিখুন...", "Ask to draft a memo or leave note...")
+    UserRole.EDUCATION_ENTHUSIAST -> tr("শিক্ষা ও বিদ্যালয় সম্পর্কে প্রশ্ন লিখুন...", "Ask an educational question...")
 }

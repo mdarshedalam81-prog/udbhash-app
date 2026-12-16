@@ -54,7 +54,9 @@ import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -139,11 +141,14 @@ fun StudentAttendanceTab(
                             FilterChip(
                                 selected = uiState.selectedAcademicYear == yr,
                                 onClick = { onSelectAcademicYear(yr) },
-                                label = { Text(yr, fontFamily = BrandDisplayFontFamily, fontSize = 12.sp) },
+                                label = { Text(yr, fontFamily = BrandDisplayFontFamily, fontSize = 12.5.sp) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                                    selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                                    selectedLabelColor = UdbhashAccentInk
                                 ),
-                                modifier = Modifier.testTag("student_year_chip_$yr")
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("student_year_chip_$yr")
                             )
                         }
                     }
@@ -159,7 +164,7 @@ fun StudentAttendanceTab(
                                 tr("কোনো শ্রেণি পাওয়া যায়নি।", "No classes found.")
                             },
                             fontFamily = BengaliFontFamily,
-                            fontSize = 12.sp,
+                            fontSize = 12.5.sp,
                             color = UdbhashWarningAmber
                         )
                     } else {
@@ -173,11 +178,13 @@ fun StudentAttendanceTab(
                                 FilterChip(
                                     selected = uiState.selectedClassName == cls,
                                     onClick = { onSelectClass(cls) },
-                                    label = { Text(localizeClass(cls), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
+                                    label = { Text(localizeClass(cls), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = UdbhashCyan.copy(alpha = 0.18f)
                                     ),
-                                    modifier = Modifier.testTag("student_class_chip_$cls")
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("student_class_chip_$cls")
                                 )
                             }
                         }
@@ -193,11 +200,14 @@ fun StudentAttendanceTab(
                             FilterChip(
                                 selected = uiState.selectedSectionName == sec,
                                 onClick = { onSelectSection(sec) },
-                                label = { Text(localizeSection(sec), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
+                                label = { Text(localizeSection(sec), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                                    selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                                    selectedLabelColor = UdbhashAccentInk
                                 ),
-                                modifier = Modifier.testTag("student_section_chip_$sec")
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("student_section_chip_$sec")
                             )
                         }
                     }
@@ -238,7 +248,7 @@ fun StudentAttendanceTab(
                                 Icon(
                                     imageVector = if (uiState.isCurrentSessionFinalized) Icons.Rounded.Lock else Icons.Rounded.DoneAll,
                                     contentDescription = null,
-                                    tint = if (uiState.isCurrentSessionFinalized) UdbhashSuccessGreen else UdbhashRoyalBlue,
+                                    tint = if (uiState.isCurrentSessionFinalized) UdbhashSuccessGreen else UdbhashAccentInk,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
@@ -282,7 +292,7 @@ fun StudentAttendanceTab(
                                     .testTag("bulk_mark_present_btn"),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
-                                Text(tr("সবাই উপস্থিত", "All Present"), fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                                Text(tr("সবাই উপস্থিত", "All Present"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp)
                             }
                             OutlinedButton(
                                 onClick = { onBulkStatus(StudentAttendanceStatus.ABSENT) },
@@ -291,7 +301,7 @@ fun StudentAttendanceTab(
                                     .testTag("bulk_mark_absent_btn"),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
-                                Text(tr("সবাই অনুপস্থিত", "All Absent"), fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                                Text(tr("সবাই অনুপস্থিত", "All Absent"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp)
                             }
                             OutlinedButton(
                                 onClick = { onBulkStatus(StudentAttendanceStatus.LATE) },
@@ -300,7 +310,7 @@ fun StudentAttendanceTab(
                                     .testTag("bulk_mark_late_btn"),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
-                                Text(tr("সবাই বিলম্ব", "All Late"), fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                                Text(tr("সবাই বিলম্ব", "All Late"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp)
                             }
                         }
                     }
@@ -356,14 +366,17 @@ fun StudentAttendanceTab(
                                 ),
                                 fontFamily = BengaliFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
+                                fontSize = 13.5.sp
                             )
                         }
 
                         Button(
                             onClick = onFinalizeAndNotify,
                             enabled = !uiState.isSaving,
-                            colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = UdbhashRoyalBlue,
+                                contentColor = UdbhashOnPrimary
+                            ),
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -379,7 +392,7 @@ fun StudentAttendanceTab(
                                 ),
                                 fontFamily = BengaliFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
+                                fontSize = 13.5.sp
                             )
                         }
                     }
@@ -429,7 +442,7 @@ private fun StudentRosterRowCard(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).padding(end = 6.dp)
                 ) {
                     Surface(
                         modifier = Modifier.size(42.dp),
@@ -444,10 +457,10 @@ private fun StudentRosterRowCard(
                                     fontFamily = BengaliFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 16.sp,
-                                    color = UdbhashRoyalBlue
+                                    color = UdbhashAccentInk
                                 )
                             } else {
-                                Icon(Icons.Rounded.Person, contentDescription = null, tint = UdbhashRoyalBlue)
+                                Icon(Icons.Rounded.Person, contentDescription = null, tint = UdbhashAccentInk)
                             }
                         }
                     }
@@ -460,7 +473,7 @@ private fun StudentRosterRowCard(
                             ),
                             fontFamily = BengaliFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
+                            fontSize = 14.5.sp,
                             color = UdbhashNavy,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -471,7 +484,7 @@ private fun StudentRosterRowCard(
                                 "ID: ${row.student.studentId} • Guardian: ${row.student.guardianMobile}"
                             ),
                             fontFamily = BrandDisplayFontFamily,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = UdbhashSlateText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -489,11 +502,11 @@ private fun StudentRosterRowCard(
                         Icon(
                             imageVector = Icons.Rounded.EditNote,
                             contentDescription = tr("হাজিরা সংশোধন", "Correct Attendance"),
-                            tint = UdbhashRoyalBlue,
+                            tint = UdbhashAccentInk,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(tr("সংশোধন", "Edit"), fontFamily = BengaliFontFamily, fontSize = 11.sp)
+                        Text(tr("সংশোধন", "Edit"), fontFamily = BengaliFontFamily, fontSize = 12.sp)
                     }
                 }
             }
@@ -533,7 +546,7 @@ private fun StudentRosterRowCard(
                             "Correction Note: ${row.persistedRecord.correctionReason}"
                         ),
                         fontFamily = BengaliFontFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = UdbhashWarningAmber,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )

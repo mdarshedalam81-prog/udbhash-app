@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,9 +35,9 @@ import com.example.data.NoOpHomeworkFileGateway
 import com.example.model.SchoolUserProfile
 import com.example.model.UserRole
 import com.example.ui.theme.BengaliFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.tr
 import com.google.firebase.FirebaseApp
@@ -122,11 +123,11 @@ fun HomeworkLearningDashboardScreen(
 
             if (uiState.isLoading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = UdbhashRoyalBlue)
+                    CircularProgressIndicator(color = UdbhashAccentInk)
                 }
             } else {
                 when (userRole) {
-                    UserRole.TEACHER, UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> {
+                    UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                         val tabs = listOf(
                             tr("হোমওয়ার্ক", "Homework"),
                             tr("মূল্যায়ন ও জমা", "Grading"),
@@ -136,18 +137,22 @@ fun HomeworkLearningDashboardScreen(
                         TabRow(
                             selectedTabIndex = safeIdx,
                             containerColor = UdbhashPureWhite,
-                            contentColor = UdbhashRoyalBlue
+                            contentColor = UdbhashAccentInk
                         ) {
                             tabs.forEachIndexed { idx, label ->
                                 Tab(
                                     selected = safeIdx == idx,
                                     onClick = { selectedTab = idx },
+                                    selectedContentColor = UdbhashAccentInk,
+                                    unselectedContentColor = UdbhashSlateText,
                                     text = {
                                         Text(
                                             text = label,
                                             fontFamily = BengaliFontFamily,
                                             fontWeight = if (safeIdx == idx) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 12.sp
+                                            fontSize = 12.5.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     },
                                     modifier = Modifier.testTag("hw_admin_tab_$idx")
@@ -176,41 +181,6 @@ fun HomeworkLearningDashboardScreen(
                         }
                     }
 
-                    UserRole.STUDENT -> {
-                        val tabs = listOf(
-                            tr("আমার হোমওয়ার্ক", "My Homework"),
-                            tr("পাঠ উপকরণ", "Learning Materials")
-                        )
-                        val safeIdx = selectedTab.coerceIn(0, tabs.lastIndex)
-                        TabRow(
-                            selectedTabIndex = safeIdx,
-                            containerColor = UdbhashPureWhite,
-                            contentColor = UdbhashRoyalBlue
-                        ) {
-                            tabs.forEachIndexed { idx, label ->
-                                Tab(
-                                    selected = safeIdx == idx,
-                                    onClick = { selectedTab = idx },
-                                    text = {
-                                        Text(
-                                            text = label,
-                                            fontFamily = BengaliFontFamily,
-                                            fontWeight = if (safeIdx == idx) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 13.sp
-                                        )
-                                    },
-                                    modifier = Modifier.testTag("hw_student_tab_$idx")
-                                )
-                            }
-                        }
-
-                        if (safeIdx == 0) {
-                            StudentHomeworkTab(uiState = uiState, viewModel = resolvedVm)
-                        } else {
-                            DigitalLearningMaterialsTab(uiState = uiState, viewModel = resolvedVm)
-                        }
-                    }
-
                     UserRole.GUARDIAN -> {
                         val tabs = listOf(
                             tr("সন্তানের হোমওয়ার্ক", "Child's Homework"),
@@ -220,18 +190,22 @@ fun HomeworkLearningDashboardScreen(
                         TabRow(
                             selectedTabIndex = safeIdx,
                             containerColor = UdbhashPureWhite,
-                            contentColor = UdbhashRoyalBlue
+                            contentColor = UdbhashAccentInk
                         ) {
                             tabs.forEachIndexed { idx, label ->
                                 Tab(
                                     selected = safeIdx == idx,
                                     onClick = { selectedTab = idx },
+                                    selectedContentColor = UdbhashAccentInk,
+                                    unselectedContentColor = UdbhashSlateText,
                                     text = {
                                         Text(
                                             text = label,
                                             fontFamily = BengaliFontFamily,
                                             fontWeight = if (safeIdx == idx) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 13.sp
+                                            fontSize = 13.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     },
                                     modifier = Modifier.testTag("hw_guardian_tab_$idx")
@@ -250,17 +224,18 @@ fun HomeworkLearningDashboardScreen(
                         }
                     }
 
-                    UserRole.STAFF -> {
+                    UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(24.dp),
+                                .padding(24.dp)
+                                .testTag("homework_access_restricted"),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = tr(
-                                    "হোমওয়ার্ক ও পাঠ উপকরণ শুধুমাত্র শিক্ষক, শিক্ষার্থী এবং অভিভাবকদের জন্য প্রযোজ্য।",
-                                    "Homework & learning materials are available for teachers, students, and guardians only."
+                                    "হোমওয়ার্ক ও পাঠ উপকরণ শুধুমাত্র অ্যাডমিন, শিক্ষক এবং অভিভাবকদের জন্য প্রযোজ্য।",
+                                    "Homework & learning materials are available for admins, teachers, and guardians only."
                                 ),
                                 fontFamily = BengaliFontFamily,
                                 fontSize = 14.sp,

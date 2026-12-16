@@ -55,9 +55,9 @@ import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashCyanBright
 import com.example.ui.theme.UdbhashDangerRed
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashSuccessBg
@@ -97,7 +97,8 @@ fun RoutineDisplayModeToggle(
                 )
             },
             colors = FilterChipDefaults.filterChipColors(
-                selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                selectedLabelColor = UdbhashAccentInk
             ),
             modifier = Modifier.testTag("routine_mode_weekly_chip")
         )
@@ -113,7 +114,8 @@ fun RoutineDisplayModeToggle(
                 )
             },
             colors = FilterChipDefaults.filterChipColors(
-                selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                selectedLabelColor = UdbhashAccentInk
             ),
             modifier = Modifier.testTag("routine_mode_daily_chip")
         )
@@ -151,7 +153,7 @@ fun TodayAndUpcomingSection(
                     Icon(
                         imageVector = if (uiState.isFridayHoliday) Icons.Rounded.Weekend else Icons.Rounded.Upcoming,
                         contentDescription = null,
-                        tint = UdbhashRoyalBlue,
+                        tint = UdbhashAccentInk,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
@@ -174,8 +176,8 @@ fun TodayAndUpcomingSection(
                         text = tr("${uiState.todayClasses.size} টি আজ", "${uiState.todayClasses.size} today"),
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp,
-                        color = UdbhashRoyalBlue,
+                        fontSize = 12.sp,
+                        color = UdbhashAccentInk,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
@@ -194,7 +196,7 @@ fun TodayAndUpcomingSection(
                         "No published classes scheduled for today or upcoming school days."
                     ),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 12.sp,
+                    fontSize = 12.5.sp,
                     color = UdbhashSlateText
                 )
             } else {
@@ -215,7 +217,7 @@ fun TodayAndUpcomingSection(
                                 text = "$slotDay • $subjectDisplay",
                                 fontFamily = BengaliFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
+                                fontSize = 13.5.sp,
                                 color = UdbhashNavy,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -224,7 +226,7 @@ fun TodayAndUpcomingSection(
                                 text = "${localizeClass(slot.className)} (${localizeSection(slot.sectionName)})" +
                                     if (slot.teacherName.isNotBlank()) " • ${slot.teacherName}" else "",
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = UdbhashSlateText,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -238,8 +240,8 @@ fun TodayAndUpcomingSection(
                                 text = "${slot.startTime} - ${slot.endTime}",
                                 fontFamily = BrandDisplayFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 10.sp,
-                                color = UdbhashRoyalBlue,
+                                fontSize = 12.sp,
+                                color = UdbhashAccentInk,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
@@ -317,7 +319,7 @@ fun WeeklyTimetableMatrix(
                             Text(
                                 text = tr("${daySlots.size} পিরিয়ড", "${daySlots.size} periods"),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = UdbhashCyanBright
                             )
                         }
@@ -359,7 +361,7 @@ private fun WeeklyTimetableCell(
     }
     val borderColor = when {
         slot.isBreakPeriod -> UdbhashWarningAmber.copy(alpha = 0.45f)
-        slot.resolvedStatus == RoutineStatus.DRAFT -> UdbhashRoyalBlue.copy(alpha = 0.4f)
+        slot.resolvedStatus == RoutineStatus.DRAFT -> UdbhashAccentInk.copy(alpha = 0.4f)
         else -> UdbhashCardBorder
     }
 
@@ -392,13 +394,13 @@ private fun WeeklyTimetableCell(
                     text = periodDisplay,
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    color = if (slot.isBreakPeriod) UdbhashWarningAmber else UdbhashRoyalBlue
+                    fontSize = 12.sp,
+                    color = if (slot.isBreakPeriod) UdbhashWarningAmber else UdbhashAccentInk
                 )
                 Text(
                     text = "${slot.startTime}–${slot.endTime}",
                     fontFamily = BrandDisplayFontFamily,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     color = UdbhashSlateText
                 )
             }
@@ -407,7 +409,7 @@ private fun WeeklyTimetableCell(
                 text = subjectDisplay,
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
+                fontSize = 13.5.sp,
                 color = UdbhashNavy,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -417,7 +419,7 @@ private fun WeeklyTimetableCell(
                 Text(
                     text = tr("শিক্ষক: ${slot.teacherName}", "Teacher: ${slot.teacherName}"),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = UdbhashSlateText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -432,8 +434,8 @@ private fun WeeklyTimetableCell(
                 Text(
                     text = metaParts.joinToString(" • "),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 10.sp,
-                    color = UdbhashRoyalBlue
+                    fontSize = 12.sp,
+                    color = UdbhashAccentInk
                 )
             }
 
@@ -447,28 +449,24 @@ private fun WeeklyTimetableCell(
                     Row {
                         IconButton(
                             onClick = onEdit,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .testTag("edit_slot_matrix_${slot.id}")
+                            modifier = Modifier.testTag("edit_slot_matrix_${slot.id}")
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Edit,
                                 contentDescription = "Edit routine slot",
-                                tint = UdbhashRoyalBlue,
-                                modifier = Modifier.size(16.dp)
+                                tint = UdbhashAccentInk,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                         IconButton(
                             onClick = onDelete,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .testTag("delete_slot_matrix_${slot.id}")
+                            modifier = Modifier.testTag("delete_slot_matrix_${slot.id}")
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Delete,
                                 contentDescription = "Delete routine slot",
                                 tint = UdbhashDangerRed,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -524,7 +522,7 @@ fun RoutineSlotCard(
                     Icon(
                         imageVector = if (slot.isBreakPeriod) Icons.Rounded.Coffee else Icons.Rounded.Schedule,
                         contentDescription = null,
-                        tint = if (slot.isBreakPeriod) UdbhashWarningAmber else UdbhashRoyalBlue,
+                        tint = if (slot.isBreakPeriod) UdbhashWarningAmber else UdbhashAccentInk,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
@@ -539,8 +537,8 @@ fun RoutineSlotCard(
                     text = "${slot.startTime} - ${slot.endTime}",
                     fontFamily = BrandDisplayFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    color = UdbhashRoyalBlue
+                    fontSize = 12.sp,
+                    color = UdbhashAccentInk
                 )
             }
 
@@ -554,7 +552,7 @@ fun RoutineSlotCard(
                         text = subjectDisplay,
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
+                        fontSize = 15.5.sp,
                         color = UdbhashNavy
                     )
                     if (!slot.isBreakPeriod && slot.teacherName.isNotBlank()) {
@@ -571,7 +569,7 @@ fun RoutineSlotCard(
                             Text(
                                 text = tr("শিক্ষক: ${slot.teacherName}", "Teacher: ${slot.teacherName}"),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 12.sp,
+                                fontSize = 12.5.sp,
                                 color = UdbhashSlateText
                             )
                         }
@@ -588,14 +586,14 @@ fun RoutineSlotCard(
                                 Icon(
                                     imageVector = Icons.Rounded.School,
                                     contentDescription = null,
-                                    tint = UdbhashRoyalBlue,
-                                    modifier = Modifier.size(13.dp)
+                                    tint = UdbhashAccentInk,
+                                    modifier = Modifier.size(14.dp)
                                 )
                                 Text(
                                     text = "${localizeClass(slot.className)} (${localizeSection(slot.sectionName)})",
                                     fontFamily = BengaliFontFamily,
-                                    fontSize = 11.sp,
-                                    color = UdbhashRoyalBlue
+                                    fontSize = 12.sp,
+                                    color = UdbhashAccentInk
                                 )
                             }
                         }
@@ -608,12 +606,12 @@ fun RoutineSlotCard(
                                     imageVector = Icons.Rounded.Room,
                                     contentDescription = null,
                                     tint = UdbhashCyan,
-                                    modifier = Modifier.size(13.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
                                 Text(
                                     text = slot.roomNumber,
                                     fontFamily = BrandDisplayFontFamily,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = UdbhashSlateText
                                 )
                             }
@@ -631,7 +629,7 @@ fun RoutineSlotCard(
                             Icon(
                                 imageVector = Icons.Rounded.Edit,
                                 contentDescription = "Edit routine slot",
-                                tint = UdbhashRoyalBlue
+                                tint = UdbhashAccentInk
                             )
                         }
                         IconButton(
@@ -662,7 +660,7 @@ private fun StatusBadgePill(slot: RoutineSlotRecord) {
             text = slot.resolvedStatus.localizedTitle(isBengali()),
             fontFamily = BengaliFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 10.sp,
+            fontSize = 12.sp,
             color = if (isDraft) UdbhashWarningAmber else UdbhashSuccessGreen,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
         )
@@ -719,7 +717,7 @@ fun RoutineNotificationsPanel(
                                 Icon(
                                     imageVector = Icons.Rounded.Notifications,
                                     contentDescription = null,
-                                    tint = if (isCalendar) UdbhashWarningAmber else UdbhashRoyalBlue,
+                                    tint = if (isCalendar) UdbhashWarningAmber else UdbhashAccentInk,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Surface(
@@ -730,8 +728,8 @@ fun RoutineNotificationsPanel(
                                         text = notif.resolvedType.localizedTitle(isBn),
                                         fontFamily = BengaliFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp,
-                                        color = if (isCalendar) UdbhashWarningAmber else UdbhashRoyalBlue,
+                                        fontSize = 12.sp,
+                                        color = if (isCalendar) UdbhashWarningAmber else UdbhashAccentInk,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                     )
                                 }
@@ -740,7 +738,7 @@ fun RoutineNotificationsPanel(
                                 Text(
                                     text = notif.relatedEventDate,
                                     fontFamily = BrandDisplayFontFamily,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = UdbhashSlateText
                                 )
                             }

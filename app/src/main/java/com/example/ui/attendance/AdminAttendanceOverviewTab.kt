@@ -31,17 +31,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.AttendanceDateUtils
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashSuccessGreen
@@ -96,7 +97,7 @@ fun AdminAttendanceOverviewTab(
                     title = tr("মোট শিক্ষার্থী", "Total Enrolled"),
                     value = overview.totalEnrolledStudents.toString(),
                     icon = Icons.Rounded.School,
-                    accentColor = UdbhashRoyalBlue,
+                    accentColor = UdbhashAccentInk,
                     testTag = "overview_total_students",
                     modifier = Modifier.weight(1f)
                 )
@@ -139,7 +140,7 @@ fun AdminAttendanceOverviewTab(
             PersonnelSummaryCard(
                 title = tr("শিক্ষক উপস্থিতি সারসংক্ষেপ", "Teacher Attendance Summary"),
                 icon = Icons.Rounded.Badge,
-                accentColor = UdbhashRoyalBlue,
+                accentColor = UdbhashAccentInk,
                 enrolled = overview.teacherSummary.totalEnrolled,
                 present = overview.teacherSummary.presentCount,
                 absent = overview.teacherSummary.absentCount,
@@ -191,14 +192,20 @@ fun AdminAttendanceOverviewTab(
                             text = tr("শ্রেণিভিত্তিক উপস্থিতি হার", "Class-wise Attendance Rate"),
                             fontFamily = BengaliFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = UdbhashNavy
+                            fontSize = 15.5.sp,
+                            color = UdbhashNavy,
+                            modifier = Modifier.weight(1f).padding(end = 8.dp)
                         )
                         TextButton(
                             onClick = { onNavigateTab(AttendanceModuleTab.STUDENT_ATTENDANCE) },
                             modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Text(tr("হাজিরা নিন", "Take Roll"), fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                            Text(
+                                tr("হাজিরা নিন", "Take Roll"),
+                                fontFamily = BengaliFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.5.sp
+                            )
                         }
                     }
 
@@ -221,7 +228,7 @@ fun AdminAttendanceOverviewTab(
                                     "Total: ${cls.enrolledCount} | Present: ${cls.presentCount} | Absent: ${cls.absentCount} | Late: ${cls.lateCount}"
                                 ),
                                 percentage = cls.attendancePercentage,
-                                accentColor = if (cls.attendancePercentage >= 75.0) UdbhashSuccessGreen else UdbhashRoyalBlue
+                                accentColor = if (cls.attendancePercentage >= 75.0) UdbhashSuccessGreen else UdbhashAccentInk
                             )
                         }
                     }
@@ -311,53 +318,53 @@ private fun PersonnelSummaryCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(icon, contentDescription = title, tint = accentColor)
-                    Column {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
+                    ) {
+                        Icon(icon, contentDescription = title, tint = accentColor)
+                        Column {
+                            Text(
+                                text = title,
+                                fontFamily = BengaliFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.5.sp,
+                                color = UdbhashNavy
+                            )
+                            Text(
+                                text = tr(
+                                    "তালিকাভুক্ত: $enrolled জন • আজকের হার: $pctFormatted",
+                                    "Enrolled: $enrolled • Today's Rate: $pctFormatted"
+                                ),
+                                fontFamily = BengaliFontFamily,
+                                fontSize = 12.sp,
+                                color = UdbhashSlateText
+                            )
+                        }
+                    }
+                    TextButton(
+                        onClick = onActionClick,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
                         Text(
-                            text = title,
+                            text = actionLabel,
                             fontFamily = BengaliFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            color = UdbhashNavy
-                        )
-                        Text(
-                            text = tr(
-                                "তালিকাভুক্ত: $enrolled জন • আজকের হার: $pctFormatted",
-                                "Enrolled: $enrolled • Today's Rate: $pctFormatted"
-                            ),
-                            fontFamily = BengaliFontFamily,
-                            fontSize = 11.sp,
-                            color = UdbhashSlateText
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.5.sp,
+                            color = UdbhashAccentInk
                         )
                     }
                 }
-                TextButton(
-                    onClick = onActionClick,
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Text(
-                        text = actionLabel,
-                        fontFamily = BengaliFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                        color = UdbhashRoyalBlue
-                    )
-                }
-            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 MiniStatChip(tr("উপস্থিত: $present", "Present: $present"), UdbhashSuccessGreen, Modifier.weight(1f))
                 MiniStatChip(tr("অনুপস্থিত: $absent", "Absent: $absent"), UdbhashDangerRed, Modifier.weight(1f))
                 MiniStatChip(tr("বিলম্ব: $late", "Late: $late"), UdbhashWarningAmber, Modifier.weight(1f))
-                MiniStatChip(tr("ছুটি: $leave", "Leave: $leave"), UdbhashRoyalBlue, Modifier.weight(1f))
+                MiniStatChip(tr("ছুটি: $leave", "Leave: $leave"), UdbhashAccentInk, Modifier.weight(1f))
             }
         }
     }
@@ -379,8 +386,10 @@ private fun MiniStatChip(
             text = text,
             fontFamily = BengaliFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 10.sp,
+            fontSize = 12.sp,
             color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
         )
     }

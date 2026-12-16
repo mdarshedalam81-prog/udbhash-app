@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -96,6 +97,7 @@ import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.LanguageTogglePill
 import com.example.ui.theme.ThemeTogglePill
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashActionDanger
 import com.example.ui.theme.UdbhashBrandDark
 import com.example.ui.theme.UdbhashBrandDarkLight
@@ -107,6 +109,7 @@ import com.example.ui.theme.UdbhashCyanBright
 import com.example.ui.theme.UdbhashDangerBg
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -251,6 +254,14 @@ fun UdbhashRoleNavigationScaffold(
         if (currentRole == profile.resolvedRole) profile else profile.copy(role = currentRole.name)
     }
 
+    val teacherAssignmentViewModel: com.example.ui.teacher.TeacherAssignmentViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+        key = "nav_teacher_assignment_vm_${profile.userId}_${currentRole.name}",
+        factory = com.example.ui.teacher.TeacherAssignmentViewModel.Factory.forContext(
+            context = context,
+            profile = activeProfileForRole
+        )
+    )
+
     val communicationViewModel: com.example.ui.communication.CommunicationViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
         key = "nav_comm_vm_${profile.userId}_${currentRole.name}",
         factory = com.example.ui.communication.CommunicationViewModel.Factory(
@@ -287,6 +298,12 @@ fun UdbhashRoleNavigationScaffold(
     )
     val communicationUiState by communicationViewModel.uiState.collectAsStateWithLifecycle()
 
+    androidx.compose.runtime.LaunchedEffect(currentRole) {
+        if (currentRole == UserRole.STAFF) {
+            staffViewModel.ensureLoaded()
+        }
+    }
+
     androidx.compose.runtime.LaunchedEffect(deepLink, currentRole) {
         if (deepLink != null) {
             val targetRoute = when {
@@ -319,170 +336,22 @@ fun UdbhashRoleNavigationScaffold(
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            ModalDrawerSheet(
-                drawerContainerColor = UdbhashPureWhite,
-                modifier = Modifier
-                    .width(320.dp)
-                    .fillMaxHeight()
-                    .testTag("app_navigation_drawer")
-            ) {
-                DrawerHeaderSection(profile = profile, activeRole = currentRole)
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    Text(
-                        text = localizedString(id = R.string.nav_section_modules),
-                        fontFamily = BengaliFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        color = UdbhashRoyalBlue,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                    )
-
-                    // Role-specific items
-                    val roleItems = UdbhashNavigationRegistry.getRoleSpecificDrawerItems(currentRole)
-                    for (item in roleItems) {
-                        val isSelected = currentRoute == item.route
-                        val itemTitle = localizedString(id = item.titleRes)
-                        NavigationDrawerItem(
-                            label = {
-                                Text(
-                                    text = itemTitle,
-                                    fontFamily = BengaliFontFamily,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    fontSize = 13.sp
-                                )
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = item.icon,
-                                    contentDescription = itemTitle,
-                                    tint = if (isSelected) UdbhashRoyalBlue else UdbhashSlateText
-                                )
-                            },
-                            selected = isSelected,
-                            onClick = {
-                                currentRoute = item.route
-                                coroutineScope.launch { drawerState.close() }
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = NavigationDrawerItemDefaults.colors(
-                                selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.12f),
-                                unselectedContainerColor = Color.Transparent,
-                                selectedTextColor = UdbhashRoyalBlue,
-                                unselectedTextColor = UdbhashNavy
-                            ),
-                            modifier = Modifier
-                                .padding(vertical = 2.dp)
-                                .testTag(item.testTag)
-                        )
-                    }
-
-                    HorizontalDivider(
-                        color = UdbhashCardBorder,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-
-                    Text(
-                        text = localizedString(id = R.string.nav_section_common),
-                        fontFamily = BengaliFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        color = UdbhashCyan,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                    )
-
-                    // Common navigation items
-                    val commonItems = UdbhashNavigationRegistry.getCommonDrawerItems()
-                    for (item in commonItems) {
-                        val isSelected = currentRoute == item.route
-                        val itemTitle = localizedString(id = item.titleRes)
-                        NavigationDrawerItem(
-                            label = {
-                                Text(
-                                    text = itemTitle,
-                                    fontFamily = BengaliFontFamily,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    fontSize = 13.sp
-                                )
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = item.icon,
-                                    contentDescription = itemTitle,
-                                    tint = if (isSelected) UdbhashRoyalBlue else UdbhashSlateText
-                                )
-                            },
-                            selected = isSelected,
-                            onClick = {
-                                currentRoute = item.route
-                                coroutineScope.launch { drawerState.close() }
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = NavigationDrawerItemDefaults.colors(
-                                selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.12f),
-                                unselectedContainerColor = Color.Transparent,
-                                selectedTextColor = UdbhashRoyalBlue,
-                                unselectedTextColor = UdbhashNavy
-                            ),
-                            modifier = Modifier
-                                .padding(vertical = 2.dp)
-                                .testTag(item.testTag)
-                        )
-                    }
-
-                    HorizontalDivider(
-                        color = UdbhashCardBorder,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-
-                    // Logout item
-                    NavigationDrawerItem(
-                        label = {
-                            Text(
-                                text = localizedString(id = R.string.nav_logout),
-                                fontFamily = BengaliFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = UdbhashDangerRed
-                            )
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Logout,
-                                contentDescription = localizedString(id = R.string.nav_logout),
-                                tint = UdbhashDangerRed
-                            )
-                        },
-                        selected = false,
-                        onClick = {
-                            coroutineScope.launch { drawerState.close() }
-                            showLogoutDialog = true
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = NavigationDrawerItemDefaults.colors(
-                            unselectedContainerColor = UdbhashDangerBg.copy(alpha = 0.7f)
-                        ),
-                        modifier = Modifier
-                            .padding(vertical = 4.dp)
-                            .testTag("nav_drawer_logout_item")
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Text(
-                        text = tr("উজানগ্রাম মা. বি. • উদ্ভাস ১.০", "Ujangram High School • UDBHASH 1.0"),
-                        fontFamily = BengaliFontFamily,
-                        fontSize = 11.sp,
-                        color = UdbhashSlateText,
-                        modifier = Modifier.padding(start = 16.dp, bottom = 12.dp)
-                    )
+            UdbhashSideNavigationDrawerSheet(
+                profile = profile,
+                activeRole = currentRole,
+                currentRoute = currentRoute,
+                onSelectRoute = { route ->
+                    currentRoute = route
+                    coroutineScope.launch { drawerState.close() }
+                },
+                onCloseDrawer = {
+                    coroutineScope.launch { drawerState.close() }
+                },
+                onLogoutClick = {
+                    coroutineScope.launch { drawerState.close() }
+                    showLogoutDialog = true
                 }
-            }
+            )
         }
     ) {
         Scaffold(
@@ -518,34 +387,20 @@ fun UdbhashRoleNavigationScaffold(
                                         text = resolveScreenTitle(currentRoute, currentRole),
                                         fontFamily = BengaliFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
+                                        fontSize = 16.5.sp,
                                         color = UdbhashNavy,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Text(
-                                            text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School"),
-                                            fontFamily = BengaliFontFamily,
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = UdbhashRoyalBlue
-                                        )
-                                        Text(
-                                            text = "•",
-                                            fontSize = 10.sp,
-                                            color = UdbhashSlateText
-                                        )
-                                        Text(
-                                            text = tr(currentRole.titleBn, currentRole.titleEn),
-                                            fontFamily = BengaliFontFamily,
-                                            fontSize = 10.sp,
-                                            color = UdbhashSlateText
-                                        )
-                                    }
+                                    Text(
+                                        text = "${tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School")} • ${tr(currentRole.titleBn, currentRole.titleEn)}",
+                                        fontFamily = BengaliFontFamily,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = UdbhashAccentInk,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         },
@@ -584,7 +439,8 @@ fun UdbhashRoleNavigationScaffold(
                                             Badge(containerColor = UdbhashActionDanger) {
                                                 Text(
                                                     text = if (liveCount > 99) "99+" else liveCount.toString(),
-                                                    fontSize = 9.sp,
+                                                    fontSize = 10.5.sp,
+                                                    fontWeight = FontWeight.Bold,
                                                     color = UdbhashWhiteText
                                                 )
                                             }
@@ -610,8 +466,9 @@ fun UdbhashRoleNavigationScaffold(
                                             Badge(containerColor = UdbhashRoyalBlue) {
                                                 Text(
                                                     text = if (msgCount > 99) "99+" else msgCount.toString(),
-                                                    fontSize = 9.sp,
-                                                    color = UdbhashWhiteText
+                                                    fontSize = 10.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = UdbhashOnPrimary
                                                 )
                                             }
                                         }
@@ -642,65 +499,75 @@ fun UdbhashRoleNavigationScaffold(
                     // Role Switcher + Instant Theme & Language Switcher Strip
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        color = UdbhashBrandDark,
-                        shadowElevation = 2.dp
+                        color = UdbhashPureWhite,
+                        border = BorderStroke(1.dp, UdbhashCardBorder),
+                        shadowElevation = 1.dp
                     ) {
+                        val canSwitchRoles = profile.resolvedRole == UserRole.SUPER_ADMIN
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
-                                .testTag("role_preview_selector"),
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .then(
+                                    if (canSwitchRoles) Modifier.testTag("role_preview_selector")
+                                    else Modifier
+                                ),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             ThemeTogglePill(
-                                darkSurface = true,
+                                darkSurface = false,
                                 testTag = "scaffold_theme_toggle"
                             )
 
                             LanguageTogglePill(
-                                darkSurface = true,
+                                darkSurface = false,
                                 testTag = "scaffold_language_toggle"
                             )
 
-                            Text(
-                                text = tr("ভূমিকা:", "Role:"),
-                                fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
-                                color = UdbhashWhiteText.copy(alpha = 0.88f),
-                                modifier = Modifier.padding(start = 4.dp, end = 2.dp)
-                            )
-
-                            for (role in UserRole.entries) {
-                                val isSelected = role == currentRole
-                                FilterChip(
-                                    selected = isSelected,
-                                    onClick = {
-                                        currentRole = role
-                                        currentRoute = UdbhashNavigationRegistry.DASHBOARD.route
-                                    },
-                                    label = {
-                                        Text(
-                                            text = tr(role.titleBn, role.titleEn),
-                                            fontFamily = BengaliFontFamily,
-                                            fontSize = 11.sp,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                        )
-                                    },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = UdbhashRoyalBlue,
-                                        selectedLabelColor = UdbhashWhiteText,
-                                        containerColor = UdbhashBrandDarkLight,
-                                        labelColor = UdbhashWhiteText
-                                    ),
-                                    border = BorderStroke(
-                                        1.dp,
-                                        if (isSelected) UdbhashCyanBright else UdbhashBrandDivider
-                                    ),
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.testTag("role_preview_${role.name}")
+                            if (canSwitchRoles) {
+                                Text(
+                                    text = tr("ভূমিকা:", "Role:"),
+                                    fontFamily = BengaliFontFamily,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = UdbhashNavy,
+                                    modifier = Modifier.padding(start = 6.dp, end = 2.dp)
                                 )
+
+                                for (role in UserRole.entries) {
+                                    val isSelected = role == currentRole
+                                    FilterChip(
+                                        selected = isSelected,
+                                        onClick = {
+                                            if (canSwitchRoles) {
+                                                currentRole = role
+                                                currentRoute = UdbhashNavigationRegistry.DASHBOARD.route
+                                            }
+                                        },
+                                        label = {
+                                            Text(
+                                                text = tr(role.titleBn, role.titleEn),
+                                                fontFamily = BengaliFontFamily,
+                                                fontSize = 12.5.sp,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                            )
+                                        },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = UdbhashRoyalBlue,
+                                            selectedLabelColor = UdbhashOnPrimary,
+                                            containerColor = UdbhashPureWhite,
+                                            labelColor = UdbhashNavy
+                                        ),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (isSelected) UdbhashRoyalBlue else UdbhashCardBorder
+                                        ),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.testTag("role_preview_${role.name}")
+                                    )
+                                }
                             }
                         }
                     }
@@ -728,7 +595,8 @@ fun UdbhashRoleNavigationScaffold(
                                     Text(
                                         text = itemTitle,
                                         fontFamily = BengaliFontFamily,
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -772,6 +640,8 @@ fun UdbhashRoleNavigationScaffold(
                         homeworkViewModel = homeworkViewModel,
                         homeworkUiState = homeworkUiState,
                         communicationViewModel = communicationViewModel,
+                        communicationUiState = communicationUiState,
+                        teacherAssignmentViewModel = teacherAssignmentViewModel,
                         onNavigateRoute = { currentRoute = it },
                         onSignOutClick = { showLogoutDialog = true }
                     )
@@ -784,12 +654,13 @@ fun UdbhashRoleNavigationScaffold(
         AlertDialog(
             onDismissRequest = { showLogoutDialog = false },
             containerColor = UdbhashPureWhite,
+            shape = RoundedCornerShape(24.dp),
             title = {
                 Text(
                     text = localizedString(id = R.string.logout_dialog_title),
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp,
+                    fontSize = 18.sp,
                     color = UdbhashNavy
                 )
             },
@@ -797,7 +668,8 @@ fun UdbhashRoleNavigationScaffold(
                 Text(
                     text = localizedString(id = R.string.logout_dialog_message),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 13.sp,
+                    fontSize = 14.5.sp,
+                    lineHeight = 21.sp,
                     color = UdbhashSlateText
                 )
             },
@@ -812,7 +684,9 @@ fun UdbhashRoleNavigationScaffold(
                         contentColor = UdbhashWhiteText
                     ),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.testTag("logout_dialog_confirm_button")
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("logout_dialog_confirm_button")
                 ) {
                     Text(
                         text = localizedString(id = R.string.logout_dialog_confirm),
@@ -838,147 +712,6 @@ fun UdbhashRoleNavigationScaffold(
 }
 
 @Composable
-private fun DrawerHeaderSection(
-    profile: SchoolUserProfile,
-    activeRole: UserRole
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = UdbhashBrandDark
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(20.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Surface(
-                            modifier = Modifier.size(44.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = UdbhashWhiteText,
-                            border = BorderStroke(1.dp, UdbhashCardBorder)
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.udbhash_app_icon_1796696575306),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(3.dp)
-                                    .clip(RoundedCornerShape(8.dp)),
-                                contentScale = ContentScale.Fit
-                            )
-                        }
-
-                        Column {
-                            Text(
-                                text = tr("উদ্ভাস", "UDBHASH"),
-                                fontFamily = BengaliFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
-                                color = UdbhashWhiteText,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School"),
-                                fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = UdbhashCyanBright,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ThemeTogglePill(
-                        darkSurface = true,
-                        testTag = "drawer_theme_toggle"
-                    )
-                    LanguageTogglePill(
-                        darkSurface = true,
-                        testTag = "drawer_language_toggle"
-                    )
-                }
-
-                ActiveThemeStatusBadge(onDarkSurface = true)
-
-                HorizontalDivider(color = UdbhashWhiteText.copy(alpha = 0.15f))
-
-                // Profile snippet
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Surface(
-                        modifier = Modifier.size(40.dp),
-                        shape = CircleShape,
-                        color = UdbhashCyanBright.copy(alpha = 0.2f)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Person,
-                                contentDescription = null,
-                                tint = UdbhashCyanBright,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-
-                    Column {
-                        Text(
-                            text = profile.fullName,
-                            fontFamily = BengaliFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            color = UdbhashWhiteText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = UdbhashRoyalBlue
-                            ) {
-                                Text(
-                                    text = tr(activeRole.titleBn, activeRole.titleEn),
-                                    fontFamily = BengaliFontFamily,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = UdbhashWhiteText,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
-                            Text(
-                                text = tr("কোড: ${profile.schoolCode}", "Code: ${profile.schoolCode}"),
-                                fontFamily = BengaliFontFamily,
-                                fontSize = 10.sp,
-                                color = UdbhashWhiteText.copy(alpha = 0.88f)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun RenderNavigationDestination(
     route: String,
     role: UserRole,
@@ -993,55 +726,87 @@ private fun RenderNavigationDestination(
     homeworkViewModel: com.example.ui.homework.HomeworkViewModel,
     homeworkUiState: com.example.ui.homework.HomeworkUiState,
     communicationViewModel: com.example.ui.communication.CommunicationViewModel,
+    communicationUiState: com.example.ui.communication.CommunicationUiState,
+    teacherAssignmentViewModel: com.example.ui.teacher.TeacherAssignmentViewModel,
     onNavigateRoute: (String) -> Unit,
     onSignOutClick: () -> Unit
 ) {
-    when (route) {
+    val effectiveRoute = if (UdbhashNavigationRegistry.canAccessRoute(role, route)) {
+        route
+    } else {
+        UdbhashNavigationRegistry.DASHBOARD.route
+    }
+    when (effectiveRoute) {
         "dashboard" -> {
             when (role) {
+                UserRole.ADMIN -> SuperAdminDashboardScreen(
+                    profile = profile,
+                    onSignOutClick = onSignOutClick,
+                    onOpenNoticeBoard = { onNavigateRoute("sa_notices") },
+                    onOpenSchoolManagement = { onNavigateRoute("sa_schools") },
+                    onOpenAdministrators = { onNavigateRoute("sa_admins") },
+                    activeNoticesCount = communicationUiState.notices.size,
+                    activeExaminationsCount = examUiState.examinations.size,
+                    activeHomeworkCount = homeworkUiState.visibleAssignments.size,
+                    showTopBar = false,
+                    modifier = Modifier.testTag("active_dashboard_ADMIN")
+                )
+                UserRole.HEAD_TEACHER -> SchoolAdminDashboardScreen(
+                    profile = profile,
+                    onSignOutClick = onSignOutClick,
+                    onOpenRoutineCalendar = { onNavigateRoute("adm_routine") },
+                    onOpenAttendance = { onNavigateRoute("adm_attendance") },
+                    onOpenExamsResults = { onNavigateRoute("adm_exams") },
+                    onOpenFees = { onNavigateRoute("adm_fees") },
+                    onOpenLibrary = { onNavigateRoute("adm_library") },
+                    onOpenAiHub = { onNavigateRoute("adm_ai_hub") },
+                    onOpenAdmissions = { onNavigateRoute("adm_admissions") },
+                    activeNoticesCount = communicationUiState.notices.size,
+                    activeExamsCount = examUiState.examinations.size,
+                    activeRoutineSlotsCount = routineUiState.todayClasses.count { !it.isBreakPeriod },
+                    showTopBar = false,
+                    modifier = Modifier.testTag("active_dashboard_HEAD_TEACHER")
+                )
+                UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
+                    val activeSlots = routineUiState.todayClasses.filter { !it.isBreakPeriod }
+                    val nextSlot = activeSlots.firstOrNull()
+                    TeacherDashboardScreen(
+                        profile = profile,
+                        onSignOutClick = onSignOutClick,
+                        onOpenRoutineCalendar = { onNavigateRoute("tea_routine") },
+                        onOpenAttendance = { onNavigateRoute("tea_attendance") },
+                        onOpenExamsResults = { onNavigateRoute("tea_exams") },
+                        onOpenHomework = { onNavigateRoute("tea_homework") },
+                        onOpenLearningMaterials = { onNavigateRoute("tea_materials") },
+                        todayClassesCount = activeSlots.size,
+                        activeHomeworkCount = homeworkUiState.visibleAssignments.size,
+                        activeExamsCount = examUiState.examinations.size,
+                        nextClassTitle = nextSlot?.let { "${it.className} — ${it.subjectName}" },
+                        nextClassTime = nextSlot?.let { "${it.startTime} - ${it.endTime}" },
+                        showTopBar = false,
+                        modifier = Modifier.testTag("active_dashboard_TEACHER")
+                    )
+                }
                 UserRole.STAFF -> StaffDashboardScreen(
                     profile = profile,
                     viewModel = staffViewModel,
                     onSignOutClick = onSignOutClick,
                     calendarEvents = routineUiState.filteredEvents,
                     onOpenCalendarClick = { onNavigateRoute("staff_calendar_only") },
+                    showTopBar = false,
+                    showBottomBar = false,
                     modifier = Modifier.testTag("active_dashboard_STAFF")
                 )
-                UserRole.SUPER_ADMIN -> SuperAdminDashboardScreen(
+                UserRole.SMC_MEMBER -> com.example.ui.dashboard.SmcDashboardScreen(
                     profile = profile,
-                    onSignOutClick = onSignOutClick,
-                    onOpenNoticeBoard = { onNavigateRoute("sa_notices") },
-                    modifier = Modifier.testTag("active_dashboard_SUPER_ADMIN")
-                )
-                UserRole.SCHOOL_ADMIN -> SchoolAdminDashboardScreen(
-                    profile = profile,
-                    onSignOutClick = onSignOutClick,
-                    onOpenRoutineCalendar = { onNavigateRoute("adm_routine") },
-                    onOpenAttendance = { onNavigateRoute("adm_attendance") },
-                    onOpenExamsResults = { onNavigateRoute("adm_exams") },
-                    onOpenLibrary = { onNavigateRoute("adm_library") },
+                    noticesCount = communicationUiState.notices.size,
+                    upcomingEventsCount = routineUiState.filteredEvents.size,
+                    onOpenReports = { onNavigateRoute("adm_reports") },
+                    onOpenNotices = { onNavigateRoute("adm_notices") },
+                    onOpenClassTeachers = { onNavigateRoute("adm_class_teachers") },
+                    onOpenSubjectTeachers = { onNavigateRoute("adm_subject_teachers") },
                     onOpenAiHub = { onNavigateRoute("adm_ai_hub") },
-                    modifier = Modifier.testTag("active_dashboard_SCHOOL_ADMIN")
-                )
-                UserRole.TEACHER -> TeacherDashboardScreen(
-                    profile = profile,
-                    onSignOutClick = onSignOutClick,
-                    onOpenRoutineCalendar = { onNavigateRoute("tea_routine") },
-                    onOpenAttendance = { onNavigateRoute("tea_attendance") },
-                    onOpenExamsResults = { onNavigateRoute("tea_exams") },
-                    onOpenHomework = { onNavigateRoute("tea_homework") },
-                    onOpenLearningMaterials = { onNavigateRoute("tea_materials") },
-                    modifier = Modifier.testTag("active_dashboard_TEACHER")
-                )
-                UserRole.STUDENT -> StudentDashboardScreen(
-                    profile = profile,
-                    onSignOutClick = onSignOutClick,
-                    onOpenRoutineCalendar = { onNavigateRoute("stu_routine") },
-                    onOpenAttendance = { onNavigateRoute("stu_attendance") },
-                    onOpenExamsResults = { onNavigateRoute("stu_results") },
-                    onOpenHomework = { onNavigateRoute("stu_homework") },
-                    onOpenLearningMaterials = { onNavigateRoute("stu_materials") },
-                    modifier = Modifier.testTag("active_dashboard_STUDENT")
+                    modifier = Modifier.testTag("active_dashboard_SMC_MEMBER")
                 )
                 UserRole.GUARDIAN -> GuardianDashboardScreen(
                     profile = profile,
@@ -1050,8 +815,33 @@ private fun RenderNavigationDestination(
                     onOpenAttendance = { onNavigateRoute("gua_attendance") },
                     onOpenExamsResults = { onNavigateRoute("gua_results") },
                     onOpenHomework = { onNavigateRoute("gua_homework") },
+                    onOpenFees = { onNavigateRoute("gua_fees") },
+                    homeworkCount = homeworkUiState.visibleAssignments.size,
+                    publishedExamsCount = examUiState.examinations.size,
+                    noticesCount = communicationUiState.notices.size,
+                    showTopBar = false,
                     modifier = Modifier.testTag("active_dashboard_GUARDIAN")
                 )
+                UserRole.EDUCATION_ENTHUSIAST -> {
+                    val activeSlots = routineUiState.todayClasses.filter { !it.isBreakPeriod }
+                    val latestHomework = homeworkUiState.visibleAssignments.firstOrNull()
+                    StudentDashboardScreen(
+                        profile = profile,
+                        onSignOutClick = onSignOutClick,
+                        onOpenRoutineCalendar = { onNavigateRoute("stu_routine") },
+                        onOpenAttendance = { onNavigateRoute("stu_attendance") },
+                        onOpenExamsResults = { onNavigateRoute("stu_results") },
+                        onOpenHomework = { onNavigateRoute("stu_homework") },
+                        onOpenLearningMaterials = { onNavigateRoute("stu_materials") },
+                        todayClassesCount = activeSlots.size,
+                        homeworkCount = homeworkUiState.visibleAssignments.size,
+                        examsCount = examUiState.examinations.size,
+                        latestHomeworkTitle = latestHomework?.title,
+                        latestHomeworkSubtitle = latestHomework?.let { "${it.localizedSubjectName()} • ${it.dueDate}" },
+                        showTopBar = false,
+                        modifier = Modifier.testTag("active_dashboard_EDUCATION_ENTHUSIAST")
+                    )
+                }
             }
         }
 
@@ -1097,6 +887,12 @@ private fun RenderNavigationDestination(
         // School Admin destinations
         "adm_students" -> AdmStudentsScreen()
         "adm_teachers" -> AdmTeachersScreen()
+        "adm_class_teachers" -> com.example.ui.teacher.ClassTeacherPanelScreen(
+            viewModel = teacherAssignmentViewModel
+        )
+        "adm_subject_teachers" -> com.example.ui.teacher.SubjectTeacherPanelScreen(
+            viewModel = teacherAssignmentViewModel
+        )
         "adm_staff" -> AdmStaffScreen()
         "adm_admissions" -> AdmAdmissionsScreen()
         "adm_classes" -> AdmClassesSectionsScreen(
@@ -1143,7 +939,10 @@ private fun RenderNavigationDestination(
         "adm_reports" -> AdmReportsScreen()
 
         // Teacher destinations
-        "tea_classes" -> TeaClassesScreen()
+        "tea_classes" -> TeaClassesScreen(
+            profile = profile,
+            routineUiState = routineUiState
+        )
         "tea_routine" -> TeaRoutineScreen(
             profile = profile,
             routineViewModel = routineViewModel
@@ -1280,6 +1079,8 @@ private fun resolveScreenTitle(route: String, role: UserRole): String {
         "sa_notices" -> localizedString(id = R.string.comm_sa_notice_board_title)
         "adm_students" -> localizedString(id = R.string.nav_adm_students)
         "adm_teachers" -> localizedString(id = R.string.nav_adm_teachers)
+        "adm_class_teachers" -> localizedString(id = R.string.nav_adm_class_teachers)
+        "adm_subject_teachers" -> localizedString(id = R.string.nav_adm_subject_teachers)
         "adm_staff" -> localizedString(id = R.string.nav_adm_staff)
         "adm_admissions" -> localizedString(id = R.string.nav_adm_admissions)
         "adm_classes" -> localizedString(id = R.string.nav_adm_classes)

@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,17 +58,20 @@ import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerRed
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashSuccessGreen
-import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.localizeClass
 import com.example.ui.theme.localizeSection
 import com.example.ui.theme.tr
 import com.example.ui.theme.trStatic
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 
 @Composable
 fun FeeWaiverScreen(
@@ -89,7 +95,7 @@ fun FeeWaiverScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
                         text = tr("অনুমোদিত ফি ছাড় ও বৃত্তি", "Approved Fee Waivers & Scholarships"),
                         fontFamily = BengaliFontFamily,
@@ -108,14 +114,16 @@ fun FeeWaiverScreen(
                     onClick = { showAddWaiverDialog = true },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = UdbhashRoyalBlue,
-                        contentColor = UdbhashWhiteText
+                        contentColor = UdbhashOnPrimary
                     ),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.testTag("btn_open_add_waiver")
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("btn_open_add_waiver")
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, tint = UdbhashWhiteText, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.Add, contentDescription = null, tint = UdbhashOnPrimary, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(tr("ছাড় অনুমোদন", "Grant Waiver"), fontFamily = BengaliFontFamily, color = UdbhashWhiteText, fontSize = 12.sp)
+                    Text(tr("ছাড় অনুমোদন", "Grant Waiver"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, color = UdbhashOnPrimary, fontSize = 12.5.sp)
                 }
             }
         }
@@ -222,8 +230,9 @@ fun FeeWaiverScreen(
                         Text(
                             text = "${tr("অনুমোদনকারী:", "Approved By:")} ${waiver.approvedBy}",
                             fontFamily = BengaliFontFamily,
-                            fontSize = 11.sp,
-                            color = UdbhashRoyalBlue
+                            fontSize = 12.sp,
+                            color = UdbhashAccentInk,
+                            modifier = Modifier.weight(1f)
                         )
                         IconButton(
                             onClick = { viewModel.deleteWaiver(waiver.waiverId) },
@@ -264,6 +273,8 @@ fun AddWaiverDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         confirmButton = {
             Button(
                 onClick = {
@@ -272,17 +283,22 @@ fun AddWaiverDialog(
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = UdbhashRoyalBlue,
-                    contentColor = UdbhashWhiteText
+                    contentColor = UdbhashOnPrimary
                 ),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.testTag("btn_confirm_add_waiver")
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("btn_confirm_add_waiver")
             ) {
-                Text(tr("অনুমোদন করুন", "Approve"), fontFamily = BengaliFontFamily, color = UdbhashWhiteText, fontWeight = FontWeight.Bold)
+                Text(tr("অনুমোদন করুন", "Approve"), fontFamily = BengaliFontFamily, color = UdbhashOnPrimary, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, color = UdbhashSlateText)
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, color = UdbhashSlateText)
             }
         },
         title = {
@@ -298,53 +314,75 @@ fun AddWaiverDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .imePadding(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedTextField(
                     value = studentName,
                     onValueChange = { studentName = it },
-                    label = { Text(tr("শিক্ষার্থীর নাম", "Student Name"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    label = { Text(tr("শিক্ষার্থীর নাম", "Student Name"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp),
+                    shape = RoundedCornerShape(12.dp),
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = studentId,
                     onValueChange = { studentId = it },
-                    label = { Text(tr("শিক্ষার্থী আইডি", "Student ID"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    label = { Text(tr("শিক্ষার্থী আইডি", "Student ID"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp),
+                    shape = RoundedCornerShape(12.dp),
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = titleBn,
                     onValueChange = { titleBn = it },
-                    label = { Text(tr("ছাড়ের নাম / বৃত্তির ধরণ", "Waiver / Scholarship Name"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    label = { Text(tr("ছাড়ের নাম / বৃত্তির ধরণ", "Waiver / Scholarship Name"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp),
+                    shape = RoundedCornerShape(12.dp),
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = valueStr,
                     onValueChange = { valueStr = it },
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
                     label = {
                         Text(
                             if (waiverType == "PERCENTAGE") tr("ছাড়ের হার (%)", "Waiver Rate (%)") else tr("ছাড়ের অর্থ (৳)", "Waiver Amount (৳)"),
-                            fontFamily = BengaliFontFamily
+                            fontFamily = BengaliFontFamily,
+                            fontSize = 12.5.sp
                         )
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp),
+                    shape = RoundedCornerShape(12.dp),
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = reason,
                     onValueChange = { reason = it },
-                    label = { Text(tr("অনুমোদনের কারণ / রেফারেন্স", "Approval Reason / Reference"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    label = { Text(tr("অনুমোদনের কারণ / রেফারেন্স", "Approval Reason / Reference"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp),
+                    shape = RoundedCornerShape(12.dp),
                     minLines = 2
                 )
             }

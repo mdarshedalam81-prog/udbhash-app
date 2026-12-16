@@ -1,11 +1,16 @@
 package com.example.ui.splash
 
 import android.app.Activity
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -14,12 +19,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -27,14 +34,22 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +64,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -59,18 +75,23 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.data.DataStoreVoicePreferencesRepository
+import com.example.data.VoicePreferencesRepository
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.SplashBlueAccent
 import com.example.ui.theme.SplashElectricIndigo
 import com.example.ui.theme.SplashLightIndigo
 import com.example.ui.theme.SplashLogoCore
 import com.example.ui.theme.SplashModernTeal
+import com.example.ui.theme.SplashPrimaryText
 import com.example.ui.theme.SplashPureWhite
 import com.example.ui.theme.SplashRoyalNavy
 import com.example.ui.theme.SplashRoyalNavyDeep
-import com.example.ui.theme.SplashSoftWhite
+import com.example.ui.theme.SplashSecondaryText
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -81,10 +102,23 @@ private val EditorialEaseOut = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 @Composable
 fun SplashScreen(
     onSplashFinished: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    voicePreferencesRepository: VoicePreferencesRepository? = null
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val latestOnFinished by rememberUpdatedState(onSplashFinished)
     var hasDispatchedFinish by remember { mutableStateOf(false) }
+
+    val voiceRepo = voicePreferencesRepository ?: remember(context) {
+        DataStoreVoicePreferencesRepository(context.applicationContext)
+    }
+    val isSoundEnabled by voiceRepo.isWelcomeVoiceEnabled.collectAsStateWithLifecycle(initialValue = true)
+
+    val voiceManager = remember(context) { WelcomeVoiceManager(context) }
+    var isVoiceSpeaking by remember { mutableStateOf(false) }
+    var voiceCompleted by remember { mutableStateOf(false) }
+    var skipRequested by remember { mutableStateOf(false) }
 
     val view = LocalView.current
     val isDarkTheme = LocalIsDarkTheme.current
@@ -92,12 +126,18 @@ fun SplashScreen(
         DisposableEffect(view, isDarkTheme) {
             val window = (view.context as? Activity)?.window
             val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-            controller?.isAppearanceLightStatusBars = false
-            controller?.isAppearanceLightNavigationBars = false
+            controller?.isAppearanceLightStatusBars = true
+            controller?.isAppearanceLightNavigationBars = true
             onDispose {
                 controller?.isAppearanceLightStatusBars = !isDarkTheme
                 controller?.isAppearanceLightNavigationBars = !isDarkTheme
             }
+        }
+    }
+
+    DisposableEffect(voiceManager) {
+        onDispose {
+            voiceManager.release()
         }
     }
 
@@ -113,7 +153,21 @@ fun SplashScreen(
     val contentExitAlpha = remember { Animatable(1f) }
 
     LaunchedEffect(Unit) {
-        withTimeoutOrNull(2650L) {
+        // Start playing the premium welcome voice
+        voiceManager.playWelcomeVoice(
+            isVoiceEnabled = isSoundEnabled,
+            onStart = {
+                isVoiceSpeaking = true
+            },
+            onCompletion = {
+                isVoiceSpeaking = false
+                voiceCompleted = true
+            }
+        )
+
+        val progressDuration = if (isSoundEnabled && !WelcomeVoiceManager.hasPlayedInSession) 5400 else 1800
+
+        withTimeoutOrNull(6800L) {
             coroutineScope {
                 // 1. Background Indigo depth & subtle geometric rings fade in smoothly
                 launch {
@@ -130,7 +184,7 @@ fun SplashScreen(
                         animationSpec = tween(durationMillis = 620, easing = EditorialEaseOut)
                     )
                 }
-                // 3. Central logo gently fades in with a very subtle scale transition
+                // 3. Central logo gently fades in with subtle scale transition
                 launch {
                     delay(180L)
                     launch {
@@ -180,20 +234,30 @@ fun SplashScreen(
                 }
                 // Lightweight architectural progress bar glide
                 launch {
-                    delay(340L)
+                    delay(300L)
                     progressBarFill.animateTo(
                         targetValue = 1f,
-                        animationSpec = tween(durationMillis = 1480, easing = LinearOutSlowInEasing)
+                        animationSpec = tween(durationMillis = progressDuration, easing = LinearOutSlowInEasing)
                     )
                 }
+
+                // Synchronization: Ensure the brand is displayed and wait for voice completion
+                launch {
+                    delay(2000L)
+                    while (!voiceCompleted && isSoundEnabled && !skipRequested) {
+                        delay(100L)
+                    }
+                }
             }
+
             // Brief editorial hold before seamless handoff
-            delay(180L)
+            delay(140L)
             contentExitAlpha.animateTo(
                 targetValue = 0f,
                 animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
             )
         }
+
         if (!hasDispatchedFinish) {
             hasDispatchedFinish = true
             latestOnFinished()
@@ -276,7 +340,7 @@ fun SplashScreen(
                 )
             }
 
-            // 3. Minimal abstract orbital geometric details (lightweight, hairline precision)
+            // 3. Minimal abstract orbital geometric details
             val lineAlpha = bgAlpha * 0.10f
             if (lineAlpha > 0.002f) {
                 val innerOrbitRadius = minDim * 0.30f
@@ -357,6 +421,95 @@ fun SplashScreen(
                 isExpandedWidth -> 17.sp
                 isCompactHeight -> 14.sp
                 else -> 15.sp
+            }
+
+            // Top Bar: Sound On/Off Toggle & Skip Button
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Sound On/Off Toggle Pill
+                Surface(
+                    onClick = {
+                        val newEnabled = !isSoundEnabled
+                        scope.launch {
+                            voiceRepo.setWelcomeVoiceEnabled(newEnabled)
+                            if (!newEnabled) {
+                                voiceManager.stop()
+                                isVoiceSpeaking = false
+                                voiceCompleted = true
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(20.dp),
+                    color = SplashRoyalNavyDeep.copy(alpha = 0.70f),
+                    border = BorderStroke(1.dp, SplashLightIndigo.copy(alpha = 0.35f)),
+                    shadowElevation = 2.dp,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("splash_sound_toggle")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isSoundEnabled) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                            contentDescription = stringResource(if (isSoundEnabled) R.string.splash_sound_on else R.string.splash_sound_off),
+                            tint = if (isSoundEnabled) SplashBlueAccent else SplashSecondaryText,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = stringResource(if (isSoundEnabled) R.string.splash_sound_on else R.string.splash_sound_off),
+                            fontFamily = BengaliFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp,
+                            color = if (isSoundEnabled) SplashPrimaryText else SplashSecondaryText
+                        )
+                    }
+                }
+
+                // Skip Button
+                TextButton(
+                    onClick = {
+                        voiceManager.stop()
+                        isVoiceSpeaking = false
+                        voiceCompleted = true
+                        skipRequested = true
+                        latestOnFinished()
+                    },
+                    shape = RoundedCornerShape(20.dp),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = SplashSecondaryText
+                    ),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("splash_skip_button")
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.splash_skip),
+                            fontFamily = BengaliFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp,
+                            color = SplashSecondaryText
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = SplashSecondaryText,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
             }
 
             // Centered Brand Lockup
@@ -455,12 +608,12 @@ fun SplashScreen(
                             fontFamily = BengaliFontFamily,
                             fontSize = bengaliTitleSize,
                             fontWeight = FontWeight.Bold,
-                            color = SplashPureWhite,
+                            color = SplashPrimaryText,
                             letterSpacing = 1.2.sp,
                             shadow = Shadow(
-                                color = SplashElectricIndigo.copy(alpha = 0.45f),
-                                offset = Offset(0f, 3f),
-                                blurRadius = 18f
+                                color = SplashElectricIndigo.copy(alpha = 0.25f),
+                                offset = Offset(0f, 2f),
+                                blurRadius = 10f
                             )
                         ),
                         textAlign = TextAlign.Center,
@@ -473,13 +626,13 @@ fun SplashScreen(
                     Box(
                         modifier = Modifier
                             .width(44.dp)
-                            .height(2.dp)
-                            .clip(RoundedCornerShape(1.dp))
+                            .height(2.5.dp)
+                            .clip(RoundedCornerShape(1.5.dp))
                             .background(
                                 brush = Brush.horizontalGradient(
                                     colors = listOf(
+                                        SplashBlueAccent,
                                         SplashElectricIndigo,
-                                        SplashLightIndigo,
                                         SplashModernTeal
                                     )
                                 )
@@ -493,7 +646,7 @@ fun SplashScreen(
                         fontFamily = BrandDisplayFontFamily,
                         fontSize = englishTitleSize,
                         fontWeight = FontWeight.Bold,
-                        color = SplashLightIndigo,
+                        color = SplashBlueAccent,
                         letterSpacing = 7.5.sp,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
@@ -508,8 +661,8 @@ fun SplashScreen(
                     text = stringResource(id = R.string.splash_tagline),
                     fontFamily = BengaliFontFamily,
                     fontSize = taglineSize,
-                    fontWeight = FontWeight.Medium,
-                    color = SplashSoftWhite.copy(alpha = 0.88f),
+                    fontWeight = FontWeight.SemiBold,
+                    color = SplashSecondaryText,
                     letterSpacing = 0.4.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
@@ -519,6 +672,42 @@ fun SplashScreen(
                         }
                         .testTag("splash_tagline")
                 )
+
+                // Animated Welcome Voice Indicator Badge
+                AnimatedVisibility(
+                    visible = isVoiceSpeaking,
+                    enter = fadeIn(tween(300)) + expandVertically(tween(300)),
+                    exit = fadeOut(tween(250)) + shrinkVertically(tween(250))
+                ) {
+                    Surface(
+                        color = SplashElectricIndigo.copy(alpha = 0.25f),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, SplashLightIndigo.copy(alpha = 0.40f)),
+                        modifier = Modifier
+                            .padding(top = 14.dp)
+                            .testTag("splash_voice_badge")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.VolumeUp,
+                                contentDescription = null,
+                                tint = SplashBlueAccent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = stringResource(id = R.string.splash_voice_badge),
+                                fontFamily = BengaliFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp,
+                                color = SplashPrimaryText
+                            )
+                        }
+                    }
+                }
             }
 
             // Minimal architectural progress hairline anchored cleanly inside safe bottom inset
@@ -529,9 +718,9 @@ fun SplashScreen(
                         .padding(bottom = if (isCompactHeight) 24.dp else 36.dp)
                         .graphicsLayer { alpha = brandTitleAlpha.value }
                         .width(68.dp)
-                        .height(2.5.dp)
+                        .height(3.dp)
                         .clip(RoundedCornerShape(2.dp))
-                        .background(SplashPureWhite.copy(alpha = 0.12f))
+                        .background(SplashPrimaryText.copy(alpha = 0.14f))
                 ) {
                     Box(
                         modifier = Modifier
@@ -541,8 +730,8 @@ fun SplashScreen(
                             .background(
                                 brush = Brush.horizontalGradient(
                                     colors = listOf(
+                                        SplashBlueAccent,
                                         SplashElectricIndigo,
-                                        SplashLightIndigo,
                                         SplashModernTeal
                                     )
                                 )

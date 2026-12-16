@@ -38,8 +38,12 @@ import com.example.model.SubjectRecord
 import com.example.model.SubmissionHistoryEntry
 import com.example.model.TeacherRecord
 import com.example.model.UserRole
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.example.ui.homework.HomeworkLearningDashboardScreen
+import com.example.ui.homework.HomeworkUiState
 import com.example.ui.homework.HomeworkViewModel
+import com.example.ui.homework.StudentHomeworkTab
 import com.example.ui.theme.MyApplicationTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -125,19 +129,19 @@ class HomeworkLearningRobolectricTest {
             teacherRecordId: String
         ): Flow<List<HomeworkAssignmentRecord>> = assignmentsFlow.map { list ->
             when (role) {
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> list
-                UserRole.TEACHER -> list.filter { hw ->
+                UserRole.ADMIN, UserRole.HEAD_TEACHER -> list
+                UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> list.filter { hw ->
                     (assignedClasses.isEmpty() || hw.className in assignedClasses) &&
                         (assignedSubjects.isEmpty() || hw.subjectCode in assignedSubjects) ||
                         (teacherRecordId.isNotBlank() && hw.teacherId == teacherRecordId) ||
                         hw.teacherUid == profile.userId
                 }
-                UserRole.STUDENT, UserRole.GUARDIAN -> list.filter {
+                UserRole.EDUCATION_ENTHUSIAST, UserRole.GUARDIAN -> list.filter {
                     it.isVisibleToStudents &&
                         (it.resolvedStatus == HomeworkAssignmentStatus.PUBLISHED ||
                             it.resolvedStatus == HomeworkAssignmentStatus.CLOSED)
                 }
-                UserRole.STAFF -> emptyList()
+                UserRole.STAFF, UserRole.SMC_MEMBER -> emptyList()
             }
         }
 
@@ -149,8 +153,8 @@ class HomeworkLearningRobolectricTest {
             teacherRecordId: String
         ): Flow<List<HomeworkSubmissionRecord>> = submissionsFlow.map { list ->
             when (role) {
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN, UserRole.TEACHER -> list
-                UserRole.STUDENT -> list.filter {
+                UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> list
+                UserRole.EDUCATION_ENTHUSIAST -> list.filter {
                     it.studentUid == profile.userId ||
                         (!profile.studentOrStaffId.isNullOrBlank() && it.studentId == profile.studentOrStaffId)
                 }
@@ -158,7 +162,7 @@ class HomeworkLearningRobolectricTest {
                     val gm = profile.mobileNumber.trim()
                     if (gm.isBlank()) emptyList() else list.filter { it.guardianMobile.trim() == gm }
                 }
-                UserRole.STAFF -> emptyList()
+                UserRole.STAFF, UserRole.SMC_MEMBER -> emptyList()
             }
         }
 
@@ -170,9 +174,9 @@ class HomeworkLearningRobolectricTest {
             teacherRecordId: String
         ): Flow<List<DigitalLearningMaterialRecord>> = materialsFlow.map { list ->
             when (role) {
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN, UserRole.TEACHER -> list
-                UserRole.STUDENT, UserRole.GUARDIAN -> list.filter { it.isPublished }
-                UserRole.STAFF -> emptyList()
+                UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> list
+                UserRole.EDUCATION_ENTHUSIAST, UserRole.GUARDIAN -> list.filter { it.isPublished }
+                UserRole.STAFF, UserRole.SMC_MEMBER -> emptyList()
             }
         }
 
@@ -181,14 +185,20 @@ class HomeworkLearningRobolectricTest {
             profile: SchoolUserProfile
         ): Flow<List<HomeworkNotificationRecord>> = notificationsFlow.map { list ->
             when (role) {
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> list
-                UserRole.TEACHER -> list.filter { UserRole.TEACHER.name in it.targetRoles }
-                UserRole.STUDENT -> list.filter { UserRole.STUDENT.name in it.targetRoles }
+                UserRole.ADMIN, UserRole.HEAD_TEACHER -> list
+                UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> list.filter {
+                    "TEACHER" in it.targetRoles ||
+                        UserRole.CLASS_TEACHER.name in it.targetRoles ||
+                        UserRole.SUBJECT_TEACHER.name in it.targetRoles
+                }
+                UserRole.EDUCATION_ENTHUSIAST -> list.filter {
+                    "STUDENT" in it.targetRoles || UserRole.EDUCATION_ENTHUSIAST.name in it.targetRoles
+                }
                 UserRole.GUARDIAN -> list.filter {
                     UserRole.GUARDIAN.name in it.targetRoles &&
                         (profile.mobileNumber.isBlank() || it.guardianMobile == profile.mobileNumber)
                 }
-                UserRole.STAFF -> emptyList()
+                UserRole.STAFF, UserRole.SMC_MEMBER -> emptyList()
             }
         }
 
@@ -569,7 +579,7 @@ class HomeworkLearningRobolectricTest {
     }
 
     @Test
-    fun `student sees only published class assignments submits answer and locks when completed`() {
+    fun `education enthusiast sees access restricted on dashboard while student homework submission locks when completed`() {
         val stu = StudentRecord(
             studentId = "STU-101",
             fullName = "সাদিয়া ইসলাম",
@@ -614,21 +624,44 @@ class HomeworkLearningRobolectricTest {
             userId = "uid_sadia",
             fullName = "সাদিয়া ইসলাম",
             schoolCode = "UD-101",
-            role = "STUDENT",
+            role = UserRole.EDUCATION_ENTHUSIAST.name,
             studentOrStaffId = "STU-101",
             accountStatus = "APPROVED"
         )
-        val vm = HomeworkViewModel(repo, FakeHomeworkFileGateway(), UserRole.STUDENT, profile)
+        val vm = HomeworkViewModel(repo, FakeHomeworkFileGateway(), UserRole.EDUCATION_ENTHUSIAST, profile)
+        val showRestricted = MutableStateFlow(true)
 
         composeTestRule.setContent {
             MyApplicationTheme {
-                HomeworkLearningDashboardScreen(
-                    userRole = UserRole.STUDENT,
-                    profile = profile,
-                    viewModel = vm
-                )
+                val restrictedMode by showRestricted.collectAsState()
+                if (restrictedMode) {
+                    HomeworkLearningDashboardScreen(
+                        userRole = UserRole.EDUCATION_ENTHUSIAST,
+                        profile = profile,
+                        viewModel = vm
+                    )
+                } else {
+                    val liveSubmissions by repo.submissionsFlow.collectAsState()
+                    val scopedUiState = HomeworkUiState(
+                        userRole = UserRole.EDUCATION_ENTHUSIAST,
+                        profile = profile,
+                        isLoading = false,
+                        matchedStudent = stu,
+                        visibleAssignments = listOf(publishedHw),
+                        visibleSubmissions = liveSubmissions
+                    )
+                    StudentHomeworkTab(
+                        uiState = scopedUiState,
+                        viewModel = vm
+                    )
+                }
             }
         }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("homework_access_restricted").assertIsDisplayed()
+
+        // Switch to StudentHomeworkTab submission & lock verification
+        showRestricted.value = false
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithTag("student_homework_tab")

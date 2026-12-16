@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
@@ -129,7 +130,7 @@ class CommunicationRobolectricTest {
             description = "আগামীকাল অতিরিক্ত গণিত ক্লাস হবে।",
             schoolCode = "UD-101",
             isSystemWide = false,
-            targetRoles = listOf("STUDENT", "GUARDIAN", "TEACHER"),
+            targetRoles = listOf(UserRole.GUARDIAN.name, UserRole.CLASS_TEACHER.name, UserRole.SUBJECT_TEACHER.name),
             targetClassNames = listOf("নবম শ্রেণি"),
             publishedDate = "2026-12-08",
             status = NoticeStatus.PUBLISHED.name,
@@ -141,44 +142,57 @@ class CommunicationRobolectricTest {
             description = "রাত ১২টায় রক্ষণাবেক্ষণ কাজ চলবে।",
             schoolCode = "SYSTEM_WIDE",
             isSystemWide = true,
-            targetRoles = listOf("SCHOOL_ADMIN", "TEACHER", "STUDENT", "GUARDIAN", "STAFF"),
+            targetRoles = listOf(
+                UserRole.HEAD_TEACHER.name,
+                UserRole.CLASS_TEACHER.name,
+                UserRole.GUARDIAN.name,
+                UserRole.STAFF.name,
+                UserRole.EDUCATION_ENTHUSIAST.name
+            ),
             publishedDate = "2026-12-08",
             status = NoticeStatus.PUBLISHED.name,
             publisherUid = "sa_1"
         )
 
-        val studentClassNine = SchoolUserProfile(
-            userId = "stu_9",
+        val guardianClassNine = SchoolUserProfile(
+            userId = "gua_9",
             schoolCode = "UD-101",
-            role = UserRole.STUDENT.name,
+            role = UserRole.GUARDIAN.name,
             accountStatus = AccountStatus.APPROVED.name
         )
-        val studentOtherSchool = SchoolUserProfile(
-            userId = "stu_other",
+        val guardianOtherSchool = SchoolUserProfile(
+            userId = "gua_other",
             schoolCode = "UD-999",
-            role = UserRole.STUDENT.name,
+            role = UserRole.GUARDIAN.name,
+            accountStatus = AccountStatus.APPROVED.name
+        )
+        val enthusiastOtherSchool = SchoolUserProfile(
+            userId = "ent_other",
+            schoolCode = "UD-999",
+            role = UserRole.EDUCATION_ENTHUSIAST.name,
             accountStatus = AccountStatus.APPROVED.name
         )
         val teacherClassTen = SchoolUserProfile(
             userId = "tea_10",
             schoolCode = "UD-101",
-            role = UserRole.TEACHER.name,
+            role = UserRole.CLASS_TEACHER.name,
             assignedClasses = "দশম শ্রেণি",
             accountStatus = AccountStatus.APPROVED.name
         )
-        val superAdmin = SchoolUserProfile(
+        val admin = SchoolUserProfile(
             userId = "sa_1",
             schoolCode = "HQ",
-            role = UserRole.SUPER_ADMIN.name,
+            role = UserRole.ADMIN.name,
             accountStatus = AccountStatus.APPROVED.name
         )
 
-        assertTrue(NoticeExpiryHelper.isNoticeVisibleToUser(classNineNotice, studentClassNine, listOf("নবম শ্রেণি")))
-        assertFalse(NoticeExpiryHelper.isNoticeVisibleToUser(classNineNotice, studentClassNine, listOf("অষ্টম শ্রেণি")))
-        assertFalse(NoticeExpiryHelper.isNoticeVisibleToUser(classNineNotice, studentOtherSchool, listOf("নবম শ্রেণি")))
+        assertTrue(NoticeExpiryHelper.isNoticeVisibleToUser(classNineNotice, guardianClassNine, listOf("নবম শ্রেণি")))
+        assertFalse(NoticeExpiryHelper.isNoticeVisibleToUser(classNineNotice, guardianClassNine, listOf("অষ্টম শ্রেণি")))
+        assertFalse(NoticeExpiryHelper.isNoticeVisibleToUser(classNineNotice, guardianOtherSchool, listOf("নবম শ্রেণি")))
         assertFalse(NoticeExpiryHelper.isNoticeVisibleToUser(classNineNotice, teacherClassTen))
-        assertTrue(NoticeExpiryHelper.isNoticeVisibleToUser(systemNotice, studentOtherSchool))
-        assertTrue(NoticeExpiryHelper.isNoticeVisibleToUser(classNineNotice, superAdmin))
+        assertTrue(NoticeExpiryHelper.isNoticeVisibleToUser(systemNotice, guardianOtherSchool))
+        assertTrue(NoticeExpiryHelper.isNoticeVisibleToUser(systemNotice, enthusiastOtherSchool))
+        assertTrue(NoticeExpiryHelper.isNoticeVisibleToUser(classNineNotice, admin))
     }
 
     @Test
@@ -406,8 +420,8 @@ class CommunicationRobolectricTest {
         composeTestRule.onNodeWithTag("nav_screen_sa_notices").assertIsDisplayed()
         composeTestRule.onNodeWithTag("publish_notice_fab").assertIsDisplayed()
 
-        // Switch role preview to STUDENT and open Messages -> restricted banner shown
-        composeTestRule.onNodeWithTag("role_preview_STUDENT").performClick()
+        // Switch role preview to EDUCATION_ENTHUSIAST and open Messages -> restricted banner shown
+        composeTestRule.onNodeWithTag("role_preview_EDUCATION_ENTHUSIAST").performScrollTo().performClick()
         testDispatcher.scheduler.advanceUntilIdle()
         composeTestRule.waitForIdle()
 

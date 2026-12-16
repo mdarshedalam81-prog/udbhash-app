@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -54,7 +55,9 @@ import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerBg
 import com.example.ui.theme.UdbhashDangerRed
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -93,28 +96,33 @@ fun AcademicCalendarPanel(
                 ) {
                     Button(
                         onClick = onAddEventClick,
-                        colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = UdbhashRoyalBlue,
+                            contentColor = UdbhashOnPrimary
+                        ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .weight(1f)
+                            .heightIn(min = 48.dp)
                             .testTag("calendar_add_event_button")
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(tr("নতুন ইভেন্ট", "New Event"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold)
+                        Text(tr("নতুন ইভেন্ট", "New Event"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                     OutlinedButton(
                         onClick = onSyncRemindersClick,
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, UdbhashRoyalBlue),
+                        border = BorderStroke(1.dp, UdbhashAccentInk),
                         modifier = Modifier
                             .weight(1f)
+                            .heightIn(min = 48.dp)
                             .testTag("calendar_sync_reminders_button")
                     ) {
                         Icon(
                             Icons.Rounded.NotificationsActive,
                             contentDescription = null,
-                            tint = UdbhashRoyalBlue,
+                            tint = UdbhashAccentInk,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -122,7 +130,8 @@ fun AcademicCalendarPanel(
                             text = tr("রিমাইন্ডার পাঠান", "Send Reminders"),
                             fontFamily = BengaliFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            color = UdbhashRoyalBlue
+                            fontSize = 13.sp,
+                            color = UdbhashAccentInk
                         )
                     }
                 }
@@ -140,7 +149,7 @@ fun AcademicCalendarPanel(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = UdbhashRoyalBlue)
+                        Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = UdbhashAccentInk)
                         Text(
                             text = tr(
                                 "প্রাতিষ্ঠানিক একাডেমিক ক্যালেন্ডার (শিক্ষাবর্ষ ${uiState.selectedAcademicYear}) • শুধুমাত্র পাঠযোগ্য",
@@ -214,11 +223,12 @@ fun AcademicCalendarPanel(
                         Text(
                             tr("সকল ইভেন্ট (${uiState.allEvents.size})", "All Events (${uiState.allEvents.size})"),
                             fontFamily = BengaliFontFamily,
-                            fontSize = 11.sp
+                            fontSize = 12.sp
                         )
                     },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                        selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                        selectedLabelColor = UdbhashAccentInk
                     ),
                     modifier = Modifier.testTag("calendar_filter_ALL")
                 )
@@ -226,9 +236,10 @@ fun AcademicCalendarPanel(
                     FilterChip(
                         selected = uiState.selectedCalendarCategory == cat,
                         onClick = { onCategorySelected(cat) },
-                        label = { Text(cat.localizedTitle(isBn), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
+                        label = { Text(cat.localizedTitle(isBn), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                            selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                            selectedLabelColor = UdbhashAccentInk
                         ),
                         modifier = Modifier.testTag("calendar_filter_${cat.name}")
                     )
@@ -306,7 +317,7 @@ private fun CalendarEventCard(
         CalendarEventCategory.HOLIDAY -> UdbhashDangerBg to UdbhashDangerRed
         CalendarEventCategory.EXAM -> UdbhashWarningBg to UdbhashWarningAmber
         CalendarEventCategory.ACADEMIC_YEAR -> UdbhashSuccessBg to UdbhashSuccessGreen
-        else -> UdbhashSoftSurface to UdbhashRoyalBlue
+        else -> UdbhashSoftSurface to UdbhashAccentInk
     }
 
     Surface(
@@ -334,7 +345,7 @@ private fun CalendarEventCard(
                         text = category.localizedTitle(isBengali()),
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = badgeText,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
@@ -350,8 +361,8 @@ private fun CalendarEventCard(
                         text = dateLabel,
                         fontFamily = BrandDisplayFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp,
-                        color = UdbhashRoyalBlue
+                        fontSize = 12.sp,
+                        color = UdbhashAccentInk
                     )
                     if (canManage && event.id.isNotBlank()) {
                         IconButton(
@@ -361,7 +372,7 @@ private fun CalendarEventCard(
                             Icon(
                                 imageVector = Icons.Rounded.Edit,
                                 contentDescription = "Edit event",
-                                tint = UdbhashRoyalBlue,
+                                tint = UdbhashAccentInk,
                                 modifier = Modifier.size(18.dp)
                             )
                         }

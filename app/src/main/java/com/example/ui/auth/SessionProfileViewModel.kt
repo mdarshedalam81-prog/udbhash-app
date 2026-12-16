@@ -19,8 +19,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,11 +32,20 @@ sealed interface SessionProfileUiState {
     data class Error(val message: String) : SessionProfileUiState
 }
 
+data class EmailVerificationBannerState(
+    val showBanner: Boolean = false,
+    val isEmailVerified: Boolean = true,
+    val email: String? = null,
+    val isBusy: Boolean = false,
+    val feedbackMessage: String? = null,
+    val isFeedbackError: Boolean = false
+)
+
 data class CompleteProfileFormState(
     val fullName: String = "",
     val schoolCode: String = "",
     val mobileNumber: String = "",
-    val selectedRole: PublicAccountRole = PublicAccountRole.STUDENT,
+    val selectedRole: PublicAccountRole = PublicAccountRole.EDUCATION_ENTHUSIAST,
     val fullNameError: String? = null,
     val schoolCodeError: String? = null,
     val mobileError: String? = null,
@@ -60,68 +69,179 @@ class SessionProfileViewModel(
     )
     val completeForm: StateFlow<CompleteProfileFormState> = _completeForm.asStateFlow()
 
+    private val _emailVerificationState = MutableStateFlow(computeEmailVerificationState())
+    val emailVerificationState: StateFlow<EmailVerificationBannerState> = _emailVerificationState.asStateFlow()
+
+    private fun computeEmailVerificationState(): EmailVerificationBannerState {
+        val user = userRepository.currentFirebaseUser() ?: return EmailVerificationBannerState()
+        val hasPasswordProvider = user.providerData.any { it.providerId == "password" }
+        val email = user.email?.takeIf { it.isNotBlank() }
+        return if (hasPasswordProvider && email != null) {
+            EmailVerificationBannerState(
+                showBanner = !user.isEmailVerified,
+                isEmailVerified = user.isEmailVerified,
+                email = email
+            )
+        } else {
+            EmailVerificationBannerState()
+        }
+    }
+
+    fun resendVerificationEmail() {
+        if (_emailVerificationState.value.isBusy) return
+        viewModelScope.launch {
+            _emailVerificationState.update { it.copy(isBusy = true, feedbackMessage = null, isFeedbackError = false) }
+            val result = userRepository.sendCurrentUserEmailVerification()
+            _emailVerificationState.update { state ->
+                result.fold(
+                    onSuccess = {
+                        state.copy(
+                            isBusy = false,
+                            isFeedbackError = false,
+                            feedbackMessage = trStatic(
+                                "ভেরিফিকেশন ইমেইল আবার পাঠানো হয়েছে। ইনবক্স বা স্প্যাম ফোল্ডার দেখুন।",
+                                "Verification email sent again. Please check your inbox or spam folder."
+                            )
+                        )
+                    },
+                    onFailure = {
+                        state.copy(
+                            isBusy = false,
+                            isFeedbackError = true,
+                            feedbackMessage = trStatic(
+                                "এই মুহূর্তে ভেরিফিকেশন ইমেইল পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।",
+                                "Could not send verification email right now. Please try again later."
+                            )
+                        )
+                    }
+                )
+            }
+        }
+    }
+
+    fun refreshEmailVerificationStatus() {
+        if (_emailVerificationState.value.isBusy) return
+        viewModelScope.launch {
+            _emailVerificationState.update { it.copy(isBusy = true, feedbackMessage = null, isFeedbackError = false) }
+            val result = userRepository.reloadCurrentUser()
+            _emailVerificationState.update { state ->
+                result.fold(
+                    onSuccess = { verified ->
+                        state.copy(
+                            isBusy = false,
+                            showBanner = !verified,
+                            isEmailVerified = verified,
+                            isFeedbackError = false,
+                            feedbackMessage = if (verified) {
+                                trStatic("আপনার ইমেইল সফলভাবে ভেরিফাই হয়েছে!", "Your email has been verified!")
+                            } else {
+                                trStatic(
+                                    "ইমেইল এখনো ভেরিফাই হয়নি। ইনবক্সের লিংকে ক্লিক করে আবার যাচাই করুন।",
+                                    "Email is not verified yet. Tap the link in your inbox and check again."
+                                )
+                            }
+                        )
+                    },
+                    onFailure = {
+                        state.copy(
+                            isBusy = false,
+                            isFeedbackError = true,
+                            feedbackMessage = trStatic(
+                                "স্ট্যাটাস যাচাই করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।",
+                                "Could not check verification status. Please verify your internet connection."
+                            )
+                        )
+                    }
+                )
+            }
+        }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val profileState: StateFlow<SessionProfileUiState> =
         retryTrigger.flatMapLatest {
-            userRepository.observeUserProfile(currentUserId)
-                .map { profile ->
-                    if (profile == null) {
-                        if (userRepository.isBootstrapAdminEligible()) {
-                            pendingDraftStore.clear()
-                            if (!adminBootstrapAttempted) {
-                                adminBootstrapAttempted = true
-                                val bootstrapped = userRepository.ensureAdminBootstrapIfEligible()
-                                if (bootstrapped) {
-                                    return@map SessionProfileUiState.Loading
-                                }
+            combine(
+                userRepository.observeUserProfile(currentUserId),
+                userRepository.isEmailRegistrationInFlight
+            ) { profile, registrationInFlight ->
+                profile to registrationInFlight
+            }
+                .combine(MutableStateFlow(Unit)) { pair, _ -> pair }
+                .let { flow ->
+                    kotlinx.coroutines.flow.flow {
+                        flow.collect { (profile, registrationInFlight) ->
+                            if (profile == null && registrationInFlight) {
+                                emit(SessionProfileUiState.Loading)
+                                return@collect
                             }
-                            return@map SessionProfileUiState.Error(
-                                trStatic(
-                                    "অ্যাডমিন প্রোফাইল তৈরি বা লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
-                                    "Could not initialize admin profile. Please check your connection and try again."
-                                )
-                            )
-                        }
-                        if (!draftSubmitAttempted) {
-                            val draft = pendingDraftStore.consumeDraft()
-                            if (draft != null) {
-                                draftSubmitAttempted = true
-                                val result = userRepository.submitPendingRegistration(
-                                    fullName = draft.fullName,
-                                    schoolCode = draft.schoolCode,
-                                    mobileNumber = draft.mobileNumber,
-                                    role = draft.role
-                                )
-                                if (result.isSuccess) {
-                                    return@map SessionProfileUiState.Loading
-                                }
-                                val failure = result.exceptionOrNull()
-                                if (failure is DuplicateRegistrationException) {
-                                    return@map SessionProfileUiState.Error(
-                                        failure.message ?: trStatic(
-                                            "এই অ্যাকাউন্টের জন্য ইতিমধ্যে নিবন্ধন অনুরোধ জমা রয়েছে।",
-                                            "A registration request already exists for this account."
+                            if (profile == null) {
+                                if (userRepository.isBootstrapAdminEligible()) {
+                                    pendingDraftStore.clear()
+                                    if (!adminBootstrapAttempted) {
+                                        adminBootstrapAttempted = true
+                                        val bootstrapped = userRepository.ensureAdminBootstrapIfEligible()
+                                        if (bootstrapped) {
+                                            emit(SessionProfileUiState.Loading)
+                                            return@collect
+                                        }
+                                    }
+                                    emit(
+                                        SessionProfileUiState.Error(
+                                            trStatic(
+                                                "অ্যাডমিন প্রোফাইল তৈরি বা লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+                                                "Could not initialize admin profile. Please check your connection and try again."
+                                            )
                                         )
                                     )
+                                    return@collect
                                 }
-                                _completeForm.update {
-                                    it.copy(
-                                        fullName = draft.fullName,
-                                        schoolCode = draft.schoolCode,
-                                        mobileNumber = draft.mobileNumber,
-                                        selectedRole = draft.role,
-                                        errorMessage = trStatic(
-                                            "নিবন্ধন অনুরোধ স্বয়ংক্রিয়ভাবে জমা দেওয়া যায়নি। তথ্য যাচাই করে আবার জমা দিন।",
-                                            "Could not auto-submit registration request. Please verify details and submit again."
+                                if (!draftSubmitAttempted) {
+                                    val draft = pendingDraftStore.consumeDraft()
+                                    if (draft != null) {
+                                        draftSubmitAttempted = true
+                                        val result = userRepository.submitPendingRegistration(
+                                            fullName = draft.fullName,
+                                            schoolCode = draft.schoolCode,
+                                            mobileNumber = draft.mobileNumber,
+                                            role = draft.role
                                         )
-                                    )
+                                        if (result.isSuccess) {
+                                            emit(SessionProfileUiState.Loading)
+                                            return@collect
+                                        }
+                                        val failure = result.exceptionOrNull()
+                                        if (failure is DuplicateRegistrationException) {
+                                            emit(
+                                                SessionProfileUiState.Error(
+                                                    failure.message ?: trStatic(
+                                                        "এই অ্যাকাউন্টের জন্য ইতিমধ্যে নিবন্ধন অনুরোধ জমা রয়েছে।",
+                                                        "A registration request already exists for this account."
+                                                    )
+                                                )
+                                            )
+                                            return@collect
+                                        }
+                                        _completeForm.update {
+                                            it.copy(
+                                                fullName = draft.fullName,
+                                                schoolCode = draft.schoolCode,
+                                                mobileNumber = draft.mobileNumber,
+                                                selectedRole = draft.role,
+                                                errorMessage = trStatic(
+                                                    "নিবন্ধন অনুরোধ স্বয়ংক্রিয়ভাবে জমা দেওয়া যায়নি। তথ্য যাচাই করে আবার জমা দিন।",
+                                                    "Could not auto-submit registration request. Please verify details and submit again."
+                                                )
+                                            )
+                                        }
+                                    }
                                 }
+                                emit(SessionProfileUiState.ProfileRequired)
+                            } else {
+                                pendingDraftStore.clear()
+                                _emailVerificationState.value = computeEmailVerificationState()
+                                emit(SessionProfileUiState.Loaded(profile))
                             }
                         }
-                        SessionProfileUiState.ProfileRequired
-                    } else {
-                        pendingDraftStore.clear()
-                        SessionProfileUiState.Loaded(profile)
                     }
                 }
                 .catch { error ->

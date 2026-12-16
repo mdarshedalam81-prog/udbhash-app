@@ -147,6 +147,42 @@ class TeacherManagementViewModel(
         }
     }
 
+    fun uploadTeacherPhoto(context: Context, teacherId: String, uri: android.net.Uri, onSuccess: () -> Unit = {}) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            val helper = com.example.data.ProfilePhotoStorageHelper(context)
+            val uploadResult = helper.uploadTeacherPhoto(teacherId, uri)
+            if (uploadResult.isSuccess) {
+                val url = uploadResult.getOrNull()
+                val updateResult = repository.updateTeacherPhoto(teacherId, url)
+                _isLoading.value = false
+                if (updateResult.isSuccess) {
+                    _feedbackMessage.value = trStatic("প্রোফাইল ছবি সফলভাবে আপডেট করা হয়েছে।", "Profile photo updated successfully.")
+                    onSuccess()
+                } else {
+                    _feedbackMessage.value = trStatic("ছবির লিংক সংরক্ষণ করতে ব্যর্থ: ${updateResult.exceptionOrNull()?.message}", "Failed to save photo URL: ${updateResult.exceptionOrNull()?.message}")
+                }
+            } else {
+                _isLoading.value = false
+                _feedbackMessage.value = trStatic("ছবি আপলোড ব্যর্থ: ${uploadResult.exceptionOrNull()?.message}", "Photo upload failed: ${uploadResult.exceptionOrNull()?.message}")
+            }
+        }
+    }
+
+    fun removeTeacherPhoto(teacherId: String, onSuccess: () -> Unit = {}) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            val updateResult = repository.updateTeacherPhoto(teacherId, null)
+            _isLoading.value = false
+            if (updateResult.isSuccess) {
+                _feedbackMessage.value = trStatic("প্রোফাইল ছবি মুছে ফেলা হয়েছে।", "Profile photo removed.")
+                onSuccess()
+            } else {
+                _feedbackMessage.value = trStatic("ছবি মুছতে ব্যর্থ: ${updateResult.exceptionOrNull()?.message}", "Failed to remove photo: ${updateResult.exceptionOrNull()?.message}")
+            }
+        }
+    }
+
     class Factory(
         private val repository: TeacherRepository = UnconfiguredTeacherRepository()
     ) : ViewModelProvider.Factory {

@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -54,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.HomeworkFileScope
@@ -70,17 +73,20 @@ import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashMutedText
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashSuccessGreen
-import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.isBengali
 import com.example.ui.theme.localizeClass
 import com.example.ui.theme.localizeSection
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -132,7 +138,8 @@ fun TeacherHomeworkTab(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val allowedClasses = if (uiState.userRole == UserRole.TEACHER && uiState.authorizedTeacherClasses.isNotEmpty()) {
+                val isTeacherRole = uiState.userRole == UserRole.CLASS_TEACHER || uiState.userRole == UserRole.SUBJECT_TEACHER
+                val allowedClasses = if (isTeacherRole && uiState.authorizedTeacherClasses.isNotEmpty()) {
                     uiState.authorizedTeacherClasses
                 } else {
                     uiState.classes.map { it.className }
@@ -148,7 +155,7 @@ fun TeacherHomeworkTab(
                     testTag = "tea_hw_class_filter"
                 )
 
-                val allowedSubjects = if (uiState.userRole == UserRole.TEACHER && uiState.authorizedTeacherSubjects.isNotEmpty()) {
+                val allowedSubjects = if (isTeacherRole && uiState.authorizedTeacherSubjects.isNotEmpty()) {
                     uiState.subjects.filter { it.subjectCode in uiState.authorizedTeacherSubjects }
                 } else {
                     uiState.subjects
@@ -178,7 +185,10 @@ fun TeacherHomeworkTab(
                     editingAssignment = null
                     showCreateDialog = true
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = UdbhashRoyalBlue,
+                    contentColor = UdbhashOnPrimary
+                ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -236,9 +246,9 @@ fun TeacherHomeworkTab(
                                 text = "$subjLabel (${hw.subjectCode}) • $classLabel ($sectionLabel)",
                                 fontFamily = BengaliFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
-                                color = UdbhashRoyalBlue,
-                                modifier = Modifier.weight(1f)
+                                fontSize = 12.5.sp,
+                                color = UdbhashAccentInk,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp)
                             )
                             AssignmentStatusBadge(hw.resolvedStatus)
                         }
@@ -295,8 +305,9 @@ fun TeacherHomeworkTab(
                                     "Due: ${hw.dueDate} (${hw.dueTime}) • Marks: ${hw.maxMarks}"
                                 ),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 12.sp,
-                                color = UdbhashNavy
+                                fontSize = 12.5.sp,
+                                color = UdbhashNavy,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp)
                             )
                             DueStateBadge(hw.dueState())
                         }
@@ -326,14 +337,15 @@ fun TeacherHomeworkTab(
                                 ),
                                 fontFamily = BengaliFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp,
-                                color = UdbhashSuccessGreen
+                                fontSize = 12.5.sp,
+                                color = UdbhashSuccessGreen,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp)
                             )
                             if (hw.resolvedStatus == HomeworkAssignmentStatus.CANCELLED && hw.cancelReason.isNotBlank()) {
                                 Text(
                                     text = tr("কারণ: ${hw.cancelReason}", "Reason: ${hw.cancelReason}"),
                                     fontFamily = BengaliFontFamily,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = UdbhashDangerRed
                                 )
                             }
@@ -353,7 +365,13 @@ fun TeacherHomeworkTab(
                             ) {
                                 Icon(Icons.Rounded.Grading, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(tr("মূল্যায়ন", "Grade"), fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                                Text(
+                                    tr("মূল্যায়ন", "Grade"),
+                                    fontFamily = BengaliFontFamily,
+                                    fontSize = 12.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
 
                             if (hw.resolvedStatus != HomeworkAssignmentStatus.CANCELLED) {
@@ -370,7 +388,13 @@ fun TeacherHomeworkTab(
                                 ) {
                                     Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(tr("সম্পাদনা", "Edit"), fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                                    Text(
+                                        tr("সম্পাদনা", "Edit"),
+                                        fontFamily = BengaliFontFamily,
+                                        fontSize = 12.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
@@ -390,7 +414,13 @@ fun TeacherHomeworkTab(
                                 ) {
                                     Icon(Icons.Rounded.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(tr("স্মারক ও অভিভাবক বার্তা", "Reminders & Alerts"), fontFamily = BengaliFontFamily, fontSize = 11.sp)
+                                    Text(
+                                        tr("স্মারক ও অভিভাবক বার্তা", "Reminders & Alerts"),
+                                        fontFamily = BengaliFontFamily,
+                                        fontSize = 12.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                                 OutlinedButton(
                                     onClick = {
@@ -405,7 +435,14 @@ fun TeacherHomeworkTab(
                                 ) {
                                     Icon(Icons.Rounded.Cancel, contentDescription = null, tint = UdbhashDangerRed, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, color = UdbhashDangerRed, fontSize = 12.sp)
+                                    Text(
+                                        tr("বাতিল", "Cancel"),
+                                        fontFamily = BengaliFontFamily,
+                                        color = UdbhashDangerRed,
+                                        fontSize = 12.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
@@ -427,6 +464,8 @@ fun TeacherHomeworkTab(
     cancellingAssignment?.let { target ->
         AlertDialog(
             onDismissRequest = { cancellingAssignment = null },
+            containerColor = UdbhashPureWhite,
+            shape = RoundedCornerShape(24.dp),
             title = {
                 Text(
                     tr("অ্যাসাইনমেন্ট বাতিল করুন", "Cancel Assignment"),
@@ -436,7 +475,10 @@ fun TeacherHomeworkTab(
                 )
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.imePadding(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
                         text = tr(
                             "'${target.title}' বাতিল করলে শিক্ষার্থীরা আর এটি জমা দিতে পারবে না।",
@@ -450,8 +492,12 @@ fun TeacherHomeworkTab(
                         value = cancelReason,
                         onValueChange = { cancelReason = it },
                         label = { Text(tr("বাতিলের কারণ", "Reason for cancellation"), fontFamily = BengaliFontFamily) },
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .defaultMinSize(minHeight = 56.dp)
                             .testTag("tea_cancel_reason_input")
                     )
                 }
@@ -464,14 +510,19 @@ fun TeacherHomeworkTab(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = UdbhashDangerRed),
-                    modifier = Modifier.testTag("tea_confirm_cancel_hw_button")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("tea_confirm_cancel_hw_button")
                 ) {
-                    Text(tr("বাতিল নিশ্চিত করুন", "Confirm Cancel"), fontFamily = BengaliFontFamily)
+                    Text(tr("বাতিল নিশ্চিত করুন", "Confirm Cancel"), fontFamily = BengaliFontFamily, fontSize = 13.5.sp)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { cancellingAssignment = null }) {
-                    Text(tr("ফিরে যান", "Go Back"), fontFamily = BengaliFontFamily)
+                TextButton(
+                    onClick = { cancellingAssignment = null },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(tr("ফিরে যান", "Go Back"), fontFamily = BengaliFontFamily, fontSize = 13.5.sp)
                 }
             }
         )
@@ -488,17 +539,18 @@ private fun TeacherHomeworkEditorDialog(
     val scope = rememberCoroutineScope()
     val isBn = isBengali()
 
+    val isTeacherRole = uiState.userRole == UserRole.CLASS_TEACHER || uiState.userRole == UserRole.SUBJECT_TEACHER
     val availableClasses = remember(uiState.classes, uiState.authorizedTeacherClasses, uiState.userRole) {
         val allNames = uiState.classes.map { it.className }.distinct()
-        if (uiState.userRole == UserRole.TEACHER && uiState.authorizedTeacherClasses.isNotEmpty()) {
+        if (isTeacherRole && uiState.authorizedTeacherClasses.isNotEmpty()) {
             uiState.authorizedTeacherClasses.distinct()
         } else {
-            allNames.ifEmpty { listOf("শ্রেণি ১০", "শ্রেণি ৯", "শ্রেণি ৮") }
+            allNames
         }
     }
 
     val availableSubjects = remember(uiState.subjects, uiState.authorizedTeacherSubjects, uiState.userRole) {
-        val scoped = if (uiState.userRole == UserRole.TEACHER && uiState.authorizedTeacherSubjects.isNotEmpty()) {
+        val scoped = if (isTeacherRole && uiState.authorizedTeacherSubjects.isNotEmpty()) {
             uiState.subjects.filter { it.subjectCode in uiState.authorizedTeacherSubjects }
         } else {
             uiState.subjects
@@ -506,24 +558,22 @@ private fun TeacherHomeworkEditorDialog(
         scoped.ifEmpty {
             uiState.authorizedTeacherSubjects.map { code ->
                 SubjectRecord(id = code, subjectCode = code, subjectNameBn = code, subjectNameEn = code)
-            }.ifEmpty {
-                listOf(SubjectRecord(id = "PHY-101", subjectCode = "PHY-101", subjectNameBn = "পদার্থবিজ্ঞান", subjectNameEn = "Physics"))
             }
         }
     }
 
     var selectedYear by remember {
-        mutableStateOf(existing?.academicYear ?: uiState.selectedYear.ifBlank { "2026" })
+        mutableStateOf(existing?.academicYear ?: uiState.selectedYear)
     }
     var selectedClass by remember {
         mutableStateOf(existing?.className ?: availableClasses.firstOrNull().orEmpty())
     }
     var selectedSection by remember {
-        mutableStateOf(existing?.sectionName ?: "শাখা ক")
+        mutableStateOf(existing?.sectionName.orEmpty())
     }
     var selectedSubject by remember {
-        mutableStateOf(
-            availableSubjects.firstOrNull { it.subjectCode == existing?.subjectCode } ?: availableSubjects.first()
+        mutableStateOf<SubjectRecord?>(
+            availableSubjects.firstOrNull { it.subjectCode == existing?.subjectCode } ?: availableSubjects.firstOrNull()
         )
     }
     var chapterName by remember { mutableStateOf(existing?.chapterName ?: "") }
@@ -565,6 +615,8 @@ private fun TeacherHomeworkEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Text(
                 text = if (existing == null) tr("নতুন হোমওয়ার্ক তৈরি", "Create Homework") else tr("হোমওয়ার্ক সম্পাদনা", "Edit Homework"),
@@ -579,7 +631,8 @@ private fun TeacherHomeworkEditorDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 460.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .imePadding(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -607,19 +660,16 @@ private fun TeacherHomeworkEditorDialog(
                     }
                     .map { it.sectionName }
                     .distinct()
-                    .ifEmpty { listOf("শাখা ক", "শাখা খ") }
 
-                val selectedSubjLabel = if (isBn) {
-                    selectedSubject.subjectNameBn.ifBlank { selectedSubject.subjectNameEn }
-                } else {
-                    selectedSubject.subjectNameEn.ifBlank { selectedSubject.subjectNameBn }
-                }
+                val selectedSubjLabel = selectedSubject?.let { subj ->
+                    if (isBn) subj.subjectNameBn.ifBlank { subj.subjectNameEn } else subj.subjectNameEn.ifBlank { subj.subjectNameBn }
+                } ?: tr("বিষয় নির্বাচন করুন", "Select Subject")
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     HomeworkDropdownField(
                         label = tr("শাখা", "Section"),
-                        selectedText = localizeSection(selectedSection),
-                        options = sectionList.map { it to localizeSection(it) },
+                        selectedText = if (selectedSection.isBlank()) tr("সকল শাখা", "All Sections") else localizeSection(selectedSection),
+                        options = listOf("" to tr("সকল শাখা", "All Sections")) + sectionList.map { it to localizeSection(it) },
                         onSelected = { selectedSection = it },
                         modifier = Modifier.weight(1f)
                     )
@@ -638,42 +688,72 @@ private fun TeacherHomeworkEditorDialog(
                     )
                 }
 
+                if (availableClasses.isEmpty() || availableSubjects.isEmpty()) {
+                    Text(
+                        text = tr(
+                            "তথ্য পাওয়া যায়নি: আগে শ্রেণি ও বিষয় কনফিগার করুন।",
+                            "No classes or subjects configured yet."
+                        ),
+                        fontFamily = BengaliFontFamily,
+                        fontSize = 12.sp,
+                        color = UdbhashDangerRed
+                    )
+                }
+
                 OutlinedTextField(
                     value = chapterName,
                     onValueChange = { chapterName = it },
                     label = { Text(tr("অধ্যায়", "Chapter"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth().testTag("tea_hw_form_chapter")
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).testTag("tea_hw_form_chapter")
                 )
                 OutlinedTextField(
                     value = topicName,
                     onValueChange = { topicName = it },
                     label = { Text(tr("টপিক", "Topic"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth().testTag("tea_hw_form_topic")
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).testTag("tea_hw_form_topic")
                 )
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text(tr("অ্যাসাইনমেন্টের শিরোনাম", "Assignment Title"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth().testTag("tea_hw_form_title")
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).testTag("tea_hw_form_title")
                 )
                 OutlinedTextField(
                     value = instructions,
                     onValueChange = { instructions = it },
                     label = { Text(tr("নির্দেশনা", "Instructions"), fontFamily = BengaliFontFamily) },
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
                     minLines = 2,
-                    modifier = Modifier.fillMaxWidth().testTag("tea_hw_form_instructions")
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).testTag("tea_hw_form_instructions")
                 )
                 OutlinedTextField(
                     value = learningObjectives,
                     onValueChange = { learningObjectives = it },
                     label = { Text(tr("শিখনফল", "Learning Objectives"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth()
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp)
                 )
                 OutlinedTextField(
                     value = evaluationCriteria,
                     onValueChange = { evaluationCriteria = it },
                     label = { Text(tr("মূল্যায়ন মানদণ্ড", "Evaluation Criteria"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth()
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp)
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -681,13 +761,19 @@ private fun TeacherHomeworkEditorDialog(
                         value = assignedDate,
                         onValueChange = { assignedDate = it },
                         label = { Text(tr("প্রদানের তারিখ", "Assigned Date"), fontFamily = BengaliFontFamily) },
-                        modifier = Modifier.weight(1f)
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f).defaultMinSize(minHeight = 56.dp)
                     )
                     OutlinedTextField(
                         value = dueDate,
                         onValueChange = { dueDate = it },
                         label = { Text(tr("শেষ তারিখ", "Due Date (YYYY-MM-DD)"), fontFamily = BengaliFontFamily) },
-                        modifier = Modifier.weight(1f).testTag("tea_hw_form_due_date")
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f).defaultMinSize(minHeight = 56.dp).testTag("tea_hw_form_due_date")
                     )
                 }
 
@@ -696,14 +782,20 @@ private fun TeacherHomeworkEditorDialog(
                         value = dueTime,
                         onValueChange = { dueTime = it },
                         label = { Text(tr("শেষ সময়", "Due Time"), fontFamily = BengaliFontFamily) },
-                        modifier = Modifier.weight(1f)
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f).defaultMinSize(minHeight = 56.dp)
                     )
                     OutlinedTextField(
                         value = maxMarksText,
                         onValueChange = { maxMarksText = it },
                         label = { Text(tr("সর্বোচ্চ নম্বর", "Max Marks"), fontFamily = BengaliFontFamily) },
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f).testTag("tea_hw_form_marks")
+                        modifier = Modifier.weight(1f).defaultMinSize(minHeight = 56.dp).testTag("tea_hw_form_marks")
                     )
                 }
 
@@ -712,11 +804,17 @@ private fun TeacherHomeworkEditorDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(tr("পুনরায় জমা দেওয়ার অনুমতি", "Allow Resubmission"), fontFamily = BengaliFontFamily, fontSize = 13.sp, color = UdbhashNavy)
+                    Text(
+                        tr("পুনরায় জমা দেওয়ার অনুমতি", "Allow Resubmission"),
+                        fontFamily = BengaliFontFamily,
+                        fontSize = 13.sp,
+                        color = UdbhashNavy,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
+                    )
                     Switch(
                         checked = allowResubmission,
                         onCheckedChange = { allowResubmission = it },
-                        colors = SwitchDefaults.colors(checkedThumbColor = UdbhashWhiteText, checkedTrackColor = UdbhashRoyalBlue)
+                        colors = SwitchDefaults.colors(checkedThumbColor = UdbhashOnPrimary, checkedTrackColor = UdbhashRoyalBlue)
                     )
                 }
 
@@ -725,11 +823,17 @@ private fun TeacherHomeworkEditorDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(tr("অভিভাবককে বিজ্ঞপ্তি পাঠান", "Notify Guardians"), fontFamily = BengaliFontFamily, fontSize = 13.sp, color = UdbhashNavy)
+                    Text(
+                        tr("অভিভাবককে বিজ্ঞপ্তি পাঠান", "Notify Guardians"),
+                        fontFamily = BengaliFontFamily,
+                        fontSize = 13.sp,
+                        color = UdbhashNavy,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
+                    )
                     Switch(
                         checked = notifyGuardians,
                         onCheckedChange = { notifyGuardians = it },
-                        colors = SwitchDefaults.colors(checkedThumbColor = UdbhashWhiteText, checkedTrackColor = UdbhashRoyalBlue)
+                        colors = SwitchDefaults.colors(checkedThumbColor = UdbhashOnPrimary, checkedTrackColor = UdbhashRoyalBlue)
                     )
                 }
 
@@ -760,7 +864,7 @@ private fun TeacherHomeworkEditorDialog(
                     ) {
                         Icon(Icons.Rounded.AttachFile, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(tr("PDF / ফাইল", "PDF / File"), fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                        Text(tr("PDF / ফাইল", "PDF / File"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     OutlinedButton(
                         onClick = {
@@ -770,7 +874,7 @@ private fun TeacherHomeworkEditorDialog(
                     ) {
                         Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(tr("ছবি নির্বাচন", "Select Photo"), fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                        Text(tr("ছবি নির্বাচন", "Select Photo"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -791,15 +895,17 @@ private fun TeacherHomeworkEditorDialog(
         },
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val canSubmit = !uiState.isSubmitting && selectedSubject != null && selectedClass.isNotBlank()
                 OutlinedButton(
-                    enabled = !uiState.isSubmitting,
+                    enabled = canSubmit,
                     onClick = {
+                        val subj = selectedSubject ?: return@OutlinedButton
                         viewModel.saveHomeworkAssignment(
                             existingId = existing?.id.orEmpty(),
                             academicYear = selectedYear,
                             className = selectedClass,
                             sectionName = selectedSection,
-                            subject = selectedSubject,
+                            subject = subj,
                             chapterName = chapterName,
                             topicName = topicName,
                             title = title,
@@ -818,19 +924,20 @@ private fun TeacherHomeworkEditorDialog(
                             onSuccess = onDismiss
                         )
                     },
-                    modifier = Modifier.testTag("tea_hw_save_draft_button")
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("tea_hw_save_draft_button")
                 ) {
-                    Text(tr("খসড়া", "Draft"), fontFamily = BengaliFontFamily)
+                    Text(tr("খসড়া", "Draft"), fontFamily = BengaliFontFamily, fontSize = 13.sp)
                 }
                 Button(
-                    enabled = !uiState.isSubmitting,
+                    enabled = canSubmit,
                     onClick = {
+                        val subj = selectedSubject ?: return@Button
                         viewModel.saveHomeworkAssignment(
                             existingId = existing?.id.orEmpty(),
                             academicYear = selectedYear,
                             className = selectedClass,
                             sectionName = selectedSection,
-                            subject = selectedSubject,
+                            subject = subj,
                             chapterName = chapterName,
                             topicName = topicName,
                             title = title,
@@ -851,17 +958,17 @@ private fun TeacherHomeworkEditorDialog(
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = UdbhashRoyalBlue,
-                        contentColor = UdbhashWhiteText
+                        contentColor = UdbhashOnPrimary
                     ),
-                    modifier = Modifier.testTag("tea_hw_publish_button")
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("tea_hw_publish_button")
                 ) {
-                    Text(tr("প্রকাশ করুন", "Publish"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold)
+                    Text(tr("প্রকাশ করুন", "Publish"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily)
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontSize = 13.5.sp)
             }
         }
     )

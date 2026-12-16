@@ -213,7 +213,7 @@ data class SchoolNoticeBoardRecord(
             "attachments" to attachments.map { it.toFirestoreMap() },
             "publisherUid" to publisherUid.ifBlank { actorUid },
             "publisherName" to publisherName.trim().ifBlank { trStatic("প্রশাসন", "Administration") },
-            "publisherRole" to publisherRole.trim().ifBlank { UserRole.SCHOOL_ADMIN.name },
+            "publisherRole" to publisherRole.trim().ifBlank { UserRole.ADMIN.name },
             "createdBy" to actorUid,
             "modifiedBy" to actorUid,
             "createdAt" to FieldValue.serverTimestamp(),
@@ -599,21 +599,28 @@ object CommunicationIdFactory {
 }
 
 object AuthorizedMessagingPolicy {
+    private val leadershipRoles = setOf(UserRole.ADMIN, UserRole.HEAD_TEACHER)
+    private val teacherRoles = setOf(UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER)
+
     fun resolveAllowedPairType(senderRole: UserRole, peerRole: UserRole): AllowedMessagingPairType? {
-        val isSenderAdmin = senderRole == UserRole.SUPER_ADMIN || senderRole == UserRole.SCHOOL_ADMIN
-        val isPeerAdmin = peerRole == UserRole.SUPER_ADMIN || peerRole == UserRole.SCHOOL_ADMIN
+        if (senderRole == UserRole.EDUCATION_ENTHUSIAST || peerRole == UserRole.EDUCATION_ENTHUSIAST) {
+            return null
+        }
+        val isSenderLeader = senderRole in leadershipRoles
+        val isPeerLeader = peerRole in leadershipRoles
 
         return when {
-            (senderRole == UserRole.TEACHER && peerRole == UserRole.GUARDIAN) ||
-                (senderRole == UserRole.GUARDIAN && peerRole == UserRole.TEACHER) ->
+            ((senderRole in teacherRoles || isSenderLeader) && peerRole == UserRole.GUARDIAN) ||
+                (senderRole == UserRole.GUARDIAN && (peerRole in teacherRoles || isPeerLeader)) ->
                 AllowedMessagingPairType.TEACHER_GUARDIAN
 
-            (isSenderAdmin && peerRole == UserRole.TEACHER) ||
-                (senderRole == UserRole.TEACHER && isPeerAdmin) ->
+            (isSenderLeader && peerRole in teacherRoles) ||
+                (senderRole in teacherRoles && isPeerLeader) ||
+                (isSenderLeader && isPeerLeader) ->
                 AllowedMessagingPairType.ADMIN_TEACHER
 
-            (isSenderAdmin && peerRole == UserRole.STAFF) ||
-                (senderRole == UserRole.STAFF && isPeerAdmin) ->
+            (isSenderLeader && (peerRole == UserRole.STAFF || peerRole == UserRole.SMC_MEMBER)) ||
+                ((senderRole == UserRole.STAFF || senderRole == UserRole.SMC_MEMBER) && isPeerLeader) ->
                 AllowedMessagingPairType.ADMIN_STAFF
 
             else -> null
@@ -626,12 +633,12 @@ object AuthorizedMessagingPolicy {
         peerRole: UserRole,
         peerSchool: String
     ): Boolean {
-        if (senderRole == UserRole.STUDENT || peerRole == UserRole.STUDENT) return false
+        if (senderRole == UserRole.EDUCATION_ENTHUSIAST || peerRole == UserRole.EDUCATION_ENTHUSIAST) return false
         val pair = resolveAllowedPairType(senderRole, peerRole) ?: return false
         val cleanSenderSchool = senderSchool.trim()
         val cleanPeerSchool = peerSchool.trim()
-        val isSuperAdminThread = senderRole == UserRole.SUPER_ADMIN || peerRole == UserRole.SUPER_ADMIN
-        if (!isSuperAdminThread && cleanSenderSchool.isNotBlank() && cleanPeerSchool.isNotBlank() &&
+        if (senderRole != UserRole.ADMIN && peerRole != UserRole.ADMIN &&
+            cleanSenderSchool.isNotBlank() && cleanPeerSchool.isNotBlank() &&
             !cleanSenderSchool.equals(cleanPeerSchool, ignoreCase = true)
         ) {
             return false
@@ -640,11 +647,38 @@ object AuthorizedMessagingPolicy {
     }
 
     fun targetableRolesForSearch(myRole: UserRole): List<UserRole> = when (myRole) {
-        UserRole.TEACHER -> listOf(UserRole.GUARDIAN, UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
-        UserRole.GUARDIAN -> listOf(UserRole.TEACHER)
-        UserRole.STAFF -> listOf(UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN)
-        UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> listOf(UserRole.TEACHER, UserRole.STAFF)
-        UserRole.STUDENT -> emptyList()
+        UserRole.ADMIN -> listOf(
+            UserRole.HEAD_TEACHER,
+            UserRole.CLASS_TEACHER,
+            UserRole.SUBJECT_TEACHER,
+            UserRole.STAFF,
+            UserRole.SMC_MEMBER,
+            UserRole.GUARDIAN
+        )
+        UserRole.HEAD_TEACHER -> listOf(
+            UserRole.ADMIN,
+            UserRole.CLASS_TEACHER,
+            UserRole.SUBJECT_TEACHER,
+            UserRole.STAFF,
+            UserRole.SMC_MEMBER,
+            UserRole.GUARDIAN
+        )
+        UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> listOf(
+            UserRole.GUARDIAN,
+            UserRole.HEAD_TEACHER,
+            UserRole.ADMIN
+        )
+        UserRole.GUARDIAN -> listOf(
+            UserRole.CLASS_TEACHER,
+            UserRole.SUBJECT_TEACHER,
+            UserRole.HEAD_TEACHER,
+            UserRole.ADMIN
+        )
+        UserRole.STAFF, UserRole.SMC_MEMBER -> listOf(
+            UserRole.HEAD_TEACHER,
+            UserRole.ADMIN
+        )
+        UserRole.EDUCATION_ENTHUSIAST -> emptyList()
     }
 }
 
@@ -715,69 +749,79 @@ object NoticeExpiryHelper {
         linkedClasses: List<String> = emptyList()
     ): Boolean {
         val role = profile?.resolvedRole ?: return false
-        if (role == UserRole.SUPER_ADMIN) return true
+        if (role == UserRole.ADMIN) return true
         val mySchool = profile.schoolCode.trim()
         val schoolMatches = notice.isSystemWide || notice.schoolCode.equals(mySchool, ignoreCase = true)
-        if (!schoolMatches) return false
+        if (!schoolMatches && role != UserRole.EDUCATION_ENTHUSIAST) return false
         if (notice.publisherUid == profile.userId) return true
-        if (role == UserRole.SCHOOL_ADMIN) return true
+        if (role == UserRole.HEAD_TEACHER) return true
         if (notice.resolvedStatus != NoticeStatus.PUBLISHED) return false
-        if (role.name !in notice.targetRoles) return false
+        val matchesRoleOrPublic = role.name in notice.targetRoles ||
+            (role == UserRole.EDUCATION_ENTHUSIAST && notice.isSystemWide)
+        if (!matchesRoleOrPublic) return false
 
         val targetClasses = notice.targetClassNames.map { it.trim() }.filter { it.isNotEmpty() }
         if (targetClasses.isEmpty()) return true
-        if (role == UserRole.TEACHER) {
+        if (role == UserRole.CLASS_TEACHER || role == UserRole.SUBJECT_TEACHER) {
             val myClasses = profile.resolvedAssignedClasses
             return myClasses.isEmpty() || targetClasses.any { cls -> myClasses.any { it.equals(cls, ignoreCase = true) } }
         }
-        if (role == UserRole.STUDENT || role == UserRole.GUARDIAN) {
+        if (role == UserRole.GUARDIAN) {
             return linkedClasses.isEmpty() || targetClasses.any { cls -> linkedClasses.any { it.equals(cls, ignoreCase = true) } }
         }
         return true
     }
 
     fun noticeRouteForRole(role: UserRole): String = when (role) {
-        UserRole.SUPER_ADMIN -> "sa_notices"
-        UserRole.SCHOOL_ADMIN -> "adm_notices"
-        UserRole.TEACHER -> "tea_notices"
-        UserRole.STUDENT -> "stu_notices"
-        UserRole.GUARDIAN -> "gua_notices"
+        UserRole.ADMIN -> "adm_notices"
+        UserRole.HEAD_TEACHER -> "ht_notices"
+        UserRole.CLASS_TEACHER -> "ct_notices"
+        UserRole.SUBJECT_TEACHER -> "st_notices"
         UserRole.STAFF -> "stf_notices"
+        UserRole.SMC_MEMBER -> "smc_notices"
+        UserRole.GUARDIAN -> "gua_notices"
+        UserRole.EDUCATION_ENTHUSIAST -> "pub_notices"
     }
 
     fun defaultRouteForEvent(role: UserRole, eventType: CommunicationEventType): String = when (eventType) {
-        CommunicationEventType.DIRECT_MESSAGE -> "messages"
+        CommunicationEventType.DIRECT_MESSAGE -> if (role == UserRole.EDUCATION_ENTHUSIAST) noticeRouteForRole(role) else "messages"
         CommunicationEventType.NEW_NOTICE, CommunicationEventType.URGENT_ANNOUNCEMENT -> noticeRouteForRole(role)
         CommunicationEventType.EXAM_SCHEDULE, CommunicationEventType.RESULT_PUBLICATION -> when (role) {
-            UserRole.SCHOOL_ADMIN -> "adm_exams"
-            UserRole.SUPER_ADMIN -> "notifications"
-            UserRole.TEACHER -> "tea_exams"
-            UserRole.STUDENT -> "stu_results"
+            UserRole.ADMIN -> "adm_exams"
+            UserRole.HEAD_TEACHER -> "ht_exams"
+            UserRole.CLASS_TEACHER -> "ct_performance"
+            UserRole.SUBJECT_TEACHER -> "st_marks"
             UserRole.GUARDIAN -> "gua_results"
+            UserRole.SMC_MEMBER -> "smc_reports"
             UserRole.STAFF -> "notifications"
+            UserRole.EDUCATION_ENTHUSIAST -> "pub_notices"
         }
         CommunicationEventType.ROUTINE_CHANGE -> when (role) {
-            UserRole.SCHOOL_ADMIN -> "adm_routine"
-            UserRole.SUPER_ADMIN -> "notifications"
-            UserRole.TEACHER -> "tea_routine"
-            UserRole.STUDENT -> "stu_routine"
-            UserRole.GUARDIAN -> "gua_children_routine"
+            UserRole.ADMIN -> "adm_routine"
+            UserRole.HEAD_TEACHER -> "ht_routine"
+            UserRole.CLASS_TEACHER -> "ct_routine"
+            UserRole.SUBJECT_TEACHER -> "st_routine"
             UserRole.STAFF -> "stf_schedule"
+            UserRole.GUARDIAN -> "gua_children_routine"
+            UserRole.SMC_MEMBER -> "smc_overview"
+            UserRole.EDUCATION_ENTHUSIAST -> "pub_calendar"
         }
         CommunicationEventType.HOMEWORK_ASSIGNMENT, CommunicationEventType.HOMEWORK_DEADLINE -> when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> "notifications"
-            UserRole.TEACHER -> "tea_homework"
-            UserRole.STUDENT -> "stu_homework"
+            UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.STAFF, UserRole.SMC_MEMBER -> "notifications"
+            UserRole.CLASS_TEACHER -> "ct_homework"
+            UserRole.SUBJECT_TEACHER -> "st_homework"
             UserRole.GUARDIAN -> "gua_homework"
-            UserRole.STAFF -> "notifications"
+            UserRole.EDUCATION_ENTHUSIAST -> "pub_notices"
         }
         CommunicationEventType.ATTENDANCE_UPDATE -> when (role) {
-            UserRole.SCHOOL_ADMIN -> "adm_attendance"
-            UserRole.SUPER_ADMIN -> "notifications"
-            UserRole.TEACHER -> "tea_attendance"
-            UserRole.STUDENT -> "stu_attendance"
-            UserRole.GUARDIAN -> "gua_attendance"
+            UserRole.ADMIN -> "adm_attendance"
+            UserRole.HEAD_TEACHER -> "ht_attendance"
+            UserRole.CLASS_TEACHER -> "ct_attendance"
+            UserRole.SUBJECT_TEACHER -> "st_attendance"
             UserRole.STAFF -> "stf_attendance"
+            UserRole.GUARDIAN -> "gua_attendance"
+            UserRole.SMC_MEMBER -> "smc_reports"
+            UserRole.EDUCATION_ENTHUSIAST -> "pub_notices"
         }
     }
 }

@@ -372,53 +372,6 @@ class FirebaseStaffRepository(
         HolidayItem("26 Mar 2027", "স্বাধীনতা ও জাতীয় দিবস", "Independence Day", "১ দিন (সাধারণ ছুটি)", isNational = true)
     )
 
-    override suspend fun ensureInitialStaffDataSeeded(userId: String, staffName: String): Result<Unit> {
-        return try {
-            val dutiesRef = db.collection("users").document(userId).collection("assignedDuties")
-            val existingDuties = dutiesRef.limit(1).get().await()
-            if (existingDuties.isEmpty) {
-                val sampleDuties = listOf(
-                    StaffAssignedDuty(
-                        userId = userId,
-                        title = "শিক্ষার্থী ভর্তি নথি যাচাই ও ডিজিটালাইজেশন",
-                        description = "নতুন শিক্ষাবর্ষের ভর্তি ফরম ও জন্মনিবন্ধন সনদ যাচাই করে সিস্টেমে এন্ট্রি করুন।",
-                        priority = "HIGH",
-                        dueDate = "2026-12-15",
-                        status = "IN_PROGRESS",
-                        assignedBy = "School Admin"
-                    ),
-                    StaffAssignedDuty(
-                        userId = userId,
-                        title = "ল্যাব ও আইসিটি সরঞ্জাম মাসিক নিরীক্ষা",
-                        description = "কম্পিউটার ল্যাব ও বিজ্ঞান ল্যাবের যন্ত্রপাতি তালিকা মিলিয়ে রিপোর্ট তৈরি করুন।",
-                        priority = "MEDIUM",
-                        dueDate = "2026-12-20",
-                        status = "PENDING",
-                        assignedBy = "Vice Principal"
-                    ),
-                    StaffAssignedDuty(
-                        userId = userId,
-                        title = "লাইব্রেরি বই ক্যাটালগ ও রেজিস্টার আপডেট",
-                        description = "নতুন প্রাপ্ত পাঠ্যপুস্তক ও রেফারেন্স বইগুলোর বারকোড ও ইনভেন্টরি আপডেট করুন।",
-                        priority = "LOW",
-                        dueDate = "2026-12-22",
-                        status = "COMPLETED",
-                        assignedBy = "Principal Office"
-                    )
-                )
-
-                db.runBatch { batch ->
-                    sampleDuties.forEach { duty ->
-                        val doc = dutiesRef.document()
-                        batch.set(doc, duty.toCreateMap())
-                    }
-                }.await()
-            }
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
+    override suspend fun ensureInitialStaffDataSeeded(userId: String, staffName: String): Result<Unit> =
+        Result.success(Unit)
 }

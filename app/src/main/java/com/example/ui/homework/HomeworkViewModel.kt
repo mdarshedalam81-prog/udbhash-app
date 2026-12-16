@@ -30,11 +30,13 @@ import com.example.model.TeacherRecord
 import com.example.model.UserRole
 import com.example.ui.theme.isCurrentLocaleBengali
 import com.example.ui.theme.trStatic
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -51,7 +53,7 @@ enum class HomeworkDateFilter(val titleBn: String, val titleEn: String) {
 }
 
 data class HomeworkUiState(
-    val userRole: UserRole = UserRole.STUDENT,
+    val userRole: UserRole = UserRole.GUARDIAN,
     val profile: SchoolUserProfile = SchoolUserProfile(),
     val isLoading: Boolean = true,
     val isSubmitting: Boolean = false,
@@ -162,13 +164,28 @@ class HomeworkViewModel(
     }
 
     private fun observeAllStreams() {
+        val isInternalAcademic = userRole == UserRole.ADMIN ||
+            userRole == UserRole.HEAD_TEACHER ||
+            userRole == UserRole.CLASS_TEACHER ||
+            userRole == UserRole.SUBJECT_TEACHER
+        val canReadAcademicCatalog = isInternalAcademic || userRole == UserRole.GUARDIAN
+        val studentsFlow = when (userRole) {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER ->
+                repository.getStudentsFlow()
+            UserRole.GUARDIAN ->
+                repository.getStudentsForGuardianFlow(profile.mobileNumber)
+            UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST ->
+                flowOf(emptyList())
+        }
+        val teachersFlow = if (isInternalAcademic) repository.getTeachersFlow() else flowOf(emptyList())
+
         val baseFlow = combine(
-            repository.getAcademicYearsFlow(),
-            repository.getClassesFlow(),
-            repository.getSectionsFlow(),
-            repository.getSubjectsFlow(),
-            repository.getStudentsFlow(),
-            repository.getTeachersFlow()
+            if (canReadAcademicCatalog) repository.getAcademicYearsFlow() else flowOf(emptyList()),
+            if (canReadAcademicCatalog) repository.getClassesFlow() else flowOf(emptyList()),
+            if (canReadAcademicCatalog) repository.getSectionsFlow() else flowOf(emptyList()),
+            if (canReadAcademicCatalog) repository.getSubjectsFlow() else flowOf(emptyList()),
+            studentsFlow,
+            teachersFlow
         ) { raw ->
             @Suppress("UNCHECKED_CAST")
             val years = raw[0] as List<AcademicYearRecord>
@@ -242,10 +259,6 @@ class HomeworkViewModel(
 
                 val matchedStu = base.students.firstOrNull { stu ->
                     !profile.studentOrStaffId.isNullOrBlank() && stu.studentId == profile.studentOrStaffId
-                } ?: base.students.firstOrNull { stu ->
-                    userRole == UserRole.STUDENT &&
-                        profile.fullName.isNotBlank() &&
-                        stu.fullName.equals(profile.fullName, ignoreCase = true)
                 }
 
                 val guardianKids = if (userRole == UserRole.GUARDIAN && profile.mobileNumber.isNotBlank()) {
@@ -260,94 +273,104 @@ class HomeworkViewModel(
                     ?: guardianKids.firstOrNull()
 
                 val targetClass = when (userRole) {
-                    UserRole.STUDENT -> matchedStu?.className.orEmpty()
                     UserRole.GUARDIAN -> activeChild?.className.orEmpty()
                     else -> f.selectedClass
                 }
                 val targetSection = when (userRole) {
-                    UserRole.STUDENT -> matchedStu?.section.orEmpty()
                     UserRole.GUARDIAN -> activeChild?.section.orEmpty()
                     else -> f.selectedSection
                 }
 
-                val visibleAssignments = scoped.assignments.filter { hw ->
-                    val yearMatch = activeYear.isBlank() || hw.academicYear == activeYear
-                    val classMatch = targetClass.isBlank() || hw.className == targetClass
-                    val sectionMatch = targetSection.isBlank() || hw.sectionName.isBlank() || hw.sectionName == targetSection
-                    val subjectMatch = f.selectedSubjectCode.isBlank() || hw.subjectCode.equals(f.selectedSubjectCode, ignoreCase = true)
+                val isTeacherRole = userRole == UserRole.CLASS_TEACHER || userRole == UserRole.SUBJECT_TEACHER
+                val isAuthorizedHomeworkRole = userRole in listOf(
+                    UserRole.ADMIN,
+                    UserRole.HEAD_TEACHER,
+                    UserRole.CLASS_TEACHER,
+                    UserRole.SUBJECT_TEACHER,
+                    UserRole.GUARDIAN
+                )
 
-                    val roleVisibility = when (userRole) {
-                        UserRole.STUDENT, UserRole.GUARDIAN -> hw.isVisibleToStudents && hw.resolvedStatus != HomeworkAssignmentStatus.CANCELLED
-                        UserRole.TEACHER -> {
-                            (scoped.authClasses.isEmpty() && scoped.authSubjects.isEmpty()) ||
-                                hw.className in scoped.authClasses ||
-                                hw.subjectCode in scoped.authSubjects ||
-                                hw.teacherId == (scoped.matchedTeacher?.teacherId ?: profile.studentOrStaffId.orEmpty())
+                val visibleAssignments = if (!isAuthorizedHomeworkRole) {
+                    emptyList()
+                } else {
+                    scoped.assignments.filter { hw ->
+                        val yearMatch = activeYear.isBlank() || hw.academicYear == activeYear
+                        val classMatch = targetClass.isBlank() || hw.className == targetClass
+                        val sectionMatch = targetSection.isBlank() || hw.sectionName.isBlank() || hw.sectionName == targetSection
+                        val subjectMatch = f.selectedSubjectCode.isBlank() || hw.subjectCode.equals(f.selectedSubjectCode, ignoreCase = true)
+
+                        val roleVisibility = when {
+                            userRole == UserRole.GUARDIAN -> hw.isVisibleToStudents && hw.resolvedStatus != HomeworkAssignmentStatus.CANCELLED
+                            isTeacherRole -> {
+                                (scoped.authClasses.isEmpty() && scoped.authSubjects.isEmpty()) ||
+                                    hw.className in scoped.authClasses ||
+                                    hw.subjectCode in scoped.authSubjects ||
+                                    hw.teacherId == (scoped.matchedTeacher?.teacherId ?: profile.studentOrStaffId.orEmpty())
+                            }
+                            userRole == UserRole.ADMIN || userRole == UserRole.HEAD_TEACHER -> true
+                            else -> false
                         }
-                        else -> true
-                    }
 
-                    val dueState = hw.dueState()
-                    val dateMatch = when (f.selectedDateFilter) {
-                        HomeworkDateFilter.ALL -> true
-                        HomeworkDateFilter.UPCOMING -> dueState == HomeworkDueState.UPCOMING
-                        HomeworkDateFilter.DUE_SOON -> dueState == HomeworkDueState.DUE_SOON
-                        HomeworkDateFilter.OVERDUE -> dueState == HomeworkDueState.OVERDUE
-                    }
-
-                    val stuSub = when (userRole) {
-                        UserRole.STUDENT -> matchedStu?.studentId?.let { sid ->
-                            scoped.submissions.firstOrNull { it.homeworkId == hw.id && it.studentId == sid }
-                        } ?: scoped.submissions.firstOrNull { it.homeworkId == hw.id }
-                        UserRole.GUARDIAN -> activeChild?.studentId?.let { cid ->
-                            scoped.submissions.firstOrNull { it.homeworkId == hw.id && it.studentId == cid }
+                        val dueState = hw.dueState()
+                        val dateMatch = when (f.selectedDateFilter) {
+                            HomeworkDateFilter.ALL -> true
+                            HomeworkDateFilter.UPCOMING -> dueState == HomeworkDueState.UPCOMING
+                            HomeworkDateFilter.DUE_SOON -> dueState == HomeworkDueState.DUE_SOON
+                            HomeworkDateFilter.OVERDUE -> dueState == HomeworkDueState.OVERDUE
                         }
-                        else -> null
-                    }
-                    val statusMatch = when (f.selectedSubmissionFilter) {
-                        "ALL" -> true
-                        "PENDING" -> stuSub == null || stuSub.resolvedStatus == HomeworkSubmissionStatus.DRAFT
-                        "SUBMITTED" -> stuSub?.resolvedStatus == HomeworkSubmissionStatus.SUBMITTED
-                        "EVALUATED" -> stuSub?.resolvedStatus == HomeworkSubmissionStatus.COMPLETED || stuSub?.resolvedStatus == HomeworkSubmissionStatus.REVIEWED
-                        "NEEDS_IMPROVEMENT" -> stuSub?.resolvedStatus == HomeworkSubmissionStatus.NEEDS_IMPROVEMENT
-                        else -> hw.status.equals(f.selectedSubmissionFilter, ignoreCase = true)
-                    }
 
-                    yearMatch && classMatch && sectionMatch && subjectMatch && roleVisibility && dateMatch && statusMatch
+                        val stuSub = if (userRole == UserRole.GUARDIAN) {
+                            activeChild?.studentId?.let { cid ->
+                                scoped.submissions.firstOrNull { it.homeworkId == hw.id && it.studentId == cid }
+                            }
+                        } else null
+                        val statusMatch = when (f.selectedSubmissionFilter) {
+                            "ALL" -> true
+                            "PENDING" -> stuSub == null || stuSub.resolvedStatus == HomeworkSubmissionStatus.DRAFT
+                            "SUBMITTED" -> stuSub?.resolvedStatus == HomeworkSubmissionStatus.SUBMITTED
+                            "EVALUATED" -> stuSub?.resolvedStatus == HomeworkSubmissionStatus.COMPLETED || stuSub?.resolvedStatus == HomeworkSubmissionStatus.REVIEWED
+                            "NEEDS_IMPROVEMENT" -> stuSub?.resolvedStatus == HomeworkSubmissionStatus.NEEDS_IMPROVEMENT
+                            else -> hw.status.equals(f.selectedSubmissionFilter, ignoreCase = true)
+                        }
+
+                        yearMatch && classMatch && sectionMatch && subjectMatch && roleVisibility && dateMatch && statusMatch
+                    }
                 }
 
                 val visibleSubmissions = when (userRole) {
-                    UserRole.STUDENT -> matchedStu?.studentId?.let { sid ->
-                        scoped.submissions.filter { it.studentId == sid || it.studentUid == profile.userId }
-                    } ?: scoped.submissions
                     UserRole.GUARDIAN -> activeChild?.studentId?.let { cid ->
                         scoped.submissions.filter { it.studentId == cid }
                     } ?: scoped.submissions
-                    else -> scoped.submissions
+                    UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> scoped.submissions
+                    else -> emptyList()
                 }
 
                 val q = f.materialSearchQuery.trim()
-                val visibleMaterials = scoped.materials.filter { mat ->
-                    val yearMatch = activeYear.isBlank() || mat.academicYear == activeYear
-                    val classMatch = when (userRole) {
-                        UserRole.STUDENT -> matchedStu?.className.isNullOrBlank() || mat.className == matchedStu?.className
-                        UserRole.GUARDIAN -> activeChild?.className.isNullOrBlank() || mat.className == activeChild?.className
-                        else -> f.selectedClass.isBlank() || mat.className == f.selectedClass
+                val visibleMaterials = if (!isAuthorizedHomeworkRole) {
+                    emptyList()
+                } else {
+                    scoped.materials.filter { mat ->
+                        val yearMatch = activeYear.isBlank() || mat.academicYear == activeYear
+                        val classMatch = when (userRole) {
+                            UserRole.GUARDIAN -> activeChild?.className.isNullOrBlank() || mat.className == activeChild?.className
+                            else -> f.selectedClass.isBlank() || mat.className == f.selectedClass
+                        }
+                        val subjectMatch = f.selectedSubjectCode.isBlank() || mat.subjectCode.equals(f.selectedSubjectCode, ignoreCase = true)
+                        val chapterMatch = f.selectedChapterFilter.isBlank() || mat.chapterName == f.selectedChapterFilter
+                        val typeMatch = f.selectedMaterialType == "ALL" || mat.materialType.equals(f.selectedMaterialType, ignoreCase = true)
+                        val queryMatch = q.isEmpty() ||
+                            mat.title.contains(q, ignoreCase = true) ||
+                            mat.chapterName.contains(q, ignoreCase = true) ||
+                            mat.topicName.contains(q, ignoreCase = true) ||
+                            mat.subjectNameBn.contains(q, ignoreCase = true) ||
+                            mat.subjectNameEn.contains(q, ignoreCase = true)
+                        val publishMatch = when (userRole) {
+                            UserRole.GUARDIAN -> mat.isPublished
+                            UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> true
+                            else -> false
+                        }
+                        yearMatch && classMatch && subjectMatch && chapterMatch && typeMatch && queryMatch && publishMatch
                     }
-                    val subjectMatch = f.selectedSubjectCode.isBlank() || mat.subjectCode.equals(f.selectedSubjectCode, ignoreCase = true)
-                    val chapterMatch = f.selectedChapterFilter.isBlank() || mat.chapterName == f.selectedChapterFilter
-                    val typeMatch = f.selectedMaterialType == "ALL" || mat.materialType.equals(f.selectedMaterialType, ignoreCase = true)
-                    val queryMatch = q.isEmpty() ||
-                        mat.title.contains(q, ignoreCase = true) ||
-                        mat.chapterName.contains(q, ignoreCase = true) ||
-                        mat.topicName.contains(q, ignoreCase = true) ||
-                        mat.subjectNameBn.contains(q, ignoreCase = true) ||
-                        mat.subjectNameEn.contains(q, ignoreCase = true)
-                    val publishMatch = when (userRole) {
-                        UserRole.STUDENT, UserRole.GUARDIAN -> mat.isPublished
-                        else -> true
-                    }
-                    yearMatch && classMatch && subjectMatch && chapterMatch && typeMatch && queryMatch && publishMatch
                 }
 
                 HomeworkUiState(
@@ -389,6 +412,13 @@ class HomeworkViewModel(
                     selectedMaterialType = f.selectedMaterialType,
                     selectedChapterFilter = f.selectedChapterFilter
                 )
+            }.catch { e ->
+                val root = generateSequence(e) { it.cause }
+                    .firstOrNull { it !is CancellationException }
+                if (e is CancellationException && root == null) throw e
+                val message = trStatic("হোমওয়ার্ক তথ্য লোড করতে সমস্যা হয়েছে", "Failed to load homework data")
+                meta.update { it.copy(errorMessage = message) }
+                _uiState.update { it.copy(isLoading = false, errorMessage = message) }
             }.collect { state ->
                 _uiState.value = state
             }
@@ -479,7 +509,8 @@ class HomeworkViewModel(
         viewModelScope.launch {
             val state = _uiState.value
             val actorUid = profile.userId.ifBlank { state.teacherRecord?.teacherId.orEmpty() }
-            if (state.userRole == UserRole.TEACHER &&
+            val isTeacherRole = state.userRole == UserRole.CLASS_TEACHER || state.userRole == UserRole.SUBJECT_TEACHER
+            if (isTeacherRole &&
                 state.authorizedTeacherClasses.isNotEmpty() &&
                 className !in state.authorizedTeacherClasses &&
                 state.authorizedTeacherSubjects.isNotEmpty() &&

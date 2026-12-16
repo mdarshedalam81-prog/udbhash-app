@@ -54,7 +54,9 @@ fun AuthFlowScreen(
                 scope = scope,
                 onTokenReceived = viewModel::signInWithGoogleIdToken,
                 onCancelled = viewModel::onGoogleSignInCancelled,
-                onError = viewModel::onGoogleSignInError
+                onError = { msg, suggestAddGoogleAccount ->
+                    viewModel.onGoogleSignInError(msg, suggestAddGoogleAccount)
+                }
             )
         }
     }
@@ -78,17 +80,24 @@ fun AuthFlowScreen(
                     onForgotPasswordClick = { viewModel.navigateTo(AuthRoute.FORGOT_PASSWORD) },
                     onLoginClick = viewModel::submitLogin,
                     onGoogleSignInClick = {
-                        autoSignInJob?.cancel()
-                        autoSignInJob = null
-                        viewModel.onGoogleSignInStarted()
-                        launchInteractiveGoogleSignIn(
-                            context = context,
-                            credentialManager = credentialManager,
-                            scope = scope,
-                            onTokenReceived = viewModel::signInWithGoogleIdToken,
-                            onCancelled = viewModel::onGoogleSignInCancelled,
-                            onError = viewModel::onGoogleSignInError
-                        )
+                        if (!uiState.login.isLoading && !uiState.login.isGoogleLoading) {
+                            autoSignInJob?.cancel()
+                            autoSignInJob = null
+                            viewModel.onGoogleSignInStarted()
+                            launchInteractiveGoogleSignIn(
+                                context = context,
+                                credentialManager = credentialManager,
+                                scope = scope,
+                                onTokenReceived = viewModel::signInWithGoogleIdToken,
+                                onCancelled = viewModel::onGoogleSignInCancelled,
+                                onError = { msg, suggestAddGoogleAccount ->
+                                    viewModel.onGoogleSignInError(msg, suggestAddGoogleAccount)
+                                }
+                            )
+                        }
+                    },
+                    onAddGoogleAccountClick = {
+                        openAddGoogleAccountSettings(context)
                     },
                     onCreateAccountClick = { viewModel.navigateTo(AuthRoute.SIGNUP) }
                 )
@@ -100,12 +109,23 @@ fun AuthFlowScreen(
                     onFullNameChange = viewModel::onSignupFullNameChange,
                     onSchoolCodeChange = viewModel::onSignupSchoolCodeChange,
                     onMobileChange = viewModel::onSignupMobileChange,
+                    onEmailChange = viewModel::onSignupEmailChange,
                     onPasswordChange = viewModel::onSignupPasswordChange,
                     onConfirmPasswordChange = viewModel::onSignupConfirmPasswordChange,
                     onTogglePasswordVisibility = viewModel::toggleSignupPasswordVisibility,
                     onToggleConfirmPasswordVisibility = viewModel::toggleSignupConfirmPasswordVisibility,
                     onRoleSelected = viewModel::onSignupRoleSelected,
                     onSubmitClick = viewModel::submitSignup,
+                    onGoogleSignInClick = {
+                        if (!uiState.signup.isLoading) {
+                            autoSignInJob?.cancel()
+                            autoSignInJob = null
+                            viewModel.requestGoogleSignIn()
+                        }
+                    },
+                    onAddGoogleAccountClick = {
+                        openAddGoogleAccountSettings(context)
+                    },
                     onNavigateToLogin = { viewModel.navigateTo(AuthRoute.LOGIN) }
                 )
             }
@@ -113,9 +133,7 @@ fun AuthFlowScreen(
             AuthRoute.FORGOT_PASSWORD -> {
                 ForgotPasswordScreen(
                     state = uiState.forgotPassword,
-                    onIdentifierChange = viewModel::onForgotIdentifierChange,
-                    onSchoolCodeChange = viewModel::onForgotSchoolCodeChange,
-                    onMobileChange = viewModel::onForgotMobileChange,
+                    onEmailChange = viewModel::onForgotEmailChange,
                     onSubmitClick = viewModel::submitForgotPassword,
                     onBackToLogin = { viewModel.navigateTo(AuthRoute.LOGIN) }
                 )

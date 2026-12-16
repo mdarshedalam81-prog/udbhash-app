@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -56,14 +57,15 @@ class OnboardingRobolectricTest {
 
         // Page 1 assertions
         composeTestRule.onNodeWithText("উদ্ভাস").assertIsDisplayed()
-        composeTestRule.onNodeWithText("UDBHASH").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Learn • Connect • Grow").assertIsDisplayed()
+        composeTestRule.onNodeWithText("উজানগ্রাম মাধ্যমিক বিদ্যালয়").assertIsDisplayed()
         composeTestRule.onNodeWithTag("onboarding_title_0")
+            .performScrollTo()
             .assertIsDisplayed()
             .assertTextEquals("স্মার্ট শিক্ষার নতুন দিগন্ত")
         composeTestRule.onNodeWithTag("onboarding_description_0")
+            .performScrollTo()
             .assertIsDisplayed()
-            .assertTextEquals("ডিজিটাল প্রযুক্তির মাধ্যমে শিক্ষা ও শেখার অভিজ্ঞতাকে আরও সহজ ও সমৃদ্ধ করুন.")
+            .assertTextEquals("ডিজিটাল প্রযুক্তির মাধ্যমে শিক্ষা ও শেখার অভিজ্ঞতাকে আরও সহজ ও সমৃদ্ধ করুন।")
         composeTestRule.onNodeWithTag("onboarding_skip_button").assertIsDisplayed()
         composeTestRule.onNodeWithTag("onboarding_next_button").assertIsDisplayed()
 
@@ -72,11 +74,13 @@ class OnboardingRobolectricTest {
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithTag("onboarding_title_1")
+            .performScrollTo()
             .assertIsDisplayed()
             .assertTextEquals("সবার সঙ্গে সহজ যোগাযোগ")
         composeTestRule.onNodeWithTag("onboarding_description_1")
+            .performScrollTo()
             .assertIsDisplayed()
-            .assertTextEquals("শিক্ষক, শিক্ষার্থী ও অভিভাবকদের মধ্যে প্রয়োজনীয় তথ্য ও যোগাযোগ এক জায়গায়.")
+            .assertTextEquals("শিক্ষক, শিক্ষার্থী ও অভিভাবকদের মধ্যে প্রয়োজনীয় তথ্য ও যোগাযোগ এক জায়গায়।")
         composeTestRule.onNodeWithTag("onboarding_skip_button").assertIsDisplayed()
         composeTestRule.onNodeWithTag("onboarding_next_button").assertIsDisplayed()
 
@@ -85,11 +89,13 @@ class OnboardingRobolectricTest {
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithTag("onboarding_title_2")
+            .performScrollTo()
             .assertIsDisplayed()
             .assertTextEquals("বিদ্যালয় ব্যবস্থাপনা এখন সহজ")
         composeTestRule.onNodeWithTag("onboarding_description_2")
+            .performScrollTo()
             .assertIsDisplayed()
-            .assertTextEquals("উপস্থিতি, রুটিন, পরীক্ষা, ফলাফল ও নোটিশ পরিচালনা করুন সহজেই.")
+            .assertTextEquals("উপস্থিতি, রুটিন, পরীক্ষা, ফলাফল ও নোটিশ পরিচালনা করুন সহজেই।")
         composeTestRule.onNodeWithTag("onboarding_skip_button").assertDoesNotExist()
         composeTestRule.onNodeWithTag("onboarding_get_started_button").assertIsDisplayed()
         composeTestRule.onNodeWithText("শুরু করুন").assertIsDisplayed()

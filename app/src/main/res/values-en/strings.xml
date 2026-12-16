@@ -8,6 +8,11 @@
     <string name="splash_brand_en">UDBHASH</string>
     <string name="splash_tagline">আলোর পথে, জ্ঞানের সাথে</string>
     <string name="splash_loading">Loading UDBHASH • Ujangram Secondary School...</string>
+    <string name="splash_welcome_speech">My name is Udbhash. Welcome to Ujangram Secondary School.</string>
+    <string name="splash_sound_on">Sound On</string>
+    <string name="splash_sound_off">Sound Off</string>
+    <string name="splash_skip">Skip</string>
+    <string name="splash_voice_badge">Voice Welcome</string>
 
     <!-- Onboarding Page 1 -->
     <string name="onboarding_page_1_tag">SMART LEARNING</string>
@@ -40,13 +45,13 @@
 
     <!-- Login Screen -->
     <string name="login_welcome_title">Welcome Back</string>
-    <string name="login_welcome_subtitle">UDBHASH • Sign in using your ID or Mobile Number</string>
+    <string name="login_welcome_subtitle">UDBHASH • Sign in with Email, School ID / Mobile, or Google</string>
     <string name="login_google_only_subtitle">Sign in securely with your Google account to access UDBHASH Smart Campus</string>
     <string name="login_google_card_title">Secure Google Access</string>
     <string name="login_google_card_desc">Students, teachers, guardians, staff, and school administrators can sign in or register directly using their Gmail account below.</string>
     <string name="login_google_tip">No separate password is required — tap the Google button above and pick your Gmail account.</string>
-    <string name="login_identifier_label">School ID / Student ID / Mobile Number</string>
-    <string name="login_identifier_hint">e.g., STU-2026-01 or 017XXXXXXXX</string>
+    <string name="login_identifier_label">Email / School ID / Mobile Number</string>
+    <string name="login_identifier_hint">name@example.com or STU-2026-01</string>
     <string name="login_password_label">Password</string>
     <string name="login_remember_me">Remember me</string>
     <string name="login_forgot_password">Forgot password?</string>
@@ -74,8 +79,8 @@
 
     <!-- Forgot Password Screen -->
     <string name="forgot_title">Password Recovery</string>
-    <string name="forgot_subtitle">Enter your School/Student ID and registered mobile number to request a password reset</string>
-    <string name="forgot_submit_button">Send Reset Request</string>
+    <string name="forgot_subtitle">Enter your registered email for a reset link (School ID users should contact school administration)</string>
+    <string name="forgot_submit_button">Send Reset Link</string>
 
     <!-- Session & Pending Approval -->
     <string name="pending_title">Pending Approval</string>

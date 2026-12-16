@@ -3,23 +3,23 @@ package com.example
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.credentials.CredentialManager
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.AuthPreferencesRepository
 import com.example.data.DataStoreAuthPreferencesRepository
 import com.example.data.DuplicateRegistrationException
+import com.example.data.EmailRegistrationOutcome
 import com.example.data.RememberedLoginState
-import com.example.data.SchoolServerAuthClient
 import com.example.data.SchoolUserRepository
-import com.example.data.ServerAuthOutcome
-import com.example.data.ServerPasswordResetOutcome
-import com.example.data.ServerRegistrationOutcome
+import com.google.firebase.auth.FirebaseAuthException
 import com.example.model.PublicAccountRole
 import com.example.model.SchoolUserProfile
 import com.example.ui.auth.AuthFlowScreen
@@ -77,8 +77,47 @@ class AuthRobolectricTest {
         private val duplicateOnSubmit: Boolean = false
     ) : SchoolUserRepository {
         var lastCustomToken: String? = null
+        var lastLoginEmail: String? = null
+        var lastRegisteredEmail: String? = null
+        var lastRegisteredRole: PublicAccountRole? = null
+        var lastResetEmail: String? = null
+
         override fun authStateFlow(): Flow<FirebaseUser?> = flowOf(null)
         override fun currentFirebaseUser(): FirebaseUser? = null
+
+        override suspend fun signInWithEmailAndPassword(email: String, password: String): Result<Unit> {
+            lastLoginEmail = email
+            return Result.success(Unit)
+        }
+
+        override suspend fun registerWithEmailAndPassword(
+            email: String,
+            password: String,
+            fullName: String,
+            schoolCode: String,
+            mobileNumber: String,
+            role: PublicAccountRole
+        ): Result<EmailRegistrationOutcome> {
+            lastRegisteredEmail = email
+            lastRegisteredRole = role
+            return if (duplicateOnSubmit) {
+                Result.failure(FirebaseAuthException("ERROR_EMAIL_ALREADY_IN_USE", "Duplicate"))
+            } else {
+                Result.success(
+                    EmailRegistrationOutcome(
+                        userId = "test_uid_1",
+                        verificationEmailSent = true,
+                        profilePersisted = true
+                    )
+                )
+            }
+        }
+
+        override suspend fun sendPasswordResetEmail(email: String): Result<Unit> {
+            lastResetEmail = email
+            return Result.success(Unit)
+        }
+
         override suspend fun signInWithGoogleIdToken(idToken: String): Result<Unit> = Result.success(Unit)
         override suspend fun signInWithCustomToken(customToken: String): Result<Unit> {
             lastCustomToken = customToken
@@ -100,57 +139,16 @@ class AuthRobolectricTest {
         override suspend fun signOut(credentialManager: CredentialManager) {}
     }
 
-    private class FakeServerAuthClient(
-        var duplicateRegistration: Boolean = false
-    ) : SchoolServerAuthClient {
-        var lastLoginIdentifier: String? = null
-        var lastRegisteredRole: PublicAccountRole? = null
-        var lastResetIdentifier: String? = null
-
-        override fun isServerEndpointConfigured(): Boolean = true
-
-        override suspend fun loginWithCredentials(identifier: String, password: String): ServerAuthOutcome {
-            lastLoginIdentifier = identifier
-            return ServerAuthOutcome.AuthenticatedWithCustomToken("verified_custom_token_123")
-        }
-
-        override suspend fun submitRegistration(
-            fullName: String,
-            schoolCode: String,
-            mobileNumber: String,
-            password: String,
-            role: PublicAccountRole
-        ): ServerRegistrationOutcome {
-            lastRegisteredRole = role
-            return if (duplicateRegistration) {
-                ServerRegistrationOutcome.DuplicateAccount("এই মোবাইল নম্বর বা আইডি দিয়ে ইতিমধ্যে নিবন্ধন করা হয়েছে।")
-            } else {
-                ServerRegistrationOutcome.SubmittedPending("নিবন্ধন অনুরোধ সফলভাবে জমা হয়েছে।")
-            }
-        }
-
-        override suspend fun requestPasswordReset(
-            identifier: String,
-            schoolCode: String,
-            mobileNumber: String
-        ): ServerPasswordResetOutcome {
-            lastResetIdentifier = identifier
-            return ServerPasswordResetOutcome.Submitted("পাসওয়ার্ড রিসেট অনুরোধ গৃহীত হয়েছে।")
-        }
-    }
-
     private fun createViewModel(
         repo: FakeSchoolUserRepository = FakeSchoolUserRepository(),
-        server: FakeServerAuthClient = FakeServerAuthClient(),
         prefs: FakeAuthPreferencesRepository = FakeAuthPreferencesRepository()
-    ): AuthViewModel = AuthViewModel(repo, server, prefs)
+    ): AuthViewModel = AuthViewModel(repo, null, prefs)
 
     @Test
-    fun `login validates empty fields, remembers identifier, and signs in via custom token`() = runTest {
+    fun `login validates empty fields, remembers email identifier, and signs in via Firebase`() = runTest {
         val repo = FakeSchoolUserRepository()
-        val server = FakeServerAuthClient()
         val prefs = FakeAuthPreferencesRepository()
-        val vm = createViewModel(repo, server, prefs)
+        val vm = createViewModel(repo, prefs)
 
         composeTestRule.setContent {
             MyApplicationTheme {
@@ -165,25 +163,24 @@ class AuthRobolectricTest {
         composeTestRule.onNodeWithTag("login_identifier_input_error").assertIsDisplayed()
         composeTestRule.onNodeWithTag("login_password_input_error").assertIsDisplayed()
 
-        // Enter Student ID + Password, toggle visibility & Remember Me
-        composeTestRule.onNodeWithTag("login_identifier_input").performScrollTo().performTextInput("STU-2026-09")
+        // Enter Email + Password, toggle visibility & Remember Me
+        composeTestRule.onNodeWithTag("login_identifier_input").performScrollTo().performTextInput("student@udbhash.edu")
         composeTestRule.onNodeWithTag("login_password_input").performScrollTo().performTextInput("StrongPass1")
         composeTestRule.onNodeWithTag("login_password_input_toggle").performClick()
         composeTestRule.onNodeWithTag("login_remember_me").performScrollTo().performClick()
         composeTestRule.onNodeWithTag("login_submit_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
 
-        assertEquals("STU-2026-09", server.lastLoginIdentifier)
-        assertEquals("verified_custom_token_123", repo.lastCustomToken)
+        assertEquals("student@udbhash.edu", repo.lastLoginEmail)
         val savedPrefs = prefs.rememberedLoginState.first()
         assertTrue(savedPrefs.rememberMe)
-        assertEquals("STU-2026-09", savedPrefs.rememberedIdentifier)
+        assertEquals("student@udbhash.edu", savedPrefs.rememberedIdentifier)
     }
 
     @Test
-    fun `signup allows only Student Teacher Guardian roles, validates password match, and submits pending request`() {
-        val server = FakeServerAuthClient()
-        val vm = createViewModel(server = server)
+    fun `signup allows only public roles, validates password match, and submits pending request`() {
+        val repo = FakeSchoolUserRepository()
+        val vm = createViewModel(repo = repo)
 
         composeTestRule.setContent {
             MyApplicationTheme {
@@ -196,18 +193,22 @@ class AuthRobolectricTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("signup_screen").assertIsDisplayed()
 
-        // Admin / Super Admin options must never exist on public signup
+        // Admin / Head Teacher options must never exist on public signup
         composeTestRule.onNodeWithText("Admin").assertDoesNotExist()
         composeTestRule.onNodeWithText("Super Admin").assertDoesNotExist()
-        composeTestRule.onNodeWithTag("signup_role_STUDENT").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("signup_role_TEACHER").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("signup_role_GUARDIAN").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("signup_role_EDUCATION_ENTHUSIAST").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("signup_role_CLASS_TEACHER").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("signup_role_SUBJECT_TEACHER").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("signup_role_GUARDIAN").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("signup_role_STAFF").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("signup_role_SMC_MEMBER").performScrollTo().assertIsDisplayed()
 
-        // Select Teacher role
-        composeTestRule.onNodeWithTag("signup_role_TEACHER").performScrollTo().performClick()
+        // Select Class Teacher role
+        composeTestRule.onNodeWithTag("signup_role_CLASS_TEACHER").performScrollTo().performClick()
         composeTestRule.onNodeWithTag("signup_full_name_input").performScrollTo().performTextInput("Karim Hasan")
         composeTestRule.onNodeWithTag("signup_school_code_input").performScrollTo().performTextInput("UDB-101")
         composeTestRule.onNodeWithTag("signup_mobile_input").performScrollTo().performTextInput("01712345678")
+        composeTestRule.onNodeWithTag("signup_email_input").performScrollTo().performTextInput("karim@udbhash.edu")
         composeTestRule.onNodeWithTag("signup_password_input").performScrollTo().performTextInput("Pass1234")
         composeTestRule.onNodeWithTag("signup_confirm_password_input").performScrollTo().performTextInput("Mismatch1")
         composeTestRule.onNodeWithTag("signup_submit_button").performScrollTo().performClick()
@@ -222,14 +223,15 @@ class AuthRobolectricTest {
         composeTestRule.onNodeWithTag("signup_submit_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
 
-        assertEquals(PublicAccountRole.TEACHER, server.lastRegisteredRole)
+        assertEquals(PublicAccountRole.CLASS_TEACHER, repo.lastRegisteredRole)
+        assertEquals("karim@udbhash.edu", repo.lastRegisteredEmail)
         composeTestRule.onNodeWithTag("signup_success_banner").performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun `signup surfaces duplicate account error clearly`() {
-        val server = FakeServerAuthClient(duplicateRegistration = true)
-        val vm = createViewModel(server = server)
+    fun `signup surfaces duplicate email error clearly`() {
+        val repo = FakeSchoolUserRepository(duplicateOnSubmit = true)
+        val vm = createViewModel(repo = repo)
 
         composeTestRule.setContent {
             MyApplicationTheme {
@@ -244,6 +246,7 @@ class AuthRobolectricTest {
         composeTestRule.onNodeWithTag("signup_full_name_input").performScrollTo().performTextInput("Nadia Islam")
         composeTestRule.onNodeWithTag("signup_school_code_input").performScrollTo().performTextInput("UDB-202")
         composeTestRule.onNodeWithTag("signup_mobile_input").performScrollTo().performTextInput("01812345678")
+        composeTestRule.onNodeWithTag("signup_email_input").performScrollTo().performTextInput("nadia@udbhash.edu")
         composeTestRule.onNodeWithTag("signup_password_input").performScrollTo().performTextInput("Secure99")
         composeTestRule.onNodeWithTag("signup_confirm_password_input").performScrollTo().performTextInput("Secure99")
         composeTestRule.onNodeWithTag("signup_submit_button").performScrollTo().performClick()
@@ -253,9 +256,9 @@ class AuthRobolectricTest {
     }
 
     @Test
-    fun `forgot password navigation and reset request submission work cleanly`() {
-        val server = FakeServerAuthClient()
-        val vm = createViewModel(server = server)
+    fun `forgot password navigation and reset email submission work cleanly`() {
+        val repo = FakeSchoolUserRepository()
+        val vm = createViewModel(repo = repo)
 
         composeTestRule.setContent {
             MyApplicationTheme {
@@ -268,17 +271,13 @@ class AuthRobolectricTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("forgot_password_screen").assertIsDisplayed()
 
-        composeTestRule.onNodeWithTag("forgot_identifier_input").performScrollTo().performTextInput("STU-4421")
-        composeTestRule.onNodeWithTag("forgot_school_code_input").performScrollTo().performTextInput("UDB-101")
-        composeTestRule.onNodeWithTag("forgot_mobile_input").performScrollTo().performTextInput("01711223344")
+        composeTestRule.onNodeWithTag("forgot_identifier_input").performScrollTo().performTextInput("student@udbhash.edu")
         composeTestRule.onNodeWithTag("forgot_submit_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
 
-        assertEquals("STU-4421", server.lastResetIdentifier)
+        assertEquals("student@udbhash.edu", repo.lastResetEmail)
         composeTestRule.onNodeWithTag("forgot_success_banner")
             .performScrollTo()
-            .assertIsDisplayed()
-        composeTestRule.onNodeWithText("পাসওয়ার্ড রিসেট অনুরোধ গৃহীত হয়েছে।", substring = true)
             .assertIsDisplayed()
 
         composeTestRule.onNodeWithTag("forgot_back_to_login_button").performScrollTo().performClick()
@@ -468,8 +467,8 @@ class AuthRobolectricTest {
 
     @Test
     fun `signup allows Staff role registration request`() {
-        val server = FakeServerAuthClient()
-        val vm = createViewModel(server = server)
+        val repo = FakeSchoolUserRepository()
+        val vm = createViewModel(repo = repo)
 
         composeTestRule.setContent {
             MyApplicationTheme {
@@ -485,12 +484,13 @@ class AuthRobolectricTest {
         composeTestRule.onNodeWithTag("signup_full_name_input").performScrollTo().performTextInput("Farhana Begum")
         composeTestRule.onNodeWithTag("signup_school_code_input").performScrollTo().performTextInput("UDB-101")
         composeTestRule.onNodeWithTag("signup_mobile_input").performScrollTo().performTextInput("01719876543")
+        composeTestRule.onNodeWithTag("signup_email_input").performScrollTo().performTextInput("farhana@udbhash.edu")
         composeTestRule.onNodeWithTag("signup_password_input").performScrollTo().performTextInput("StaffPass99")
         composeTestRule.onNodeWithTag("signup_confirm_password_input").performScrollTo().performTextInput("StaffPass99")
         composeTestRule.onNodeWithTag("signup_submit_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
 
-        assertEquals(PublicAccountRole.STAFF, server.lastRegisteredRole)
+        assertEquals(PublicAccountRole.STAFF, repo.lastRegisteredRole)
         composeTestRule.onNodeWithTag("signup_success_banner").performScrollTo().assertIsDisplayed()
     }
 
@@ -528,6 +528,8 @@ class AuthRobolectricTest {
         composeTestRule.onNodeWithTag("staff_bottom_nav").assertIsDisplayed()
 
         // Check in
+        composeTestRule.onNodeWithTag("staff_overview_content")
+            .performScrollToNode(hasTestTag("staff_check_in_button"))
         composeTestRule.onNodeWithTag("staff_check_in_button").performClick()
         composeTestRule.waitForIdle()
         assertEquals(1, fakeRepo.attendance.value.size)
@@ -585,8 +587,8 @@ class AuthRobolectricTest {
         composeTestRule.onNodeWithTag("app_navigation_drawer").assertIsDisplayed()
 
         // Verify Teacher specific items exist
-        composeTestRule.onNodeWithTag("nav_item_tea_classes").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("nav_item_tea_routine").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("nav_item_tea_classes").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("nav_item_tea_routine").performScrollTo().assertIsDisplayed()
 
         // Verify common items exist in scrollable drawer
         composeTestRule.onNodeWithTag("nav_item_profile").performScrollTo().assertIsDisplayed()
@@ -604,24 +606,71 @@ class AuthRobolectricTest {
     }
 
     @Test
-    fun `all six roles have authorized role-specific navigation items defined in registry`() {
-        val superAdminItems = UdbhashNavigationRegistry.getRoleSpecificDrawerItems(UserRole.SUPER_ADMIN).map { it.route }
-        assertEquals(listOf("sa_schools", "sa_admins", "sa_system", "sa_reports", "sa_settings"), superAdminItems)
+    fun `all eight roles have authorized role-specific navigation items defined in registry`() {
+        val adminItems = UdbhashNavigationRegistry.getRoleSpecificDrawerItems(UserRole.ADMIN).map { it.route }
+        assertEquals(
+            listOf(
+                "sa_schools", "sa_admins", "sa_system", "adm_ai_hub", "sa_reports", "sa_settings",
+                "adm_students", "adm_teachers", "adm_class_teachers", "adm_subject_teachers",
+                "adm_staff", "adm_admissions", "adm_classes", "adm_attendance", "adm_exams",
+                "adm_fees", "adm_library", "adm_notices", "adm_reports"
+            ),
+            adminItems
+        )
 
-        val schoolAdminItems = UdbhashNavigationRegistry.getRoleSpecificDrawerItems(UserRole.SCHOOL_ADMIN).map { it.route }
-        assertEquals(listOf("adm_students", "adm_teachers", "adm_staff", "adm_admissions", "adm_classes", "adm_attendance", "adm_exams", "adm_fees", "adm_notices", "adm_reports"), schoolAdminItems)
+        val headTeacherItems = UdbhashNavigationRegistry.getRoleSpecificDrawerItems(UserRole.HEAD_TEACHER).map { it.route }
+        assertEquals(
+            listOf(
+                "adm_students", "adm_teachers", "adm_class_teachers", "adm_subject_teachers",
+                "adm_staff", "adm_admissions", "adm_classes", "adm_attendance", "adm_exams",
+                "adm_fees", "adm_library", "adm_ai_hub", "adm_notices", "adm_reports"
+            ),
+            headTeacherItems
+        )
 
-        val teacherItems = UdbhashNavigationRegistry.getRoleSpecificDrawerItems(UserRole.TEACHER).map { it.route }
-        assertEquals(listOf("tea_classes", "tea_routine", "tea_attendance", "tea_homework", "tea_exams", "tea_materials", "tea_notices"), teacherItems)
+        val expectedTeacherRoutes = listOf(
+            "tea_classes", "adm_class_teachers", "adm_subject_teachers", "tea_routine",
+            "tea_attendance", "tea_homework", "tea_exams", "tea_materials",
+            "adm_library", "adm_ai_hub", "tea_notices"
+        )
+        assertEquals(expectedTeacherRoutes, UdbhashNavigationRegistry.getRoleSpecificDrawerItems(UserRole.CLASS_TEACHER).map { it.route })
+        assertEquals(expectedTeacherRoutes, UdbhashNavigationRegistry.getRoleSpecificDrawerItems(UserRole.SUBJECT_TEACHER).map { it.route })
 
-        val studentItems = UdbhashNavigationRegistry.getRoleSpecificDrawerItems(UserRole.STUDENT).map { it.route }
-        assertEquals(listOf("stu_routine", "stu_attendance", "stu_results", "stu_homework", "stu_materials", "stu_notices", "stu_calendar"), studentItems)
+        val enthusiastItems = UdbhashNavigationRegistry.getRoleSpecificDrawerItems(UserRole.EDUCATION_ENTHUSIAST).map { it.route }
+        assertEquals(
+            listOf(
+                "stu_routine", "adm_class_teachers", "adm_subject_teachers", "stu_attendance",
+                "stu_results", "stu_homework", "stu_materials", "adm_library",
+                "adm_ai_hub", "stu_notices", "stu_calendar"
+            ),
+            enthusiastItems
+        )
 
         val guardianItems = UdbhashNavigationRegistry.getRoleSpecificDrawerItems(UserRole.GUARDIAN).map { it.route }
-        assertEquals(listOf("gua_children", "gua_homework", "gua_attendance", "gua_results", "gua_fees", "gua_teachers", "gua_notices"), guardianItems)
+        assertEquals(
+            listOf(
+                "gua_children", "adm_class_teachers", "adm_subject_teachers", "gua_homework",
+                "gua_attendance", "gua_results", "gua_fees", "gua_teachers",
+                "adm_ai_hub", "gua_notices"
+            ),
+            guardianItems
+        )
 
         val staffItems = UdbhashNavigationRegistry.getRoleSpecificDrawerItems(UserRole.STAFF).map { it.route }
-        assertEquals(listOf("stf_duties", "stf_attendance", "stf_leave", "stf_salary", "stf_notices", "stf_schedule"), staffItems)
+        assertEquals(
+            listOf(
+                "stf_duties", "adm_class_teachers", "adm_subject_teachers", "stf_attendance",
+                "stf_leave", "stf_salary", "adm_library", "adm_ai_hub",
+                "stf_notices", "stf_schedule"
+            ),
+            staffItems
+        )
+
+        val smcItems = UdbhashNavigationRegistry.getRoleSpecificDrawerItems(UserRole.SMC_MEMBER).map { it.route }
+        assertEquals(
+            listOf("adm_class_teachers", "adm_subject_teachers", "adm_ai_hub", "adm_notices", "adm_reports"),
+            smcItems
+        )
     }
 
     @Test

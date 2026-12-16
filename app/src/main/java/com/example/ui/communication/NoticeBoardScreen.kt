@@ -16,10 +16,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -85,6 +87,7 @@ import com.example.model.NoticeCategory
 import com.example.model.NoticePriority
 import com.example.model.SchoolNoticeBoardRecord
 import com.example.model.UserRole
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashBrandDark
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashCardBorder
@@ -92,6 +95,7 @@ import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashMutedText
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -99,6 +103,8 @@ import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.tr
 import com.example.ui.theme.trStatic
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -154,7 +160,7 @@ fun NoticeBoardScreen(
                         showEditorSheet = true
                     },
                     containerColor = UdbhashRoyalBlue,
-                    contentColor = UdbhashWhiteText,
+                    contentColor = UdbhashOnPrimary,
                     modifier = Modifier.testTag("publish_notice_fab")
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = tr("নতুন নোটিশ প্রকাশ করুন", "Publish new notice"))
@@ -185,7 +191,7 @@ fun NoticeBoardScreen(
                     CommunicationHeroHeader(
                         badgeText = tr("স্মার্ট নোটিশ বোর্ড", "SMART NOTICE BOARD"),
                         title = tr("বিদ্যালয় নোটিশ ও ঘোষণা", "School Notices & Announcements"),
-                        subtitle = if (state.userProfile.resolvedRole == UserRole.SUPER_ADMIN) {
+                        subtitle = if (state.userProfile.resolvedRole == UserRole.ADMIN) {
                             tr("কেন্দ্রীয় ও বিদ্যালয়ভিত্তিক ঘোষণা পরিচালনা করুন", "Manage central & school-wide announcements")
                         } else {
                             tr(
@@ -234,18 +240,18 @@ fun NoticeBoardScreen(
                         TabRow(
                             selectedTabIndex = if (state.showArchivedNotices) 1 else 0,
                             containerColor = UdbhashSoftSurface,
-                            contentColor = UdbhashRoyalBlue
+                            contentColor = UdbhashAccentInk
                         ) {
                             Tab(
                                 selected = !state.showArchivedNotices,
                                 onClick = { viewModel.setShowArchivedNotices(false) },
-                                text = { Text(tr("সক্রিয় নোটিশ", "Active Notices")) },
+                                text = { Text(tr("সক্রিয় নোটিশ", "Active Notices"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 modifier = Modifier.testTag("tab_active_notices")
                             )
                             Tab(
                                 selected = state.showArchivedNotices,
                                 onClick = { viewModel.setShowArchivedNotices(true) },
-                                text = { Text(tr("মেয়াদোত্তীর্ণ / আর্কাইভ", "Expired / Archived")) },
+                                text = { Text(tr("মেয়াদোত্তীর্ণ / আর্কাইভ", "Expired / Archived"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 modifier = Modifier.testTag("tab_archived_notices")
                             )
                         }
@@ -255,18 +261,24 @@ fun NoticeBoardScreen(
                             onValueChange = viewModel::setNoticeSearchQuery,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .defaultMinSize(minHeight = 56.dp)
                                 .testTag("notice_search_input"),
                             placeholder = { Text(tr("শিরোনাম, শ্রেণি বা বিবরণ দিয়ে খুঁজুন...", "Search by title, class, or details...")) },
                             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                             trailingIcon = {
                                 if (state.noticeSearchQuery.isNotEmpty()) {
-                                    IconButton(onClick = { viewModel.setNoticeSearchQuery("") }) {
+                                    IconButton(
+                                        onClick = { viewModel.setNoticeSearchQuery("") },
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
                                         Icon(Icons.Filled.Close, contentDescription = tr("পরিষ্কার করুন", "Clear"))
                                     }
                                 }
                             },
+                            textStyle = udbhashInputTextStyle(),
+                            colors = udbhashInputColors(),
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(12.dp)
                         )
 
                         Row(
@@ -278,7 +290,7 @@ fun NoticeBoardScreen(
                             FilterChip(
                                 selected = state.noticeCategoryFilter == null,
                                 onClick = { viewModel.setNoticeCategoryFilter(null) },
-                                label = { Text(tr("সকল ধরন", "All Types")) },
+                                label = { Text(tr("সকল ধরন", "All Types"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 modifier = Modifier.heightIn(min = 48.dp)
                             )
                             NoticeCategory.entries.forEach { cat ->
@@ -289,7 +301,7 @@ fun NoticeBoardScreen(
                                             if (state.noticeCategoryFilter == cat) null else cat
                                         )
                                     },
-                                    label = { Text(tr(cat.titleBn, cat.titleEn)) },
+                                    label = { Text(tr(cat.titleBn, cat.titleEn), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     modifier = Modifier.heightIn(min = 48.dp)
                                 )
                             }
@@ -309,7 +321,7 @@ fun NoticeBoardScreen(
                                             if (state.noticePriorityFilter == pri) null else pri
                                         )
                                     },
-                                    label = { Text(tr(pri.titleBn, pri.titleEn)) },
+                                    label = { Text(tr(pri.titleBn, pri.titleEn), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     modifier = Modifier.heightIn(min = 48.dp)
                                 )
                             }
@@ -325,7 +337,7 @@ fun NoticeBoardScreen(
                                 .padding(vertical = 36.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            CircularProgressIndicator(color = UdbhashRoyalBlue)
+                            CircularProgressIndicator(color = UdbhashAccentInk)
                         }
                     }
                 } else if (state.filteredNotices.isEmpty()) {
@@ -358,10 +370,10 @@ fun NoticeBoardScreen(
                         key = { it.id.ifBlank { "${it.title}_${it.publishedDate}" } }
                     ) { notice ->
                         val canEditThis = when (state.userProfile.resolvedRole) {
-                            UserRole.SUPER_ADMIN -> true
-                            UserRole.SCHOOL_ADMIN -> !notice.isSystemWide &&
+                            UserRole.ADMIN -> true
+                            UserRole.HEAD_TEACHER -> !notice.isSystemWide &&
                                 notice.schoolCode.equals(state.userProfile.schoolCode, ignoreCase = true)
-                            UserRole.TEACHER -> notice.publisherUid == state.userProfile.userId
+                            UserRole.CLASS_TEACHER -> notice.publisherUid == state.userProfile.userId
                             else -> false
                         }
                         NoticeCardItem(
@@ -481,7 +493,7 @@ fun NoticeBoardScreen(
                             }
                         },
                         style = MaterialTheme.typography.labelMedium,
-                        color = UdbhashRoyalBlue
+                        color = UdbhashAccentInk
                     )
                 }
 
@@ -513,7 +525,7 @@ fun NoticeBoardScreen(
                         .heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = UdbhashRoyalBlue,
-                        contentColor = UdbhashWhiteText
+                        contentColor = UdbhashOnPrimary
                     )
                 ) {
                     Text(tr("বন্ধ করুন", "Close"))
@@ -587,7 +599,7 @@ private fun NoticeCardItem(
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                 ) {
                     NoticePriorityBadge(notice.resolvedPriority)
                     NoticeCategoryChip(notice.resolvedCategory)
@@ -654,7 +666,7 @@ private fun NoticeCardItem(
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = UdbhashMutedText,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -667,7 +679,7 @@ private fun NoticeCardItem(
                                 .size(48.dp)
                                 .testTag("edit_notice_${notice.id}")
                         ) {
-                            Icon(Icons.Filled.Edit, contentDescription = tr("সম্পাদনা", "Edit"), tint = UdbhashRoyalBlue)
+                            Icon(Icons.Filled.Edit, contentDescription = tr("সম্পাদনা", "Edit"), tint = UdbhashAccentInk)
                         }
                         if (notice.resolvedStatus != com.example.model.NoticeStatus.ARCHIVED) {
                             IconButton(
@@ -717,8 +729,8 @@ private fun NoticePublisherSheet(
     ) -> Unit
 ) {
     val role = userProfile.resolvedRole
-    val isSuperAdmin = role == UserRole.SUPER_ADMIN
-    val isTeacher = role == UserRole.TEACHER
+    val isSuperAdmin = role == UserRole.ADMIN
+    val isTeacher = role == UserRole.CLASS_TEACHER
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -738,23 +750,26 @@ private fun NoticePublisherSheet(
 
     val availableTargetRoles = remember(role) {
         when (role) {
-            UserRole.SUPER_ADMIN -> listOf(
-                UserRole.SCHOOL_ADMIN,
-                UserRole.TEACHER,
-                UserRole.STUDENT,
+            UserRole.ADMIN -> listOf(
+                UserRole.HEAD_TEACHER,
+                UserRole.CLASS_TEACHER,
+                UserRole.SUBJECT_TEACHER,
+                UserRole.STAFF,
+                UserRole.SMC_MEMBER,
                 UserRole.GUARDIAN,
-                UserRole.STAFF
+                UserRole.EDUCATION_ENTHUSIAST
             )
-            UserRole.SCHOOL_ADMIN -> listOf(
-                UserRole.TEACHER,
-                UserRole.STUDENT,
+            UserRole.HEAD_TEACHER -> listOf(
+                UserRole.CLASS_TEACHER,
+                UserRole.SUBJECT_TEACHER,
+                UserRole.STAFF,
+                UserRole.SMC_MEMBER,
                 UserRole.GUARDIAN,
-                UserRole.STAFF
+                UserRole.EDUCATION_ENTHUSIAST
             )
-            UserRole.TEACHER -> listOf(
-                UserRole.STUDENT,
+            UserRole.CLASS_TEACHER -> listOf(
                 UserRole.GUARDIAN,
-                UserRole.TEACHER
+                UserRole.CLASS_TEACHER
             )
             else -> emptyList()
         }
@@ -765,7 +780,7 @@ private fun NoticePublisherSheet(
             existingNotice?.targetRoles?.mapNotNull { raw ->
                 UserRole.entries.firstOrNull { it.name == raw }
             }?.filter { it in availableTargetRoles }?.toSet()
-                ?: setOf(UserRole.STUDENT, UserRole.GUARDIAN).intersect(availableTargetRoles.toSet())
+                ?: setOf(UserRole.GUARDIAN, UserRole.CLASS_TEACHER).intersect(availableTargetRoles.toSet())
         )
     }
 
@@ -799,6 +814,7 @@ private fun NoticePublisherSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                .imePadding()
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -813,8 +829,12 @@ private fun NoticePublisherSheet(
                 value = title,
                 onValueChange = { title = it },
                 label = { Text(tr("নোটিশের শিরোনাম *", "Notice Title *")) },
+                textStyle = udbhashInputTextStyle(),
+                colors = udbhashInputColors(),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 56.dp)
                     .testTag("notice_title_input"),
                 singleLine = true
             )
@@ -823,6 +843,9 @@ private fun NoticePublisherSheet(
                 value = description,
                 onValueChange = { description = it },
                 label = { Text(tr("বিস্তারিত বিবরণ *", "Details *")) },
+                textStyle = udbhashInputTextStyle(),
+                colors = udbhashInputColors(),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 110.dp)
@@ -839,7 +862,7 @@ private fun NoticePublisherSheet(
                     FilterChip(
                         selected = category == item,
                         onClick = { category = item },
-                        label = { Text(tr(item.titleBn, item.titleEn)) },
+                        label = { Text(tr(item.titleBn, item.titleEn), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         modifier = Modifier.heightIn(min = 48.dp)
                     )
                 }
@@ -851,7 +874,7 @@ private fun NoticePublisherSheet(
                     FilterChip(
                         selected = priority == item,
                         onClick = { priority = item },
-                        label = { Text(tr(item.titleBn, item.titleEn)) },
+                        label = { Text(tr(item.titleBn, item.titleEn), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .testTag("priority_chip_${item.name}")
@@ -865,7 +888,7 @@ private fun NoticePublisherSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                         Text(tr("সিস্টেম-ওয়াইড ঘোষণা", "System-Wide Announcement"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = UdbhashNavy)
                         Text(tr("সকল বিদ্যালয়ে প্রদর্শিত হবে", "Visible across all schools"), style = MaterialTheme.typography.bodySmall, color = UdbhashMutedText)
                     }
@@ -912,7 +935,7 @@ private fun NoticePublisherSheet(
                         "Assigned Classes: ${userProfile.resolvedAssignedClasses.joinToString(", ")}"
                     ),
                     style = MaterialTheme.typography.labelMedium,
-                    color = UdbhashRoyalBlue
+                    color = UdbhashAccentInk
                 )
             }
 
@@ -928,8 +951,12 @@ private fun NoticePublisherSheet(
                         }
                     )
                 },
+                textStyle = udbhashInputTextStyle(),
+                colors = udbhashInputColors(),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 56.dp)
                     .testTag("notice_classes_input"),
                 singleLine = true
             )
@@ -942,7 +969,10 @@ private fun NoticePublisherSheet(
                     value = sectionsInput,
                     onValueChange = { sectionsInput = it },
                     label = { Text(tr("শাখা (ঐচ্ছিক)", "Sections (optional)")) },
-                    modifier = Modifier.weight(1f),
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = 56.dp),
                     singleLine = true
                 )
                 OutlinedTextField(
@@ -950,7 +980,10 @@ private fun NoticePublisherSheet(
                     onValueChange = { expiryDate = it },
                     label = { Text(tr("মেয়াদ (YYYY-MM-DD)", "Expiry (YYYY-MM-DD)")) },
                     placeholder = { Text("2026-12-31") },
-                    modifier = Modifier.weight(1f),
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = 56.dp),
                     singleLine = true
                 )
             }
@@ -988,8 +1021,11 @@ private fun NoticePublisherSheet(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(att.fileName, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                                IconButton(onClick = { keptAttachments = keptAttachments - att }) {
+                                Text(att.fileName, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                                IconButton(
+                                    onClick = { keptAttachments = keptAttachments - att },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
                                     Icon(Icons.Filled.Close, contentDescription = tr("সরান", "Remove"))
                                 }
                             }
@@ -1007,9 +1043,12 @@ private fun NoticePublisherSheet(
                                 Text(
                                     tr("${pf.fileName} (নতুন)", "${pf.fileName} (New)"),
                                     style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                                 )
-                                IconButton(onClick = { pickedFiles = pickedFiles - pf }) {
+                                IconButton(
+                                    onClick = { pickedFiles = pickedFiles - pf },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
                                     Icon(Icons.Filled.Close, contentDescription = tr("সরান", "Remove"))
                                 }
                             }
@@ -1043,12 +1082,12 @@ private fun NoticePublisherSheet(
                     .testTag("submit_notice_button"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = UdbhashRoyalBlue,
-                    contentColor = UdbhashWhiteText
+                    contentColor = UdbhashOnPrimary
                 )
             ) {
                 if (isSubmitting) {
                     CircularProgressIndicator(
-                        color = UdbhashWhiteText,
+                        color = UdbhashOnPrimary,
                         modifier = Modifier.size(20.dp),
                         strokeWidth = 2.dp
                     )

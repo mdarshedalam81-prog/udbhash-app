@@ -48,6 +48,7 @@ interface ExamRepository {
     fun getSectionsFlow(): Flow<List<SectionRecord>>
     fun getSubjectsFlow(): Flow<List<SubjectRecord>>
     fun getStudentsFlow(): Flow<List<StudentRecord>>
+    fun getStudentsForGuardianFlow(guardianMobile: String): Flow<List<StudentRecord>> = getStudentsFlow()
     fun getTeachersFlow(): Flow<List<TeacherRecord>>
 
     fun observeGradingPolicies(): Flow<List<GradingPolicyRecord>>
@@ -228,6 +229,19 @@ class FirebaseExamRepository(
                 emit(emptyList())
             }
 
+    override fun getStudentsForGuardianFlow(guardianMobile: String): Flow<List<StudentRecord>> {
+        val cleanMobile = guardianMobile.trim()
+        if (cleanMobile.length < 6) return flowOf(emptyList())
+        return db.collection("students")
+            .whereEqualTo("guardianMobile", cleanMobile)
+            .snapshots()
+            .map { it.toObjects(StudentRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
+            .catch { err ->
+                unwrapFailure(err, "students")
+                emit(emptyList())
+            }
+    }
+
     override fun getTeachersFlow(): Flow<List<TeacherRecord>> =
         db.collection("teachers").snapshots()
             .map { it.toObjects(TeacherRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
@@ -249,12 +263,12 @@ class FirebaseExamRepository(
 
     override fun observeExaminations(role: UserRole): Flow<List<ExaminationRecord>> {
         val flow = when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN, UserRole.TEACHER -> {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                 examsCol.snapshots().map { snap ->
                     snap.toObjects(ExaminationRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                 }
             }
-            UserRole.STUDENT, UserRole.GUARDIAN -> {
+            UserRole.GUARDIAN -> {
                 val routineFlow = examsCol.whereEqualTo("routinePublished", true).snapshots()
                     .map { it.toObjects(ExaminationRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
                     .catch { emit(emptyList()) }
@@ -265,7 +279,7 @@ class FirebaseExamRepository(
                     (a + b).distinctBy { it.id }
                 }
             }
-            UserRole.STAFF -> return flowOf(emptyList())
+            UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> return flowOf(emptyList())
         }
 
         return flow
@@ -278,9 +292,9 @@ class FirebaseExamRepository(
 
     override fun observeExamSchedules(role: UserRole): Flow<List<ExamSubjectSchedule>> {
         val query = when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN, UserRole.TEACHER -> schedulesCol
-            UserRole.STUDENT, UserRole.GUARDIAN -> schedulesCol.whereEqualTo("routinePublished", true)
-            UserRole.STAFF -> return flowOf(emptyList())
+            UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> schedulesCol
+            UserRole.GUARDIAN -> schedulesCol.whereEqualTo("routinePublished", true)
+            UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> return flowOf(emptyList())
         }
         return query.snapshots()
             .map { snap ->
@@ -300,7 +314,7 @@ class FirebaseExamRepository(
         teacherRecordId: String
     ): Flow<List<StudentExamMarkRecord>> {
         val flow = when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER -> {
                 marksCol.snapshots(MetadataChanges.INCLUDE).map { snap ->
                     snap.documents.mapNotNull { doc ->
                         doc.toObject(StudentExamMarkRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -308,7 +322,7 @@ class FirebaseExamRepository(
                     }
                 }
             }
-            UserRole.TEACHER -> {
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                 val safeClasses = assignedTeacherClasses.map { it.trim() }.filter { it.isNotBlank() }.distinct().take(10)
                 val byClassFlow = if (safeClasses.isNotEmpty()) {
                     marksCol.whereIn("className", safeClasses).snapshots(MetadataChanges.INCLUDE).map { snap ->
@@ -337,20 +351,6 @@ class FirebaseExamRepository(
                     (a + b).distinctBy { it.id }
                 }
             }
-            UserRole.STUDENT -> {
-                val stuId = profile.studentOrStaffId?.trim().orEmpty()
-                if (stuId.isEmpty()) return flowOf(emptyList())
-                marksCol
-                    .whereEqualTo("studentId", stuId)
-                    .whereEqualTo("submissionStatus", MarksSubmissionStatus.PUBLISHED.name)
-                    .snapshots(MetadataChanges.INCLUDE)
-                    .map { snap ->
-                        snap.documents.mapNotNull { doc ->
-                            doc.toObject(StudentExamMarkRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                                ?.copy(id = doc.id, isPendingLocalSync = doc.metadata.hasPendingWrites())
-                        }
-                    }
-            }
             UserRole.GUARDIAN -> {
                 val mobile = profile.mobileNumber.trim()
                 if (mobile.isEmpty()) return flowOf(emptyList())
@@ -365,7 +365,7 @@ class FirebaseExamRepository(
                         }
                     }
             }
-            UserRole.STAFF -> return flowOf(emptyList())
+            UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> return flowOf(emptyList())
         }
 
         return flow
@@ -382,18 +382,11 @@ class FirebaseExamRepository(
         assignedTeacherClasses: List<String>
     ): Flow<List<StudentExamResultRecord>> {
         val query = when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> resultsCol
-            UserRole.TEACHER -> {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER -> resultsCol
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                 val safeClasses = assignedTeacherClasses.map { it.trim() }.filter { it.isNotBlank() }.distinct().take(10)
                 if (safeClasses.isEmpty()) return flowOf(emptyList())
                 resultsCol.whereIn("className", safeClasses)
-            }
-            UserRole.STUDENT -> {
-                val stuId = profile.studentOrStaffId?.trim().orEmpty()
-                if (stuId.isEmpty()) return flowOf(emptyList())
-                resultsCol
-                    .whereEqualTo("studentId", stuId)
-                    .whereEqualTo("approvalStatus", ResultApprovalStatus.PUBLISHED.name)
             }
             UserRole.GUARDIAN -> {
                 val mobile = profile.mobileNumber.trim()
@@ -402,7 +395,7 @@ class FirebaseExamRepository(
                     .whereEqualTo("guardianMobile", mobile)
                     .whereEqualTo("approvalStatus", ResultApprovalStatus.PUBLISHED.name)
             }
-            UserRole.STAFF -> return flowOf(emptyList())
+            UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> return flowOf(emptyList())
         }
 
         return query.snapshots()
@@ -421,8 +414,8 @@ class FirebaseExamRepository(
         assignedTeacherClasses: List<String>
     ): Flow<List<ExamAuditLog>> {
         val query = when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> auditCol
-            UserRole.TEACHER -> {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER -> auditCol
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                 val safeClasses = assignedTeacherClasses.map { it.trim() }.filter { it.isNotBlank() }.distinct().take(10)
                 if (safeClasses.isEmpty()) return flowOf(emptyList())
                 auditCol.whereIn("className", safeClasses)
@@ -445,29 +438,9 @@ class FirebaseExamRepository(
         profile: SchoolUserProfile
     ): Flow<List<ExamNotificationRecord>> {
         val flow = when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER -> {
                 notificationsCol.snapshots()
                     .map { it.toObjects(ExamNotificationRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
-            }
-            UserRole.STUDENT -> {
-                val stuId = profile.studentOrStaffId?.trim().orEmpty()
-                val personalFlow = if (stuId.isNotEmpty()) {
-                    notificationsCol
-                        .whereArrayContains("targetRoles", "STUDENT")
-                        .whereEqualTo("targetStudentId", stuId)
-                        .snapshots()
-                        .map { it.toObjects(ExamNotificationRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
-                        .catch { emit(emptyList()) }
-                } else flowOf(emptyList())
-
-                val routineFlow = notificationsCol
-                    .whereArrayContains("targetRoles", "STUDENT")
-                    .whereEqualTo("notificationType", ExamNotificationType.EXAM_ROUTINE.name)
-                    .snapshots()
-                    .map { it.toObjects(ExamNotificationRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
-                    .catch { emit(emptyList()) }
-
-                combine(personalFlow, routineFlow) { a, b -> (a + b).distinctBy { it.id.ifBlank { it.dedupeKey } } }
             }
             UserRole.GUARDIAN -> {
                 val mobile = profile.mobileNumber.trim()
@@ -489,13 +462,13 @@ class FirebaseExamRepository(
 
                 combine(personalFlow, routineFlow) { a, b -> (a + b).distinctBy { it.id.ifBlank { it.dedupeKey } } }
             }
-            UserRole.TEACHER -> {
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                 notificationsCol
-                    .whereArrayContains("targetRoles", "TEACHER")
+                    .whereArrayContains("targetRoles", role.name)
                     .snapshots()
                     .map { it.toObjects(ExamNotificationRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
             }
-            UserRole.STAFF -> return flowOf(emptyList())
+            UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> return flowOf(emptyList())
         }
 
         return flow
@@ -726,7 +699,7 @@ class FirebaseExamRepository(
                         "${exam.className} (${exam.academicYear}) — ${exam.examName}-এর সময়সূচি প্রকাশিত হয়েছে। শুরুর তারিখ: ${exam.startDate}।",
                         "${localizeClassStatic(exam.className)} (${exam.academicYear}) — ${exam.examName} routine published. Starts: ${exam.startDate}."
                     ),
-                    targetRoles = listOf("STUDENT", "GUARDIAN", "TEACHER", "SCHOOL_ADMIN"),
+                    targetRoles = listOf("GUARDIAN", "CLASS_TEACHER", "SUBJECT_TEACHER", "HEAD_TEACHER", "ADMIN"),
                     className = exam.className,
                     academicYear = exam.academicYear
                 )
@@ -1056,9 +1029,9 @@ class FirebaseExamRepository(
                             "${res.studentName} (${localizeClassStatic(res.className)} - ${localizeSectionStatic(res.sectionName)}, Roll ${res.rollNumber}) result published. Grade: ${res.finalGrade}, GPA: ${res.gpa} ($outcomeLocalized)."
                         ),
                         targetRoles = buildList {
-                            add("STUDENT")
                             if (res.guardianMobile.isNotBlank()) add("GUARDIAN")
-                            add("SCHOOL_ADMIN")
+                            add("HEAD_TEACHER")
+                            add("ADMIN")
                         },
                         targetStudentId = res.studentId,
                         guardianMobile = res.guardianMobile,

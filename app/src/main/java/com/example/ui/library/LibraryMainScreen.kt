@@ -1,34 +1,58 @@
 package com.example.ui.library
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.Book
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.LibraryBooks
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.UdbhashCanvas
+import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.tr
+
+private data class LibraryTabItem(
+    val index: Int,
+    val labelBn: String,
+    val labelEn: String,
+    val icon: ImageVector,
+    val testTag: String
+)
 
 @Composable
 fun LibraryMainScreen(
@@ -42,86 +66,88 @@ fun LibraryMainScreen(
     ),
     modifier: Modifier = Modifier
 ) {
-    var selectedTab by remember { mutableStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = UdbhashCanvas,
-        bottomBar = {
-            NavigationBar(
-                containerColor = UdbhashPureWhite,
-                modifier = Modifier.testTag("lib_bottom_nav")
-            ) {
-                NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    icon = { Icon(Icons.Rounded.Dashboard, contentDescription = null) },
-                    label = { Text(tr("ড্যাশবোর্ড", "Dashboard"), fontFamily = BengaliFontFamily) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = UdbhashRoyalBlue,
-                        selectedTextColor = UdbhashRoyalBlue,
-                        indicatorColor = UdbhashRoyalBlue.copy(alpha = 0.15f)
+    BackHandler(enabled = selectedTab != 0) {
+        selectedTab = 0
+    }
+
+    val tabs = listOf(
+        LibraryTabItem(0, "ড্যাশবোর্ড", "Dashboard", Icons.Rounded.Dashboard, "nav_tab_dashboard"),
+        LibraryTabItem(1, "ক্যাটালগ", "Catalog", Icons.Rounded.Book, "nav_tab_catalog"),
+        LibraryTabItem(2, "ইস্যু/রিটার্ন", "Issue/Return", Icons.Rounded.SwapHoriz, "nav_tab_issue_return"),
+        LibraryTabItem(3, "বই স্টক", "Inventory", Icons.Rounded.LibraryBooks, "nav_tab_mgmt"),
+        LibraryTabItem(4, "সদস্য", "Members", Icons.Rounded.Groups, "nav_tab_members")
+    )
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(UdbhashCanvas)
+    ) {
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(UdbhashPureWhite)
+                .testTag("lib_bottom_nav"),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(tabs) { tab ->
+                val isSelected = selectedTab == tab.index
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { selectedTab = tab.index },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = tab.icon,
+                            contentDescription = null
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = tr(tab.labelBn, tab.labelEn),
+                            fontFamily = BengaliFontFamily,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            fontSize = 12.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = UdbhashRoyalBlue,
+                        selectedLabelColor = UdbhashOnPrimary,
+                        selectedLeadingIconColor = UdbhashOnPrimary,
+                        containerColor = UdbhashPureWhite,
+                        labelColor = UdbhashNavy
                     ),
-                    modifier = Modifier.testTag("nav_tab_dashboard")
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    icon = { Icon(Icons.Rounded.Book, contentDescription = null) },
-                    label = { Text(tr("ক্যাটালগ", "Catalog"), fontFamily = BengaliFontFamily) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = UdbhashNavy,
-                        selectedTextColor = UdbhashNavy,
-                        indicatorColor = UdbhashRoyalBlue.copy(alpha = 0.15f)
-                    ),
-                    modifier = Modifier.testTag("nav_tab_catalog")
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    icon = { Icon(Icons.Rounded.SwapHoriz, contentDescription = null) },
-                    label = { Text(tr("ইস্যু/রিটার্ন", "Issue/Return"), fontFamily = BengaliFontFamily) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = UdbhashNavy,
-                        selectedTextColor = UdbhashNavy,
-                        indicatorColor = UdbhashRoyalBlue.copy(alpha = 0.15f)
-                    ),
-                    modifier = Modifier.testTag("nav_tab_issue_return")
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 3,
-                    onClick = { selectedTab = 3 },
-                    icon = { Icon(Icons.Rounded.LibraryBooks, contentDescription = null) },
-                    label = { Text(tr("বই স্টক", "Inventory"), fontFamily = BengaliFontFamily) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = UdbhashNavy,
-                        selectedTextColor = UdbhashNavy,
-                        indicatorColor = UdbhashRoyalBlue.copy(alpha = 0.15f)
-                    ),
-                    modifier = Modifier.testTag("nav_tab_mgmt")
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 4,
-                    onClick = { selectedTab = 4 },
-                    icon = { Icon(Icons.Rounded.Groups, contentDescription = null) },
-                    label = { Text(tr("সদস্য", "Members"), fontFamily = BengaliFontFamily) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = UdbhashNavy,
-                        selectedTextColor = UdbhashNavy,
-                        indicatorColor = UdbhashRoyalBlue.copy(alpha = 0.15f)
-                    ),
-                    modifier = Modifier.testTag("nav_tab_members")
+                    border = BorderStroke(1.dp, if (isSelected) UdbhashRoyalBlue else UdbhashCardBorder),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag(tab.testTag)
                 )
             }
         }
-    ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            when (selectedTab) {
-                0 -> LibraryDashboardScreen(viewModel = viewModel)
-                1 -> BookCatalogScreen(viewModel = viewModel)
-                2 -> BookIssueReturnScreen(viewModel = viewModel)
-                3 -> BookManagementScreen(viewModel = viewModel)
-                4 -> LibraryMembersScreen(viewModel = viewModel)
+        HorizontalDivider(color = UdbhashCardBorder)
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 760.dp)
+            ) {
+                when (selectedTab) {
+                    0 -> LibraryDashboardScreen(viewModel = viewModel)
+                    1 -> BookCatalogScreen(viewModel = viewModel)
+                    2 -> BookIssueReturnScreen(viewModel = viewModel)
+                    3 -> BookManagementScreen(viewModel = viewModel)
+                    4 -> LibraryMembersScreen(viewModel = viewModel)
+                }
             }
         }
     }

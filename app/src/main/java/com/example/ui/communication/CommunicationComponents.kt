@@ -55,6 +55,7 @@ import com.example.model.CommunicationAttachment
 import com.example.model.ModerationStatus
 import com.example.model.NoticeCategory
 import com.example.model.NoticePriority
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashBrandDark
 import com.example.ui.theme.UdbhashBrandDivider
 import com.example.ui.theme.UdbhashCardBorder
@@ -64,6 +65,7 @@ import com.example.ui.theme.UdbhashDangerBg
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashMutedText
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -183,7 +185,7 @@ fun NoticePriorityBadge(priority: NoticePriority) {
     val (bg, fg, icon) = when (priority) {
         NoticePriority.URGENT -> Triple(UdbhashDangerBg, UdbhashDangerRed, Icons.Filled.PriorityHigh)
         NoticePriority.IMPORTANT -> Triple(UdbhashWarningBg, UdbhashWarningAmber, Icons.Filled.Campaign)
-        NoticePriority.NORMAL -> Triple(UdbhashSoftSurface, UdbhashRoyalBlue, null)
+        NoticePriority.NORMAL -> Triple(UdbhashSoftSurface, UdbhashAccentInk, null)
     }
     Surface(
         color = bg,
@@ -230,7 +232,7 @@ fun ModerationStatusBadge(status: ModerationStatus) {
         ModerationStatus.REPORTED -> UdbhashWarningBg to UdbhashWarningAmber
         ModerationStatus.LOCKED -> UdbhashDangerBg to UdbhashDangerRed
         ModerationStatus.RESOLVED -> UdbhashSuccessBg to UdbhashSuccessGreen
-        ModerationStatus.NONE -> UdbhashSoftSurface to UdbhashRoyalBlue
+        ModerationStatus.NONE -> UdbhashSoftSurface to UdbhashAccentInk
     }
     Surface(
         color = bg,
@@ -281,7 +283,7 @@ fun AttachmentChipList(
                     Icon(
                         imageVector = icon,
                         contentDescription = item.fileName,
-                        tint = UdbhashRoyalBlue,
+                        tint = UdbhashAccentInk,
                         modifier = Modifier.size(18.dp)
                     )
                     Column {
@@ -373,7 +375,7 @@ fun CommunicationEmptyStateCard(
                     .background(UdbhashSoftSurface),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = UdbhashRoyalBlue, modifier = Modifier.size(28.dp))
+                Icon(icon, contentDescription = null, tint = UdbhashAccentInk, modifier = Modifier.size(28.dp))
             }
             Text(
                 text = title,
@@ -391,7 +393,7 @@ fun CommunicationEmptyStateCard(
                     onClick = onActionClick,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.heightIn(min = 48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue)
+                    colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue, contentColor = UdbhashOnPrimary)
                 ) {
                     Text(actionLabel)
                 }

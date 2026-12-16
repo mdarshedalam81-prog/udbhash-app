@@ -101,13 +101,13 @@ class AttendanceRobolectricTest {
             assignedTeacherClasses: List<String>
         ): Flow<List<StudentAttendanceRecord>> = studentAttendanceFlow.map { list ->
             when (role) {
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> list
-                UserRole.TEACHER -> list.filter { rec ->
+                UserRole.ADMIN, UserRole.HEAD_TEACHER -> list
+                UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> list.filter { rec ->
                     assignedTeacherClasses.any { it.equals(rec.className, ignoreCase = true) }
                 }
-                UserRole.STUDENT -> list.filter { it.studentId == profile.studentOrStaffId }
+                UserRole.EDUCATION_ENTHUSIAST -> list.filter { it.studentId == profile.studentOrStaffId }
                 UserRole.GUARDIAN -> list.filter { it.guardianMobile == profile.mobileNumber }
-                UserRole.STAFF -> emptyList()
+                UserRole.STAFF, UserRole.SMC_MEMBER -> emptyList()
             }
         }
 
@@ -116,11 +116,11 @@ class AttendanceRobolectricTest {
             assignedTeacherClasses: List<String>
         ): Flow<List<StudentAttendanceSession>> = sessionsFlow.map { list ->
             when (role) {
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> list
-                UserRole.TEACHER -> list.filter { sess ->
+                UserRole.ADMIN, UserRole.HEAD_TEACHER -> list
+                UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> list.filter { sess ->
                     assignedTeacherClasses.any { it.equals(sess.className, ignoreCase = true) }
                 }
-                else -> emptyList()
+                UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.GUARDIAN, UserRole.EDUCATION_ENTHUSIAST -> emptyList()
             }
         }
 
@@ -129,12 +129,12 @@ class AttendanceRobolectricTest {
             profile: SchoolUserProfile
         ): Flow<List<TeacherDailyAttendanceRecord>> = teacherAttendanceFlow.map { list ->
             when (role) {
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> list
-                UserRole.TEACHER -> list.filter {
+                UserRole.ADMIN, UserRole.HEAD_TEACHER -> list
+                UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> list.filter {
                     it.teacherUserId == profile.userId ||
                         (!profile.studentOrStaffId.isNullOrBlank() && it.teacherId == profile.studentOrStaffId)
                 }
-                else -> emptyList()
+                UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.GUARDIAN, UserRole.EDUCATION_ENTHUSIAST -> emptyList()
             }
         }
 
@@ -143,12 +143,12 @@ class AttendanceRobolectricTest {
             profile: SchoolUserProfile
         ): Flow<List<InstitutionalStaffAttendanceRecord>> = staffAttendanceFlow.map { list ->
             when (role) {
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> list
+                UserRole.ADMIN, UserRole.HEAD_TEACHER -> list
                 UserRole.STAFF -> list.filter {
                     it.staffUserId == profile.userId ||
                         (!profile.studentOrStaffId.isNullOrBlank() && it.staffId == profile.studentOrStaffId)
                 }
-                else -> emptyList()
+                UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER, UserRole.SMC_MEMBER, UserRole.GUARDIAN, UserRole.EDUCATION_ENTHUSIAST -> emptyList()
             }
         }
 
@@ -157,12 +157,12 @@ class AttendanceRobolectricTest {
             assignedTeacherClasses: List<String>
         ): Flow<List<AttendanceAuditLog>> = auditLogsFlow.map { list ->
             when (role) {
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> list
-                UserRole.TEACHER -> list.filter { log ->
+                UserRole.ADMIN, UserRole.HEAD_TEACHER -> list
+                UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> list.filter { log ->
                     log.entityType == AttendanceEntityType.STUDENT.name &&
                         assignedTeacherClasses.any { it.equals(log.className, ignoreCase = true) }
                 }
-                else -> emptyList()
+                UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.GUARDIAN, UserRole.EDUCATION_ENTHUSIAST -> emptyList()
             }
         }
 
@@ -171,19 +171,22 @@ class AttendanceRobolectricTest {
             profile: SchoolUserProfile
         ): Flow<List<AttendanceNotificationRecord>> = notificationsFlow.map { list ->
             when (role) {
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> list
+                UserRole.ADMIN, UserRole.HEAD_TEACHER -> list
                 UserRole.GUARDIAN -> list.filter {
                     "GUARDIAN" in it.targetRoles && it.guardianMobile == profile.mobileNumber
                 }
-                UserRole.STUDENT -> list.filter {
-                    "STUDENT" in it.targetRoles && it.targetStudentId == profile.studentOrStaffId
+                UserRole.EDUCATION_ENTHUSIAST -> list.filter {
+                    ("STUDENT" in it.targetRoles || "EDUCATION_ENTHUSIAST" in it.targetRoles) &&
+                        it.targetStudentId == profile.studentOrStaffId
                 }
-                UserRole.TEACHER -> list.filter {
-                    "TEACHER" in it.targetRoles && it.targetUserId == profile.userId
+                UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> list.filter {
+                    ("TEACHER" in it.targetRoles || "CLASS_TEACHER" in it.targetRoles || "SUBJECT_TEACHER" in it.targetRoles) &&
+                        it.targetUserId == profile.userId
                 }
                 UserRole.STAFF -> list.filter {
                     "STAFF" in it.targetRoles && it.targetUserId == profile.userId
                 }
+                UserRole.SMC_MEMBER -> emptyList()
             }
         }
 

@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,13 +17,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Assignment
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.BookIssueRecord
@@ -45,12 +43,12 @@ import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.UdbhashActionSuccess
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashCardBorder
-import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
-import com.example.ui.theme.UdbhashSuccessGreen
+import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.tr
 
@@ -78,34 +76,45 @@ fun BookIssueReturnScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
                         text = tr("বই ইস্যু ও রিটার্ন ব্যবস্থাপনা", "Book Issue & Return"),
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 22.sp,
+                        lineHeight = 28.sp,
                         color = UdbhashNavy,
                         modifier = Modifier.testTag("issue_return_title")
                     )
                     Text(
                         text = tr("বই ইস্যু, রিটার্ন ও জরিমানা ব্যবস্থাপনা", "Book Issue, Return & Fine Processing"),
                         fontFamily = BengaliFontFamily,
-                        fontSize = 12.sp,
-                        color = UdbhashRoyalBlue
+                        fontSize = 13.sp,
+                        color = UdbhashSlateText
                     )
                 }
                 Button(
                     onClick = { showIssueDialog = true },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = UdbhashRoyalBlue,
-                        contentColor = UdbhashWhiteText
+                        contentColor = UdbhashOnPrimary
                     ),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.testTag("btn_issue_new_book")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("btn_issue_new_book")
                 ) {
-                    Icon(imageVector = Icons.Rounded.Add, contentDescription = null, tint = UdbhashWhiteText)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(text = tr("নতুন ইস্যু", "New Issue"), fontFamily = BengaliFontFamily, color = UdbhashWhiteText)
+                    Icon(imageVector = Icons.Rounded.Add, contentDescription = null, tint = UdbhashOnPrimary)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = tr("নতুন ইস্যু", "New Issue"),
+                        fontFamily = BengaliFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        color = UdbhashOnPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
@@ -114,8 +123,8 @@ fun BookIssueReturnScreen(
                     Text(
                         text = tr("কোনো ইস্যু রেকর্ড পাওয়া যায়নি।", "No issue records found."),
                         fontFamily = BengaliFontFamily,
-                        fontSize = 14.sp,
-                        color = UdbhashRoyalBlue
+                        fontSize = 14.5.sp,
+                        color = UdbhashSlateText
                     )
                 }
             } else {
@@ -140,7 +149,7 @@ fun BookIssueReturnScreen(
         }
 
         if (showIssueDialog) {
-            com.example.ui.library.IssueBookDialog(
+            IssueBookDialog(
                 viewModel = viewModel,
                 onDismiss = { showIssueDialog = false }
             )
@@ -175,7 +184,8 @@ fun IssueRecordCardItem(
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
-                    color = UdbhashNavy
+                    color = UdbhashNavy,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                 )
                 Surface(
                     shape = RoundedCornerShape(8.dp),
@@ -184,10 +194,10 @@ fun IssueRecordCardItem(
                     Text(
                         text = tr(record.status.titleBn, record.status.titleEn),
                         fontFamily = BengaliFontFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = record.status.primaryColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -204,8 +214,8 @@ fun IssueRecordCardItem(
                     "Member: ${record.memberName} (${record.memberId}) [$roleLabel]"
                 ),
                 fontFamily = BengaliFontFamily,
-                fontSize = 13.sp,
-                color = UdbhashRoyalBlue
+                fontSize = 13.5.sp,
+                color = UdbhashSlateText
             )
 
             Row(
@@ -213,14 +223,14 @@ fun IssueRecordCardItem(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
                         text = tr(
                             "ইস্যু তারিখ: ${record.issueDate} | মেয়াদ: ${record.dueDate}",
                             "Issued: ${record.issueDate} | Due: ${record.dueDate}"
                         ),
                         fontFamily = BengaliFontFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = UdbhashNavy
                     )
                     if (record.fineAmount > 0.0) {
@@ -231,7 +241,7 @@ fun IssueRecordCardItem(
                                 "Fine: ৳${record.fineAmount} ($fineStatus)"
                             ),
                             fontFamily = BengaliFontFamily,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = UdbhashDangerRed
                         )
@@ -245,10 +255,18 @@ fun IssueRecordCardItem(
                             containerColor = UdbhashActionSuccess,
                             contentColor = UdbhashWhiteText
                         ),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.testTag("btn_return_book")
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("btn_return_book")
                     ) {
-                        Text(text = tr("বই ফেরত নিন", "Return Book"), fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashWhiteText)
+                        Text(
+                            text = tr("বই ফেরত নিন", "Return Book"),
+                            fontFamily = BengaliFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.5.sp,
+                            color = UdbhashWhiteText
+                        )
                     }
                 }
             }

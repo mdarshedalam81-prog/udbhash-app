@@ -11,10 +11,12 @@ enum class PublicAccountRole(
     val titleBn: String,
     val titleEn: String
 ) {
-    STUDENT("শিক্ষার্থী", "Student"),
-    TEACHER("শিক্ষক", "Teacher"),
+    EDUCATION_ENTHUSIAST("শিক্ষা অনুরাগী", "Education Enthusiast"),
     GUARDIAN("অভিভাবক", "Guardian"),
-    STAFF("স্টাফ", "Staff")
+    CLASS_TEACHER("শ্রেণি শিক্ষক", "Class Teacher"),
+    SUBJECT_TEACHER("বিষয় শিক্ষক", "Subject Teacher"),
+    STAFF("স্টাফ", "Staff"),
+    SMC_MEMBER("এসএমসি সদস্য", "SMC Member")
 }
 
 enum class UserRole(
@@ -22,22 +24,34 @@ enum class UserRole(
     val titleEn: String,
     val descriptionBn: String
 ) {
-    SUPER_ADMIN("সুপার অ্যাডমিন", "Super Admin", "কেন্দ্রীয় সিস্টেম ও বিদ্যালয় নেটওয়ার্ক পরিচালনা"),
-    SCHOOL_ADMIN("স্কুল অ্যাডমিন", "School Admin", "বিদ্যালয় প্রশাসন, শিক্ষক-স্টাফ ও শিক্ষার্থী নিয়ন্ত্রণ"),
-    TEACHER("শিক্ষক", "Teacher", "ক্লাস রুটিন, উপস্থিতি, পাঠদান ও মূল্যায়ন ব্যবস্থাপনা"),
-    STUDENT("শিক্ষার্থী", "Student", "পড়ালেখা, ডিজিটাল ক্লাস, রেজাল্ট ও ফি ট্র্যাকিং"),
-    GUARDIAN("অভিভাবক", "Guardian", "সন্তানের উপস্থিতি, অগ্রগতি, ফি ও শিক্ষকদের সাথে যোগাযোগ"),
-    STAFF("স্টাফ / কর্মচারী", "Staff", "দৈনন্দিন অফিস কাজ, উপস্থিতি, ছুটি, দায়িত্ব ও বেতন ট্র্যাকিং");
+    ADMIN("অ্যাডমিন", "Admin", "সিস্টেম সেটিংস, ব্যবহারকারী, ক্লাস-বিষয়, নোটিশ ও নিরাপত্তা লগ পরিচালনা"),
+    HEAD_TEACHER("প্রধান শিক্ষক", "Head Teacher", "পূর্ণ বিদ্যালয় মনিটরিং, ছুটি ও ফলাফল অনুমোদন এবং অফিসিয়াল নোটিশ প্রকাশ"),
+    CLASS_TEACHER("শ্রেণি শিক্ষক", "Class Teacher", "নির্ধারিত শ্রেণির উপস্থিতি, শৃঙ্খলা, অভিভাবক যোগাযোগ ও শ্রেণি প্রতিবেদন"),
+    SUBJECT_TEACHER("বিষয় শিক্ষক", "Subject Teacher", "নির্ধারিত বিষয়ে নম্বর এন্ট্রি, বাড়ির কাজ, পাঠসামগ্রী ও অগ্রগতি মূল্যায়ন"),
+    STAFF("স্টাফ", "Staff", "দাপ্তরিক কাজ, নথিপত্র সংরক্ষণ, উপস্থিতি, ছুটি ও বেতন ব্যবস্থাপনা"),
+    SMC_MEMBER("এসএমসি সদস্য", "SMC Member", "প্রতিষ্ঠানের উন্নয়ন প্রতিবেদন, সভা, নোটিশ ও গঠনমূলক পরামর্শ পর্যালোচনা"),
+    GUARDIAN("অভিভাবক", "Guardian", "সন্তানের উপস্থিতি, প্রকাশিত ফলাফল, ফি পরিশোধ ও শিক্ষকদের সাথে যোগাযোগ"),
+    EDUCATION_ENTHUSIAST("শিক্ষা অনুরাগী", "Education Enthusiast", "বিদ্যালয়ের সাধারণ তথ্য, উন্মুক্ত নোটিশ, অর্জন ও শিক্ষামূলক ক্যালেন্ডার");
+
+    val isSuperAdmin: Boolean
+        get() = this == ADMIN
 
     companion object {
+        val SUPER_ADMIN = ADMIN
+        val SCHOOL_ADMIN = ADMIN
+        val TEACHER = CLASS_TEACHER
+        val STUDENT = EDUCATION_ENTHUSIAST
+
         fun fromRaw(raw: String?): UserRole = when (raw?.uppercase()?.trim()) {
-            "SUPER_ADMIN" -> SUPER_ADMIN
-            "ADMIN", "SCHOOL_ADMIN" -> SCHOOL_ADMIN
-            "TEACHER" -> TEACHER
-            "STUDENT" -> STUDENT
-            "GUARDIAN" -> GUARDIAN
+            "ADMIN", "SCHOOL_ADMIN", "SUPER_ADMIN" -> ADMIN
+            "HEAD_TEACHER", "PRINCIPAL", "HEADMASTER" -> HEAD_TEACHER
+            "CLASS_TEACHER", "TEACHER" -> CLASS_TEACHER
+            "SUBJECT_TEACHER" -> SUBJECT_TEACHER
             "STAFF" -> STAFF
-            else -> STUDENT
+            "SMC_MEMBER", "SMC" -> SMC_MEMBER
+            "GUARDIAN" -> GUARDIAN
+            "EDUCATION_ENTHUSIAST", "STUDENT", "PUBLIC" -> EDUCATION_ENTHUSIAST
+            else -> EDUCATION_ENTHUSIAST
         }
     }
 }
@@ -55,8 +69,10 @@ enum class StaffCategory(
     OTHER("অন্যান্য কর্মচারী", "Other School Employees");
 
     companion object {
-        fun fromRaw(raw: String?): StaffCategory =
-            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: OFFICE_ASSISTANT
+        fun fromRaw(raw: String?): StaffCategory {
+            val clean = raw?.trim()
+            return entries.firstOrNull { it.name.equals(clean, ignoreCase = true) } ?: OFFICE_ASSISTANT
+        }
     }
 }
 
@@ -67,8 +83,10 @@ enum class AccountStatus {
     SUSPENDED;
 
     companion object {
-        fun fromRaw(raw: String?): AccountStatus =
-            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: PENDING
+        fun fromRaw(raw: String?): AccountStatus {
+            val clean = raw?.trim()
+            return entries.firstOrNull { it.name.equals(clean, ignoreCase = true) } ?: PENDING
+        }
     }
 }
 
@@ -88,8 +106,9 @@ data class SchoolUserProfile(
     val assignedSubjects: String? = null,
     val assignedSubjectsList: List<String> = emptyList(),
     val mobileNumber: String = "",
-    val role: String = PublicAccountRole.STUDENT.name,
+    val role: String = PublicAccountRole.EDUCATION_ENTHUSIAST.name,
     val accountStatus: String = AccountStatus.PENDING.name,
+    val isActive: Boolean = true,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
@@ -98,6 +117,9 @@ data class SchoolUserProfile(
 
     val resolvedStatus: AccountStatus
         get() = AccountStatus.fromRaw(accountStatus)
+
+    val isAccountActive: Boolean
+        get() = isActive && resolvedStatus == AccountStatus.APPROVED
 
     val resolvedCategory: StaffCategory
         get() = StaffCategory.fromRaw(staffCategory ?: designation)
@@ -126,6 +148,7 @@ data class SchoolUserProfile(
             "mobileNumber" to mobileNumber.trim(),
             "role" to publicRole.name,
             "accountStatus" to AccountStatus.PENDING.name,
+            "isActive" to true,
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp()
         )
@@ -142,7 +165,7 @@ data class RegistrationRequest(
     val fullName: String = "",
     val schoolCode: String = "",
     val mobileNumber: String = "",
-    val role: String = PublicAccountRole.STUDENT.name,
+    val role: String = PublicAccountRole.EDUCATION_ENTHUSIAST.name,
     val status: String = AccountStatus.PENDING.name,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null

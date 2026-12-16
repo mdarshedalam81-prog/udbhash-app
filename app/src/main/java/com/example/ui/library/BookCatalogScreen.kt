@@ -7,9 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Book
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Card
@@ -28,7 +28,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,21 +37,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.BookCategory
 import com.example.model.BookItem
 import com.example.ui.theme.BengaliFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashCardBorder
-import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
+import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSuccessGreen
-import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 
 @Composable
 fun BookCatalogScreen(
@@ -75,6 +78,7 @@ fun BookCatalogScreen(
             fontFamily = BengaliFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 22.sp,
+            lineHeight = 28.sp,
             color = UdbhashNavy,
             modifier = Modifier.testTag("book_catalog_title")
         )
@@ -85,32 +89,29 @@ fun BookCatalogScreen(
             onValueChange = { viewModel.setSearchQuery(it) },
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = 56.dp)
                 .testTag("book_search_input"),
+            textStyle = udbhashInputTextStyle(),
             placeholder = {
                 Text(
                     text = tr("বইয়ের নাম, লেখক বা আইএসবিএন দিয়ে খুঁজুন...", "Search by title, author, or ISBN..."),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 13.sp,
-                    color = UdbhashRoyalBlue
+                    fontSize = 14.sp,
+                    color = UdbhashSlateText.copy(alpha = 0.75f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Rounded.Search,
                     contentDescription = null,
-                    tint = UdbhashRoyalBlue
+                    tint = UdbhashAccentInk
                 )
             },
             shape = RoundedCornerShape(12.dp),
             singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = UdbhashNavy,
-                unfocusedTextColor = UdbhashNavy,
-                focusedBorderColor = UdbhashRoyalBlue,
-                unfocusedBorderColor = UdbhashCardBorder,
-                focusedContainerColor = UdbhashPureWhite,
-                unfocusedContainerColor = UdbhashPureWhite
-            )
+            colors = udbhashInputColors()
         )
 
         // Category Filter Pills
@@ -121,24 +122,50 @@ fun BookCatalogScreen(
                 FilterChip(
                     selected = selectedCategory == null,
                     onClick = { viewModel.setSelectedCategory(null) },
-                    label = { Text(text = tr("সকল ক্যাটাগরি", "All Categories"), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
+                    label = {
+                        Text(
+                            text = tr("সকল ক্যাটাগরি", "All Categories"),
+                            fontFamily = BengaliFontFamily,
+                            fontSize = 12.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = UdbhashRoyalBlue,
-                        selectedLabelColor = UdbhashWhiteText
+                        selectedLabelColor = UdbhashOnPrimary,
+                        containerColor = UdbhashPureWhite,
+                        labelColor = UdbhashNavy
                     ),
-                    modifier = Modifier.testTag("chip_all_cat")
+                    border = BorderStroke(1.dp, if (selectedCategory == null) UdbhashRoyalBlue else UdbhashCardBorder),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("chip_all_cat")
                 )
             }
             items(BookCategory.entries) { cat ->
                 FilterChip(
                     selected = selectedCategory == cat,
                     onClick = { viewModel.setSelectedCategory(cat) },
-                    label = { Text(text = tr(cat.titleBn, cat.titleEn), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
+                    label = {
+                        Text(
+                            text = tr(cat.titleBn, cat.titleEn),
+                            fontFamily = BengaliFontFamily,
+                            fontSize = 12.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = UdbhashRoyalBlue,
-                        selectedLabelColor = UdbhashWhiteText
+                        selectedLabelColor = UdbhashOnPrimary,
+                        containerColor = UdbhashPureWhite,
+                        labelColor = UdbhashNavy
                     ),
-                    modifier = Modifier.testTag("chip_cat_${cat.code}")
+                    border = BorderStroke(1.dp, if (selectedCategory == cat) UdbhashRoyalBlue else UdbhashCardBorder),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("chip_cat_${cat.code}")
                 )
             }
         }
@@ -154,8 +181,8 @@ fun BookCatalogScreen(
                 Text(
                     text = tr("কোনো বই পাওয়া যায়নি।", "No books found."),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 14.sp,
-                    color = UdbhashRoyalBlue
+                    fontSize = 14.5.sp,
+                    color = UdbhashSlateText
                 )
             }
         } else {
@@ -191,15 +218,15 @@ fun BookCardItem(book: BookItem) {
             // Book Icon / Cover Placeholder
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = UdbhashRoyalBlue.copy(alpha = 0.1f),
-                modifier = Modifier.size(64.dp)
+                color = UdbhashAccentInk.copy(alpha = 0.1f),
+                modifier = Modifier.size(60.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.Book,
                         contentDescription = null,
-                        tint = UdbhashRoyalBlue,
-                        modifier = Modifier.size(32.dp)
+                        tint = UdbhashAccentInk,
+                        modifier = Modifier.size(30.dp)
                     )
                 }
             }
@@ -214,6 +241,7 @@ fun BookCardItem(book: BookItem) {
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
+                    lineHeight = 22.sp,
                     color = UdbhashNavy
                 )
                 Text(
@@ -222,28 +250,25 @@ fun BookCardItem(book: BookItem) {
                         "Author: $authorText | Publisher: ${book.publisher}"
                     ),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 12.sp,
-                    color = UdbhashRoyalBlue
+                    fontSize = 13.sp,
+                    color = UdbhashSlateText
                 )
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.LocationOn,
-                            contentDescription = null,
-                            tint = UdbhashDangerRed,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Text(
-                            text = "${book.shelfNumber} (${book.location})",
-                            fontFamily = BengaliFontFamily,
-                            fontSize = 11.sp,
-                            color = UdbhashNavy
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.LocationOn,
+                        contentDescription = null,
+                        tint = UdbhashDangerRed,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "${book.shelfNumber} (${book.location})",
+                        fontFamily = BengaliFontFamily,
+                        fontSize = 12.5.sp,
+                        color = UdbhashNavy
+                    )
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -253,8 +278,11 @@ fun BookCardItem(book: BookItem) {
                     Text(
                         text = "ISBN: ${book.isbn}",
                         fontFamily = BengaliFontFamily,
-                        fontSize = 10.sp,
-                        color = UdbhashRoyalBlue
+                        fontSize = 12.sp,
+                        color = UdbhashAccentInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
                     )
                     Surface(
                         shape = RoundedCornerShape(8.dp),
@@ -267,10 +295,10 @@ fun BookCardItem(book: BookItem) {
                                 tr("স্টক শেষ", "Out of stock")
                             },
                             fontFamily = BengaliFontFamily,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (book.availableCopies > 0) UdbhashSuccessGreen else UdbhashDangerRed,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
                 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,7 +35,7 @@ import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashSuccessBg
@@ -70,6 +71,7 @@ fun SaSchoolManagementScreen(modifier: Modifier = Modifier) {
 
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("nav_screen_sa_schools"),
+        horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -94,7 +96,7 @@ fun SaSchoolManagementScreen(modifier: Modifier = Modifier) {
         items(schools) { (name, details, statusPair) ->
             val (status, isActive) = statusPair
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp),
                 shape = RoundedCornerShape(14.dp),
                 color = UdbhashPureWhite,
                 border = BorderStroke(1.dp, UdbhashCardBorder),
@@ -106,8 +108,8 @@ fun SaSchoolManagementScreen(modifier: Modifier = Modifier) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = name, fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = UdbhashNavy)
-                        Text(text = details, fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
+                        Text(text = name, fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = UdbhashNavy)
+                        Text(text = details, fontFamily = BengaliFontFamily, fontSize = 12.5.sp, color = UdbhashSlateText)
                     }
                     Surface(
                         shape = RoundedCornerShape(8.dp),
@@ -116,7 +118,7 @@ fun SaSchoolManagementScreen(modifier: Modifier = Modifier) {
                         Text(
                             text = status,
                             fontFamily = BengaliFontFamily,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = if (isActive) UdbhashSuccessGreen else UdbhashWarningAmber,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -181,7 +183,7 @@ fun SaAdministratorsScreen(modifier: Modifier = Modifier) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(Icons.Rounded.Person, contentDescription = null, tint = UdbhashRoyalBlue)
+                    Icon(Icons.Rounded.Person, contentDescription = null, tint = UdbhashAccentInk)
                     Column {
                         Text(text = name, fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = UdbhashNavy)
                         Text(text = desig, fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
@@ -218,7 +220,7 @@ fun SaSystemOverviewScreen(modifier: Modifier = Modifier) {
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Rounded.Dns, contentDescription = null, tint = UdbhashRoyalBlue)
+                        Icon(Icons.Rounded.Dns, contentDescription = null, tint = UdbhashAccentInk)
                         Text(
                             text = tr("ক্লাউড ডাটাবেজ স্ট্যাটাস: অপটিমাল ও সক্রিয়", "Cloud Database Status: Optimal & Active"),
                             fontFamily = BengaliFontFamily,

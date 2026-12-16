@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.HomeworkDueState
@@ -48,8 +49,8 @@ import com.example.ui.theme.UdbhashDangerBg
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashMutedText
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashSuccessBg
@@ -145,14 +146,18 @@ fun GuardianHomeworkTab(
                                 Text(
                                     text = "${child.fullName} (${localizeClass(child.className)})",
                                     fontFamily = BengaliFontFamily,
-                                    fontSize = 12.sp
+                                    fontSize = 12.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f),
-                                selectedLabelColor = UdbhashRoyalBlue
+                                selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                                selectedLabelColor = UdbhashAccentInk
                             ),
-                            modifier = Modifier.testTag("gua_child_chip_${child.studentId}")
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("gua_child_chip_${child.studentId}")
                         )
                     }
                 }
@@ -180,9 +185,10 @@ fun GuardianHomeworkTab(
                                     "Deadline Alert: ${selectedChild?.fullName.orEmpty()} has $urgentPendingCount pending assignment(s) nearing or past the deadline."
                                 ),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 12.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = UdbhashDangerRed
+                                color = UdbhashDangerRed,
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
@@ -247,9 +253,9 @@ fun GuardianHomeworkTab(
                                     text = "${hw.localizedSubjectName(isBn)} • ${hw.chapterName}",
                                     fontFamily = BengaliFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    color = UdbhashRoyalBlue,
-                                    modifier = Modifier.weight(1f)
+                                    fontSize = 12.5.sp,
+                                    color = UdbhashAccentInk,
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                                 )
                                 if (sub != null) {
                                     SubmissionStatusBadge(sub.resolvedStatus)
@@ -281,8 +287,9 @@ fun GuardianHomeworkTab(
                                         "Due: ${hw.dueDate} (${hw.dueTime})"
                                     ),
                                     fontFamily = BengaliFontFamily,
-                                    fontSize = 12.sp,
-                                    color = UdbhashSlateText
+                                    fontSize = 12.5.sp,
+                                    color = UdbhashSlateText,
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                                 )
                                 DueStateBadge(hw.dueState())
                             }

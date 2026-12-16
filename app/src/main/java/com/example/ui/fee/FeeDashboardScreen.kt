@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
@@ -37,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.SchoolUserProfile
@@ -49,7 +52,7 @@ import com.example.ui.theme.tr
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSuccessBg
 import com.example.ui.theme.UdbhashSuccessGreen
@@ -93,9 +96,14 @@ fun FeeDashboardScreen(
         modifier = modifier
             .fillMaxSize()
             .background(UdbhashCanvas)
-            .testTag("fee_dashboard_screen")
+            .testTag("fee_dashboard_screen"),
+        contentAlignment = Alignment.TopCenter
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 760.dp)
+        ) {
             // Notification Message Banner
             AnimatedVisibility(
                 visible = uiState.userMessage != null,
@@ -127,7 +135,7 @@ fun FeeDashboardScreen(
                             Text(
                                 text = msg,
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 12.sp,
+                                fontSize = 12.5.sp,
                                 color = if (uiState.isSuccessMessage) UdbhashSuccessGreen else UdbhashDangerRed,
                                 modifier = Modifier.weight(1f)
                             )
@@ -140,68 +148,99 @@ fun FeeDashboardScreen(
             }
 
             // Role-based Layout
-            if (userRole == UserRole.GUARDIAN || userRole == UserRole.STUDENT) {
-                // Guardian / Student Dedicated View
-                GuardianStudentFeePortalScreen(
-                    viewModel = resolvedViewModel,
-                    modifier = Modifier.weight(1f)
-                )
-            } else {
-                // Admin / Teacher Tabs
-                val tabTitles = listOf(
-                    Triple(tr("ইনভয়েস ও আদায়", "Invoices & Collection"), Icons.Rounded.ReceiptLong, 0),
-                    Triple(tr("ফি কাঠামো", "Fee Structure"), Icons.Rounded.Category, 1),
-                    Triple(tr("ছাড় ও বৃত্তি", "Waivers & Grants"), Icons.Rounded.CardGiftcard, 2),
-                    Triple(tr("আর্থিক রিপোর্ট", "Financial Reports"), Icons.Rounded.BarChart, 3)
-                )
+            when (userRole) {
+                UserRole.GUARDIAN -> {
+                    GuardianStudentFeePortalScreen(
+                        viewModel = resolvedViewModel,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
 
-                ScrollableTabRow(
-                    selectedTabIndex = uiState.activeTab,
-                    containerColor = UdbhashPureWhite,
-                    contentColor = UdbhashRoyalBlue,
-                    edgePadding = 16.dp,
-                    indicator = { tabPositions ->
-                        TabRowDefaults.SecondaryIndicator(
-                            modifier = Modifier.tabIndicatorOffset(tabPositions[uiState.activeTab]),
-                            color = UdbhashRoyalBlue
+                UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.STAFF -> {
+                    Column(modifier = Modifier.weight(1f)) {
+                        val tabTitles = listOf(
+                            Triple(tr("ইনভয়েস ও আদায়", "Invoices & Collection"), Icons.Rounded.ReceiptLong, 0),
+                            Triple(tr("ফি কাঠামো", "Fee Structure"), Icons.Rounded.Category, 1),
+                            Triple(tr("ছাড় ও বৃত্তি", "Waivers & Grants"), Icons.Rounded.CardGiftcard, 2),
+                            Triple(tr("আর্থিক রিপোর্ট", "Financial Reports"), Icons.Rounded.BarChart, 3)
                         )
-                    }
-                ) {
-                    tabTitles.forEach { (title, icon, index) ->
-                        val isSelected = uiState.activeTab == index
-                        Tab(
-                            selected = isSelected,
-                            onClick = { resolvedViewModel.setTab(index) },
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = null,
-                                        tint = if (isSelected) UdbhashRoyalBlue else UdbhashSlateText,
-                                        modifier = Modifier.padding(end = 4.dp)
-                                    )
-                                    Text(
-                                        text = title,
-                                        fontFamily = BengaliFontFamily,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        fontSize = 12.sp,
-                                        color = if (isSelected) UdbhashRoyalBlue else UdbhashSlateText
-                                    )
-                                }
-                            },
-                            modifier = Modifier.testTag("fee_tab_$index")
-                        )
+
+                        ScrollableTabRow(
+                            selectedTabIndex = uiState.activeTab,
+                            containerColor = UdbhashPureWhite,
+                            contentColor = UdbhashAccentInk,
+                            edgePadding = 16.dp,
+                            indicator = { tabPositions ->
+                                TabRowDefaults.SecondaryIndicator(
+                                    modifier = Modifier.tabIndicatorOffset(tabPositions[uiState.activeTab]),
+                                    color = UdbhashAccentInk
+                                )
+                            }
+                        ) {
+                            tabTitles.forEach { (title, icon, index) ->
+                                val isSelected = uiState.activeTab == index
+                                Tab(
+                                    selected = isSelected,
+                                    onClick = { resolvedViewModel.setTab(index) },
+                                    text = {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                imageVector = icon,
+                                                contentDescription = null,
+                                                tint = if (isSelected) UdbhashAccentInk else UdbhashSlateText,
+                                                modifier = Modifier
+                                                    .padding(end = 6.dp)
+                                                    .size(18.dp)
+                                            )
+                                            Text(
+                                                text = title,
+                                                fontFamily = BengaliFontFamily,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                fontSize = 12.5.sp,
+                                                color = if (isSelected) UdbhashAccentInk else UdbhashSlateText,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("fee_tab_$index")
+                                )
+                            }
+                        }
+
+                        Box(modifier = Modifier.weight(1f)) {
+                            when (uiState.activeTab) {
+                                0 -> FeeInvoiceManagementScreen(viewModel = resolvedViewModel)
+                                1 -> FeeStructureScreen(viewModel = resolvedViewModel)
+                                2 -> FeeWaiverScreen(viewModel = resolvedViewModel)
+                                3 -> FeeFinancialAnalyticsScreen(viewModel = resolvedViewModel)
+                                else -> FeeInvoiceManagementScreen(viewModel = resolvedViewModel)
+                            }
+                        }
                     }
                 }
 
-                // Render Sub-Screen based on active tab
-                Box(modifier = Modifier.weight(1f)) {
-                    when (uiState.activeTab) {
-                        0 -> FeeInvoiceManagementScreen(viewModel = resolvedViewModel)
-                        1 -> FeeStructureScreen(viewModel = resolvedViewModel)
-                        2 -> FeeWaiverScreen(viewModel = resolvedViewModel)
-                        3 -> FeeFinancialAnalyticsScreen(viewModel = resolvedViewModel)
-                        else -> FeeInvoiceManagementScreen(viewModel = resolvedViewModel)
+                UserRole.CLASS_TEACHER,
+                UserRole.SUBJECT_TEACHER,
+                UserRole.SMC_MEMBER,
+                UserRole.EDUCATION_ENTHUSIAST -> {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(24.dp)
+                            .testTag("fee_access_restricted"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = tr(
+                                "আর্থিক ও ফি ব্যবস্থাপনা শুধুমাত্র অ্যাডমিন, প্রধান শিক্ষক, হিসাবরক্ষণ স্টাফ এবং অভিভাবকদের জন্য প্রযোজ্য।",
+                                "Fee management is accessible to Admins, Head Teachers, Accounts Staff, and Guardians only."
+                            ),
+                            fontFamily = BengaliFontFamily,
+                            fontSize = 14.sp,
+                            color = UdbhashSlateText
+                        )
                     }
                 }
             }
@@ -211,7 +250,7 @@ fun FeeDashboardScreen(
         uiState.selectedInvoiceForPayment?.let { inv ->
             PaymentCollectionDialog(
                 invoice = inv,
-                isGuardianMode = userRole == UserRole.GUARDIAN || userRole == UserRole.STUDENT,
+                isGuardianMode = userRole == UserRole.GUARDIAN,
                 onDismiss = { resolvedViewModel.selectInvoiceForPayment(null) },
                 onConfirmPayment = { amt, method, trxId, senderPhone, bank, remarks ->
                     resolvedViewModel.processPayment(

@@ -196,9 +196,34 @@ test("Salary records: read-only for staff, staff cannot forge or create salary r
   );
 });
 
-test("School notices and official documents: signed-in users have read access", async () => {
+test("School notices and official documents: approved users have read access, pending users are denied", async () => {
   const staffDb = testEnv.authenticatedContext(STAFF_UID).firestore();
+  const pendingDb = testEnv.authenticatedContext("pending_user_1").firestore();
   const now = new Date(Date.now() - 5000);
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await db.collection("users").doc(STAFF_UID).set({
+      userId: STAFF_UID,
+      fullName: "Staff Reader",
+      schoolCode: "SCH-DHK-001",
+      mobileNumber: "01711112222",
+      role: "STAFF",
+      accountStatus: "APPROVED",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.collection("users").doc("pending_user_1").set({
+      userId: "pending_user_1",
+      fullName: "Pending Reader",
+      schoolCode: "SCH-DHK-001",
+      mobileNumber: "01711113333",
+      role: "STUDENT",
+      accountStatus: "PENDING",
+      createdAt: now,
+      updatedAt: now,
+    });
+  });
 
   // Admin creates notice
   const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
@@ -217,12 +242,18 @@ test("School notices and official documents: signed-in users have read access", 
     })
   );
 
-  // Staff reads notice
+  // Approved staff reads notice; pending user is denied
   await assertSucceeds(
     staffDb.collection("schoolNotices").doc("notice_01").get()
   );
   await assertSucceeds(
     staffDb.collection("schoolNotices").get()
+  );
+  await assertFails(
+    pendingDb.collection("schoolNotices").doc("notice_01").get()
+  );
+  await assertFails(
+    pendingDb.collection("officialDocuments").get()
   );
 });
 
@@ -2666,7 +2697,31 @@ test("Canonical Collections & RBAC: guardians, settings, attendance, results, ex
     })
   );
 
-  // Guardians: Admin creates guardian profile; guardian reads own; unauthorized fails
+  // Guardians: Admin creates guardian profile; approved guardian reads own; unauthorized/pending fails
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await db.collection("users").doc("guardian_user_1").set({
+      userId: "guardian_user_1",
+      fullName: "মো. রফিকুল ইসলাম",
+      schoolCode: "SCH-DHK-001",
+      mobileNumber: "01711223344",
+      role: "GUARDIAN",
+      accountStatus: "APPROVED",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.collection("users").doc(STAFF_UID).set({
+      userId: STAFF_UID,
+      fullName: "মোঃ কামরুল হাসান",
+      schoolCode: "SCH-DHK-001",
+      mobileNumber: "01722334455",
+      role: "STAFF",
+      accountStatus: "APPROVED",
+      createdAt: now,
+      updatedAt: now,
+    });
+  });
+
   await assertSucceeds(
     adminDb.collection("guardians").doc("G-101").set({
       guardianId: "G-101",
@@ -2684,11 +2739,13 @@ test("Canonical Collections & RBAC: guardians, settings, attendance, results, ex
   );
   const guardianDb = testEnv.authenticatedContext("guardian_user_1").firestore();
   const strangerDb = testEnv.authenticatedContext("stranger_999").firestore();
+  const staffDb = testEnv.authenticatedContext(STAFF_UID).firestore();
 
   await assertSucceeds(guardianDb.collection("guardians").doc("G-101").get());
   await assertFails(strangerDb.collection("guardians").doc("G-101").get());
+  await assertFails(staffDb.collection("guardians").get());
 
-  // Canonical Exams & Notices: Admin writes, student reads
+  // Canonical Exams & Notices: Admin writes, approved student reads
   await assertSucceeds(
     adminDb.collection("exams").doc("EXAM-2026-TERM1").set({
       examName: "অর্ধবার্ষিকী পরীক্ষা ২০২৬",
@@ -2718,7 +2775,7 @@ test("Canonical Collections & RBAC: guardians, settings, attendance, results, ex
   await assertSucceeds(studentDb.collection("notices").doc("NOTICE-101").get());
   await assertFails(studentDb.collection("notices").doc("NOTICE-101").delete());
 
-  // Canonical Staff: Admin creates, student reads
+  // Canonical Staff: Admin creates, approved staff reads; student is denied (least privilege PII)
   await assertSucceeds(
     adminDb.collection("staff").doc("STAFF-01").set({
       staffId: "STAFF-01",
@@ -2736,6 +2793,560 @@ test("Canonical Collections & RBAC: guardians, settings, attendance, results, ex
       updatedAt: now,
     })
   );
-  await assertSucceeds(studentDb.collection("staff").doc("STAFF-01").get());
+  await assertSucceeds(staffDb.collection("staff").doc("STAFF-01").get());
+  await assertFails(studentDb.collection("staff").doc("STAFF-01").get());
   await assertFails(studentDb.collection("staff").doc("STAFF-01").delete());
 });
+
+test("Security Hardening: Self-signup role escalation blocked, SchoolAdmin approves public roles only, Student PII listing blocked", async () => {
+  const now = new Date(Date.now() - 1000);
+  const schoolAdminUid = "school_admin_01";
+  const pendingStudentUid = "pending_student_01";
+  const selfAttackerUid = "attacker_01";
+  const approvedStudentUid = "approved_student_01";
+  const superAdminTargetUid = "super_admin_target";
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await db.collection("users").doc(schoolAdminUid).set({
+      userId: schoolAdminUid,
+      fullName: "School Admin",
+      schoolCode: "SCH-DHK-001",
+      mobileNumber: "01700001001",
+      role: "SCHOOL_ADMIN",
+      accountStatus: "APPROVED",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.collection("users").doc(pendingStudentUid).set({
+      userId: pendingStudentUid,
+      fullName: "Pending Student",
+      schoolCode: "SCH-DHK-001",
+      mobileNumber: "01700001002",
+      role: "STUDENT",
+      accountStatus: "PENDING",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.collection("registrationRequests").doc(pendingStudentUid).set({
+      userId: pendingStudentUid,
+      fullName: "Pending Student",
+      schoolCode: "SCH-DHK-001",
+      mobileNumber: "01700001002",
+      role: "STUDENT",
+      status: "PENDING",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.collection("users").doc(approvedStudentUid).set({
+      userId: approvedStudentUid,
+      fullName: "Approved Student",
+      schoolCode: "SCH-DHK-001",
+      studentOrStaffId: "STU-SELF-01",
+      mobileNumber: "01700001003",
+      role: "STUDENT",
+      accountStatus: "APPROVED",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.collection("users").doc(superAdminTargetUid).set({
+      userId: superAdminTargetUid,
+      fullName: "Super Admin Target",
+      schoolCode: "SCH-DHK-001",
+      mobileNumber: "01700001004",
+      role: "SUPER_ADMIN",
+      accountStatus: "APPROVED",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.collection("students").doc("STU-SELF-01").set({
+      studentId: "STU-SELF-01",
+      admissionNumber: "ADM-01",
+      fullName: "Approved Student",
+      dateOfBirth: "2012-01-01",
+      gender: "Male",
+      address: "Kushtia",
+      admissionDate: "2026-01-01",
+      academicYear: "2026",
+      className: "নবম শ্রেণি",
+      section: "শাখা ক",
+      rollNumber: 1,
+      guardianName: "Parent 1",
+      guardianMobile: "01711111111",
+      status: "ACTIVE",
+      attendanceRate: "95%",
+      gpa: "5.00",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.collection("students").doc("STU-OTHER-02").set({
+      studentId: "STU-OTHER-02",
+      admissionNumber: "ADM-02",
+      fullName: "Other Student",
+      dateOfBirth: "2012-02-02",
+      gender: "Female",
+      address: "Dhaka",
+      admissionDate: "2026-01-01",
+      academicYear: "2026",
+      className: "নবম শ্রেণি",
+      section: "শাখা ক",
+      rollNumber: 2,
+      guardianName: "Parent 2",
+      guardianMobile: "01722222222",
+      status: "ACTIVE",
+      attendanceRate: "90%",
+      gpa: "4.80",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.collection("teachers").doc("TCH-01").set({
+      teacherId: "TCH-01",
+      fullName: "Teacher Confidential",
+      designation: "Senior Teacher",
+      qualifications: "M.Sc",
+      subjectSpecialization: "Math",
+      mobileNumber: "01733333333",
+      joiningDate: "2020-01-01",
+      employmentStatus: "ACTIVE",
+      assignedClasses: "নবম শ্রেণি",
+      attendanceRate: "98%",
+      salaryAmount: 42000,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.collection("settings").doc("school_main").set({
+      schoolCode: "SCH-DHK-001",
+      institutionNameBn: "উজানগ্রাম মাধ্যমিক বিদ্যালয়",
+      institutionNameEn: "Ujangram Secondary School",
+      updatedBy: ADMIN_UID,
+      createdAt: now,
+      updatedAt: now,
+    });
+  });
+
+  const attackerDb = testEnv.authenticatedContext(selfAttackerUid).firestore();
+  const schoolAdminDb = testEnv.authenticatedContext(schoolAdminUid).firestore();
+  const pendingDb = testEnv.authenticatedContext(pendingStudentUid).firestore();
+  const studentDb = testEnv.authenticatedContext(approvedStudentUid).firestore();
+
+  // 1. Self-signup cannot claim ADMIN / SCHOOL_ADMIN / SUPER_ADMIN or APPROVED status
+  await assertFails(
+    attackerDb.collection("users").doc(selfAttackerUid).set({
+      userId: selfAttackerUid,
+      fullName: "Attacker",
+      schoolCode: "SCH-DHK-001",
+      mobileNumber: "01799999999",
+      role: "SCHOOL_ADMIN",
+      accountStatus: "PENDING",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+  await assertFails(
+    attackerDb.collection("users").doc(selfAttackerUid).set({
+      userId: selfAttackerUid,
+      fullName: "Attacker",
+      schoolCode: "SCH-DHK-001",
+      mobileNumber: "01799999999",
+      role: "STUDENT",
+      accountStatus: "APPROVED",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // 2. PENDING user cannot read settings, exams, notices, students, teachers, staff_members
+  await assertFails(pendingDb.collection("settings").doc("school_main").get());
+  await assertFails(pendingDb.collection("exams").get());
+  await assertFails(pendingDb.collection("notices").get());
+  await assertFails(pendingDb.collection("students").doc("STU-SELF-01").get());
+  await assertFails(pendingDb.collection("teachers").doc("TCH-01").get());
+
+  // 3. SCHOOL_ADMIN can approve a PENDING public user + registrationRequest, but cannot promote role or touch SUPER_ADMIN
+  await assertSucceeds(
+    schoolAdminDb.collection("users").doc(pendingStudentUid).update({
+      accountStatus: "APPROVED",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertSucceeds(
+    schoolAdminDb.collection("registrationRequests").doc(pendingStudentUid).update({
+      status: "APPROVED",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertFails(
+    schoolAdminDb.collection("users").doc(pendingStudentUid).update({
+      role: "SCHOOL_ADMIN",
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
+  await assertFails(
+    schoolAdminDb.collection("users").doc(superAdminTargetUid).update({
+      accountStatus: "SUSPENDED",
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
+
+  // 4. Approved STUDENT can read own student doc, cannot list all students or read other students/teachers
+  await assertSucceeds(studentDb.collection("students").doc("STU-SELF-01").get());
+  await assertFails(studentDb.collection("students").doc("STU-OTHER-02").get());
+  await assertFails(studentDb.collection("students").get());
+  await assertFails(studentDb.collection("teachers").doc("TCH-01").get());
+  await assertFails(studentDb.collection("teachers").get());
+  await assertFails(studentDb.collection("staff_members").get());
+});
+
+test("SUPER_ADMIN (including console padded role) & SCHOOL_ADMIN can read/manage schoolNotices, classes, academic_years, class_routines, and staff subcollections", async () => {
+  const superPaddedUid = "super_padded_uid";
+  const schoolAdminUid = "school_admin_uid_2";
+  const pendingPaddedUid = "pending_padded_uid";
+  const staffTargetUid = "staff_target_uid_2";
+  const now = new Date(Date.now() - 3000);
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await db.collection("users").doc(superPaddedUid).set({
+      userId: superPaddedUid,
+      fullName: "Md Arshed Alam",
+      schoolCode: "UG123",
+      mobileNumber: "01725596981",
+      role: " SUPER_ADMIN",
+      accountStatus: " APPROVED ",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.collection("users").doc(schoolAdminUid).set({
+      userId: schoolAdminUid,
+      fullName: "School Admin User",
+      schoolCode: "UG123",
+      mobileNumber: "01725596982",
+      role: "SCHOOL_ADMIN",
+      accountStatus: "APPROVED",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.collection("users").doc(pendingPaddedUid).set({
+      userId: pendingPaddedUid,
+      fullName: "Pending Padded",
+      schoolCode: "UG123",
+      mobileNumber: "01725596983",
+      role: " SUPER_ADMIN",
+      accountStatus: "PENDING",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.collection("users").doc(staffTargetUid).set({
+      userId: staffTargetUid,
+      fullName: "Staff Target",
+      schoolCode: "UG123",
+      mobileNumber: "01725596984",
+      role: "STAFF",
+      accountStatus: "APPROVED",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.collection("schoolNotices").doc("sn_01").set({
+      title: "Notice 1",
+      content: "Content",
+      category: "GENERAL",
+      publishedDate: "2026-12-14",
+      priority: "NORMAL",
+      createdAt: now,
+    });
+    await db.collection("classes").doc("cls_6").set({
+      className: "Class 6",
+      code: "CLS-6",
+      createdAt: now,
+    });
+    await db.collection("academic_years").doc("yr_2026").set({
+      yearName: "2026",
+      isActive: true,
+      createdAt: now,
+    });
+    await db.collection("class_routines").doc("rt_draft_sa").set({
+      schoolCode: "UG123",
+      academicYear: "2026",
+      className: "শ্রেণি ৬",
+      sectionName: "শাখা ক",
+      weekday: "রবিবার",
+      periodOrder: 1,
+      periodName: "১ম পিরিয়ড",
+      subjectName: "বাংলা",
+      teacherId: "TEA-01",
+      teacherName: "শিক্ষক ১",
+      startTime: "09:00 AM",
+      endTime: "09:45 AM",
+      roomNumber: "101",
+      isBreakPeriod: false,
+      status: "DRAFT",
+      updatedBy: superPaddedUid,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.collection("users").doc(staffTargetUid).collection("assignedDuties").doc("duty_1").set({
+      title: "Morning Duty",
+      description: "Gate duty",
+      assignedBy: "Admin",
+      dueDate: "2026-12-20",
+      priority: "HIGH",
+      status: "PENDING",
+      createdAt: now,
+      updatedAt: now,
+    });
+  });
+
+  const superPaddedDb = testEnv.authenticatedContext(superPaddedUid).firestore();
+  const schoolAdminDb = testEnv.authenticatedContext(schoolAdminUid).firestore();
+  const pendingPaddedDb = testEnv.authenticatedContext(pendingPaddedUid).firestore();
+  const attackerDb = testEnv.authenticatedContext("padded_attacker").firestore();
+
+  // Padded SUPER_ADMIN and SCHOOL_ADMIN succeed across all reported collections
+  for (const db of [superPaddedDb, schoolAdminDb]) {
+    await assertSucceeds(db.collection("schoolNotices").get());
+    await assertSucceeds(db.collection("officialDocuments").get());
+    await assertSucceeds(db.collection("classes").get());
+    await assertSucceeds(db.collection("academic_years").get());
+    await assertSucceeds(db.collection("sections").get());
+    await assertSucceeds(db.collection("subjects").get());
+    await assertSucceeds(db.collection("class_routines").get());
+    await assertSucceeds(db.collection("academic_calendar").get());
+    await assertSucceeds(db.collection("routine_notifications").get());
+    await assertSucceeds(db.collection("users").doc(staffTargetUid).collection("assignedDuties").get());
+    await assertSucceeds(db.collection("users").doc(staffTargetUid).collection("leaveRequests").get());
+  }
+
+  // PENDING user with padded SUPER_ADMIN role is still DENIED everywhere
+  await assertFails(pendingPaddedDb.collection("schoolNotices").get());
+  await assertFails(pendingPaddedDb.collection("classes").get());
+  await assertFails(pendingPaddedDb.collection("academic_years").get());
+  await assertFails(pendingPaddedDb.collection("class_routines").get());
+  await assertFails(pendingPaddedDb.collection("routine_notifications").get());
+  await assertFails(pendingPaddedDb.collection("users").doc(staffTargetUid).collection("assignedDuties").get());
+
+  // Strict write validation still rejects whitespace in incoming user writes
+  await assertFails(
+    attackerDb.collection("users").doc("padded_attacker").set({
+      userId: "padded_attacker",
+      fullName: "Attacker",
+      schoolCode: "UG123",
+      mobileNumber: "01799999998",
+      role: " STUDENT ",
+      accountStatus: "PENDING",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+  await assertFails(
+    attackerDb.collection("users").doc("padded_attacker").set({
+      userId: "padded_attacker",
+      fullName: "Attacker",
+      schoolCode: "UG123",
+      mobileNumber: "01799999998",
+      role: " STUDENT",
+      accountStatus: " APPROVED ",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+});
+
+test("Class Teacher & Subject Teacher Assignment Panels: Admin CRUD, 8-role read-only isolation, schema validation, and teacher preservation", async () => {
+  const adminUid = "panel_admin_1";
+  const headTeacherUid = "panel_head_1";
+  const classTeacherUid = "panel_class_teacher_1";
+  const subjectTeacherUid = "panel_subject_teacher_1";
+  const staffUid = "panel_staff_1";
+  const smcUid = "panel_smc_1";
+  const guardianUid = "panel_guardian_1";
+  const enthusiastUid = "panel_enthusiast_1";
+  const pendingUid = "panel_pending_1";
+  const now = new Date(Date.now() - 3000);
+
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const rolesToSeed = [
+      [adminUid, "ADMIN", "APPROVED"],
+      [headTeacherUid, "HEAD_TEACHER", "APPROVED"],
+      [classTeacherUid, "CLASS_TEACHER", "APPROVED"],
+      [subjectTeacherUid, "SUBJECT_TEACHER", "APPROVED"],
+      [staffUid, "STAFF", "APPROVED"],
+      [smcUid, "SMC_MEMBER", "APPROVED"],
+      [guardianUid, "GUARDIAN", "APPROVED"],
+      [enthusiastUid, "EDUCATION_ENTHUSIAST", "APPROVED"],
+      [pendingUid, "CLASS_TEACHER", "PENDING"],
+    ];
+    for (const [uid, role, accountStatus] of rolesToSeed) {
+      await db.collection("users").doc(uid).set({
+        userId: uid,
+        fullName: `User ${uid}`,
+        schoolCode: "UD-101",
+        mobileNumber: "01710000100",
+        role,
+        accountStatus,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    await db.collection("teachers").doc("TCH-001").set({
+      teacherId: "TCH-001",
+      fullName: "মোঃ কামরুল ইসলাম",
+      subjectSpecialization: "গণিত",
+      assignedClasses: "নবম শ্রেণি",
+      designation: "সিনিয়র শিক্ষক",
+      qualifications: "M.Sc",
+      mobileNumber: "01711223344",
+      joiningDate: "2018-01-10",
+      employmentStatus: "ACTIVE",
+      schoolCode: "UD-101",
+      photoUrl: "https://example.com/kamrul.jpg",
+      createdAt: now,
+      updatedAt: now,
+    });
+  });
+
+  const adminDb = testEnv.authenticatedContext(adminUid).firestore();
+  const nonAdminApprovedDbs = [
+    testEnv.authenticatedContext(headTeacherUid).firestore(),
+    testEnv.authenticatedContext(classTeacherUid).firestore(),
+    testEnv.authenticatedContext(subjectTeacherUid).firestore(),
+    testEnv.authenticatedContext(staffUid).firestore(),
+    testEnv.authenticatedContext(smcUid).firestore(),
+    testEnv.authenticatedContext(guardianUid).firestore(),
+    testEnv.authenticatedContext(enthusiastUid).firestore(),
+  ];
+  const pendingDb = testEnv.authenticatedContext(pendingUid).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+
+  // 1. Admin creates Class Teacher assignment mirroring ClassTeacherAssignment.toCreateMap()
+  const validClassPayload = {
+    teacherId: "TCH-001",
+    teacherName: "মোঃ কামরুল ইসলাম",
+    classId: "CLASS_9",
+    className: "নবম শ্রেণি",
+    section: "বিজ্ঞান",
+    status: "ACTIVE",
+    createdAt: now,
+    updatedAt: now,
+  };
+  await assertSucceeds(
+    adminDb.collection("class_teacher_assignments").doc("ct_01").set(validClassPayload)
+  );
+
+  // Admin creates multiple Subject Teacher assignments (multi-class + same teacher)
+  const validSubjectPayload1 = {
+    teacherId: "TCH-001",
+    teacherName: "মোঃ কামরুল ইসলাম",
+    subjectId: "SUB_MTH",
+    subjectName: "সাধারণ গণিত",
+    classIds: ["CLASS_9", "CLASS_10"],
+    section: "বিজ্ঞান",
+    status: "ACTIVE",
+    createdAt: now,
+    updatedAt: now,
+  };
+  const validSubjectPayload2 = {
+    teacherId: "TCH-001",
+    teacherName: "মোঃ কামরুল ইসলাম",
+    subjectId: "SUB_HMT",
+    subjectName: "উচ্চতর গণিত",
+    classIds: ["CLASS_9", "CLASS_10"],
+    section: "",
+    status: "ACTIVE",
+    createdAt: now,
+    updatedAt: now,
+  };
+  await assertSucceeds(
+    adminDb.collection("subject_teacher_assignments").doc("st_01").set(validSubjectPayload1)
+  );
+  await assertSucceeds(
+    adminDb.collection("subject_teacher_assignments").doc("st_02").set(validSubjectPayload2)
+  );
+
+  // 2. Reject invalid schemas (ghost field, future timestamp, empty classIds, bad status)
+  await assertFails(
+    adminDb.collection("class_teacher_assignments").doc("ct_bad_ghost").set({
+      ...validClassPayload,
+      extraTamper: true,
+    })
+  );
+  await assertFails(
+    adminDb.collection("class_teacher_assignments").doc("ct_bad_status").set({
+      ...validClassPayload,
+      status: "DELETED",
+    })
+  );
+  await assertFails(
+    adminDb.collection("class_teacher_assignments").doc("ct_bad_future").set({
+      ...validClassPayload,
+      createdAt: new Date(Date.now() + 600000),
+    })
+  );
+  await assertFails(
+    adminDb.collection("subject_teacher_assignments").doc("st_bad_empty_classes").set({
+      ...validSubjectPayload1,
+      classIds: [],
+    })
+  );
+
+  // 3. Admin updates Class Teacher assignment cleanly, while createdAt mutation fails
+  await assertFails(
+    adminDb.collection("class_teacher_assignments").doc("ct_01").update({
+      status: "INACTIVE",
+      createdAt: new Date(Date.now() - 1000),
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertSucceeds(
+    adminDb.collection("class_teacher_assignments").doc("ct_01").update({
+      status: "INACTIVE",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // 4. All 7 other approved roles have read-only access (get & list succeed; create/update/delete fail)
+  for (const db of nonAdminApprovedDbs) {
+    await assertSucceeds(db.collection("class_teacher_assignments").doc("ct_01").get());
+    await assertSucceeds(db.collection("class_teacher_assignments").get());
+    await assertSucceeds(db.collection("subject_teacher_assignments").doc("st_01").get());
+    await assertSucceeds(db.collection("subject_teacher_assignments").get());
+
+    await assertFails(
+      db.collection("class_teacher_assignments").doc("ct_forged").set(validClassPayload)
+    );
+    await assertFails(
+      db.collection("class_teacher_assignments").doc("ct_01").update({
+        status: "ACTIVE",
+        updatedAt: new Date(Date.now() - 400),
+      })
+    );
+    await assertFails(
+      db.collection("class_teacher_assignments").doc("ct_01").delete()
+    );
+    await assertFails(
+      db.collection("subject_teacher_assignments").doc("st_forged").set(validSubjectPayload1)
+    );
+    await assertFails(
+      db.collection("subject_teacher_assignments").doc("st_01").delete()
+    );
+  }
+
+  // 5. Pending and Unauthenticated users cannot read or write assignment panels
+  for (const blockedDb of [pendingDb, unauthDb]) {
+    await assertFails(blockedDb.collection("class_teacher_assignments").get());
+    await assertFails(blockedDb.collection("subject_teacher_assignments").get());
+    await assertFails(
+      blockedDb.collection("class_teacher_assignments").doc("ct_unauth").set(validClassPayload)
+    );
+  }
+
+  // 6. Admin deletes assignment -> assignment gone, underlying teachers/TCH-001 profile preserved
+  await assertSucceeds(adminDb.collection("class_teacher_assignments").doc("ct_01").delete());
+  await assertSucceeds(adminDb.collection("subject_teacher_assignments").doc("st_01").delete());
+  const teacherSnapshot = await adminDb.collection("teachers").doc("TCH-001").get();
+  if (!teacherSnapshot.exists) {
+    throw new Error("Deleting an assignment must never delete the teacher profile");
+  }
+});
+
+

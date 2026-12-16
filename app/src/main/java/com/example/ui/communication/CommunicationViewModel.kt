@@ -96,16 +96,16 @@ data class CommunicationUiState(
 
     val canPublishNotices: Boolean
         get() = userProfile.resolvedRole in listOf(
-            UserRole.SUPER_ADMIN,
-            UserRole.SCHOOL_ADMIN,
-            UserRole.TEACHER
+            UserRole.ADMIN,
+            UserRole.HEAD_TEACHER,
+            UserRole.CLASS_TEACHER
         )
 
     val canModerateMessaging: Boolean
-        get() = userProfile.resolvedRole in listOf(UserRole.SUPER_ADMIN, UserRole.SCHOOL_ADMIN)
+        get() = userProfile.resolvedRole in listOf(UserRole.ADMIN, UserRole.HEAD_TEACHER)
 
     val isMessagingDisabledForRole: Boolean
-        get() = userProfile.resolvedRole == UserRole.STUDENT
+        get() = userProfile.resolvedRole == UserRole.EDUCATION_ENTHUSIAST
 
     val filteredNotices: List<SchoolNoticeBoardRecord>
         get() {
@@ -177,12 +177,12 @@ class CommunicationViewModel(
     private fun syncUserDirectoryPresence() {
         viewModelScope.launch {
             val contextLabel = when (userProfile.resolvedRole) {
-                UserRole.TEACHER -> userProfile.resolvedAssignedClasses.take(2).joinToString(", ")
-                    .ifBlank { userProfile.designation ?: trStatic("শিক্ষক", "Teacher") }
+                UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> userProfile.resolvedAssignedClasses.take(2).joinToString(", ")
+                    .ifBlank { userProfile.designation ?: trStatic(userProfile.resolvedRole.titleBn, userProfile.resolvedRole.titleEn) }
                 UserRole.STAFF -> userProfile.staffCategory ?: userProfile.designation ?: trStatic("বিদ্যালয় কর্মী", "School Staff")
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> userProfile.designation ?: trStatic(userProfile.resolvedRole.titleBn, userProfile.resolvedRole.titleEn)
+                UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.SMC_MEMBER -> userProfile.designation ?: trStatic(userProfile.resolvedRole.titleBn, userProfile.resolvedRole.titleEn)
                 UserRole.GUARDIAN -> trStatic("অভিভাবক", "Guardian")
-                UserRole.STUDENT -> trStatic("শিক্ষার্থী", "Student")
+                UserRole.EDUCATION_ENTHUSIAST -> trStatic("শিক্ষা অনুরাগী", "Education Enthusiast")
             }
             repository.syncOwnDirectoryEntry(
                 profile = userProfile,
@@ -260,8 +260,8 @@ class CommunicationViewModel(
                 }
         }
 
-        if (userProfile.resolvedRole == UserRole.SCHOOL_ADMIN || userProfile.resolvedRole == UserRole.SUPER_ADMIN) {
-            val isSuper = userProfile.resolvedRole == UserRole.SUPER_ADMIN
+        if (userProfile.resolvedRole == UserRole.ADMIN || userProfile.resolvedRole == UserRole.HEAD_TEACHER) {
+            val isSuper = userProfile.resolvedRole == UserRole.ADMIN
             viewModelScope.launch {
                 repository.observeModerationConversations(userProfile.schoolCode, isSuper)
                     .catch { emit(emptyList()) }
@@ -529,14 +529,14 @@ class CommunicationViewModel(
             return
         }
         val role = userProfile.resolvedRole
-        if (role == UserRole.TEACHER && targetClasses.isEmpty()) {
-            _uiState.update { it.copy(errorBanner = trStatic("শিক্ষক নোটিশ প্রকাশের জন্য নির্ধারিত শ্রেণি নির্বাচন করা বাধ্যতামূলক।", "Please specify target classes when publishing a teacher notice.")) }
+        if (role == UserRole.CLASS_TEACHER && targetClasses.isEmpty()) {
+            _uiState.update { it.copy(errorBanner = trStatic("শ্রেণি শিক্ষক নোটিশ প্রকাশের জন্য নির্ধারিত শ্রেণি নির্বাচন করা বাধ্যতামূলক।", "Please specify target classes when publishing a class teacher notice.")) }
             return
         }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmittingNotice = true, errorBanner = null) }
-            val school = if (isSystemWide && role == UserRole.SUPER_ADMIN) {
+            val school = if (isSystemWide && role == UserRole.ADMIN) {
                 "SYSTEM_WIDE"
             } else {
                 userProfile.schoolCode.ifBlank { "UD-101" }
@@ -574,7 +574,7 @@ class CommunicationViewModel(
                 category = category.name,
                 priority = priority.name,
                 schoolCode = school,
-                isSystemWide = isSystemWide && role == UserRole.SUPER_ADMIN,
+                isSystemWide = isSystemWide && role == UserRole.ADMIN,
                 targetRoles = targetRoles.map { it.name },
                 targetClassNames = targetClasses.map { it.trim() }.filter { it.isNotEmpty() },
                 targetSectionNames = targetSections.map { it.trim() }.filter { it.isNotEmpty() },

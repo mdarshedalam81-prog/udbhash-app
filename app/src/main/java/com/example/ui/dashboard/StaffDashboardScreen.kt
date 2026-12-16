@@ -16,15 +16,22 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -110,6 +117,7 @@ import com.example.ui.auth.BannerTone
 import com.example.ui.auth.UdbhashStatusBanner
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashActionDanger
 import com.example.ui.theme.UdbhashActionSuccess
 import com.example.ui.theme.UdbhashAmber
@@ -124,6 +132,7 @@ import com.example.ui.theme.UdbhashDangerBg
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashMutedText
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -137,6 +146,8 @@ import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.isBengali
 import com.example.ui.theme.localizedString
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -149,6 +160,8 @@ fun StaffDashboardScreen(
     onSignOutClick: () -> Unit,
     calendarEvents: List<com.example.model.CalendarEventRecord> = emptyList(),
     onOpenCalendarClick: () -> Unit = {},
+    showTopBar: Boolean = true,
+    showBottomBar: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -160,24 +173,40 @@ fun StaffDashboardScreen(
             .fillMaxSize()
             .testTag("staff_dashboard_screen"),
         topBar = {
-            StaffTopBar(
-                profile = profile,
-                onSignOutClick = onSignOutClick
-            )
+            if (showTopBar) {
+                StaffTopBar(
+                    profile = profile,
+                    onSignOutClick = onSignOutClick
+                )
+            }
         },
         bottomBar = {
-            StaffBottomNavBar(
-                selectedTab = uiState.selectedTab,
-                onTabSelect = viewModel::selectTab
-            )
+            if (showBottomBar) {
+                StaffBottomNavBar(
+                    selectedTab = uiState.selectedTab,
+                    onTabSelect = viewModel::selectTab
+                )
+            }
         },
         containerColor = UdbhashCanvas
     ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .widthIn(max = 720.dp)
         ) {
+            if (!showBottomBar) {
+                StaffSectionChipBar(
+                    selectedTab = uiState.selectedTab,
+                    onTabSelect = viewModel::selectTab
+                )
+            }
             // Status banners
             uiState.errorMessage?.let { error ->
                 UdbhashStatusBanner(
@@ -241,6 +270,7 @@ fun StaffDashboardScreen(
                     )
                 }
             }
+        }
         }
     }
 
@@ -306,8 +336,8 @@ private fun StaffTopBar(
                     Text(
                         text = "${profile.fullName} • ${tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School")}",
                         fontFamily = BengaliFontFamily,
-                        fontSize = 11.sp,
-                        color = UdbhashRoyalBlue,
+                        fontSize = 12.sp,
+                        color = UdbhashAccentInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -323,9 +353,9 @@ private fun StaffTopBar(
                 Text(
                     text = profile.schoolCode.ifBlank { "UD-SCH" },
                     fontFamily = BrandDisplayFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = UdbhashRoyalBlue,
+                    color = UdbhashAccentInk,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
@@ -364,63 +394,109 @@ private fun StaffBottomNavBar(
             selected = selectedTab == StaffDashboardTab.OVERVIEW,
             onClick = { onTabSelect(StaffDashboardTab.OVERVIEW) },
             icon = { Icon(Icons.Rounded.Work, contentDescription = null) },
-            label = { Text(localizedString(id = R.string.staff_nav_overview), fontFamily = BengaliFontFamily, fontSize = 10.sp) },
+            label = { Text(localizedString(id = R.string.staff_nav_overview), fontFamily = BengaliFontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             modifier = Modifier.testTag("staff_tab_overview"),
             colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = UdbhashRoyalBlue,
-                selectedTextColor = UdbhashRoyalBlue,
-                indicatorColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                selectedIconColor = UdbhashAccentInk,
+                selectedTextColor = UdbhashAccentInk,
+                indicatorColor = UdbhashAccentInk.copy(alpha = 0.14f)
             )
         )
         NavigationBarItem(
             selected = selectedTab == StaffDashboardTab.ATTENDANCE_LEAVE,
             onClick = { onTabSelect(StaffDashboardTab.ATTENDANCE_LEAVE) },
             icon = { Icon(Icons.Rounded.EventAvailable, contentDescription = null) },
-            label = { Text(localizedString(id = R.string.staff_nav_attendance), fontFamily = BengaliFontFamily, fontSize = 10.sp) },
+            label = { Text(localizedString(id = R.string.staff_nav_attendance), fontFamily = BengaliFontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             modifier = Modifier.testTag("staff_tab_attendance"),
             colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = UdbhashRoyalBlue,
-                selectedTextColor = UdbhashRoyalBlue,
-                indicatorColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                selectedIconColor = UdbhashAccentInk,
+                selectedTextColor = UdbhashAccentInk,
+                indicatorColor = UdbhashAccentInk.copy(alpha = 0.14f)
             )
         )
         NavigationBarItem(
             selected = selectedTab == StaffDashboardTab.DUTIES,
             onClick = { onTabSelect(StaffDashboardTab.DUTIES) },
             icon = { Icon(Icons.AutoMirrored.Rounded.FactCheck, contentDescription = null) },
-            label = { Text(localizedString(id = R.string.staff_nav_duties), fontFamily = BengaliFontFamily, fontSize = 10.sp) },
+            label = { Text(localizedString(id = R.string.staff_nav_duties), fontFamily = BengaliFontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             modifier = Modifier.testTag("staff_tab_duties"),
             colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = UdbhashRoyalBlue,
-                selectedTextColor = UdbhashRoyalBlue,
-                indicatorColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                selectedIconColor = UdbhashAccentInk,
+                selectedTextColor = UdbhashAccentInk,
+                indicatorColor = UdbhashAccentInk.copy(alpha = 0.14f)
             )
         )
         NavigationBarItem(
             selected = selectedTab == StaffDashboardTab.PAYROLL_DOCS,
             onClick = { onTabSelect(StaffDashboardTab.PAYROLL_DOCS) },
             icon = { Icon(Icons.Rounded.AccountBalance, contentDescription = null) },
-            label = { Text(localizedString(id = R.string.staff_nav_payroll), fontFamily = BengaliFontFamily, fontSize = 10.sp) },
+            label = { Text(localizedString(id = R.string.staff_nav_payroll), fontFamily = BengaliFontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             modifier = Modifier.testTag("staff_tab_payroll"),
             colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = UdbhashRoyalBlue,
-                selectedTextColor = UdbhashRoyalBlue,
-                indicatorColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                selectedIconColor = UdbhashAccentInk,
+                selectedTextColor = UdbhashAccentInk,
+                indicatorColor = UdbhashAccentInk.copy(alpha = 0.14f)
             )
         )
         NavigationBarItem(
             selected = selectedTab == StaffDashboardTab.ADMIN_NOTICES,
             onClick = { onTabSelect(StaffDashboardTab.ADMIN_NOTICES) },
             icon = { Icon(Icons.Rounded.Campaign, contentDescription = null) },
-            label = { Text(localizedString(id = R.string.staff_nav_communication), fontFamily = BengaliFontFamily, fontSize = 10.sp) },
+            label = { Text(localizedString(id = R.string.staff_nav_communication), fontFamily = BengaliFontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             modifier = Modifier.testTag("staff_tab_communication"),
             colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = UdbhashRoyalBlue,
-                selectedTextColor = UdbhashRoyalBlue,
-                indicatorColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                selectedIconColor = UdbhashAccentInk,
+                selectedTextColor = UdbhashAccentInk,
+                indicatorColor = UdbhashAccentInk.copy(alpha = 0.14f)
             )
         )
     }
+    }
+}
+
+@Composable
+private fun StaffSectionChipBar(
+    selectedTab: StaffDashboardTab,
+    onTabSelect: (StaffDashboardTab) -> Unit
+) {
+    val tabs = listOf(
+        Triple(StaffDashboardTab.OVERVIEW, localizedString(id = R.string.staff_nav_overview), "staff_tab_overview"),
+        Triple(StaffDashboardTab.ATTENDANCE_LEAVE, localizedString(id = R.string.staff_nav_attendance), "staff_tab_attendance"),
+        Triple(StaffDashboardTab.DUTIES, localizedString(id = R.string.staff_nav_duties), "staff_tab_duties"),
+        Triple(StaffDashboardTab.PAYROLL_DOCS, localizedString(id = R.string.staff_nav_payroll), "staff_tab_payroll"),
+        Triple(StaffDashboardTab.ADMIN_NOTICES, localizedString(id = R.string.staff_nav_communication), "staff_tab_communication")
+    )
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+            .testTag("staff_section_chip_bar"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(tabs) { (tab, label, tag) ->
+            val selected = selectedTab == tab
+            FilterChip(
+                selected = selected,
+                onClick = { onTabSelect(tab) },
+                label = {
+                    Text(
+                        text = label,
+                        fontFamily = BengaliFontFamily,
+                        fontSize = 12.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                    )
+                },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = UdbhashRoyalBlue,
+                    selectedLabelColor = UdbhashOnPrimary,
+                    containerColor = UdbhashPureWhite,
+                    labelColor = UdbhashNavy
+                ),
+                border = BorderStroke(1.dp, if (selected) UdbhashRoyalBlue else UdbhashCardBorder),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.testTag(tag)
+            )
+        }
     }
 }
 
@@ -465,21 +541,21 @@ private fun StaffOverviewTab(
                     title = tr("মাসিক উপস্থিতি", "Monthly Attendance"),
                     value = tr("${uiState.monthlyPresentDays} দিন", "${uiState.monthlyPresentDays} days"),
                     icon = Icons.Rounded.EventAvailable,
-                    color = UdbhashRoyalBlue,
+                    color = com.example.ui.theme.IconGreen,
                     modifier = Modifier.weight(1f)
                 )
                 StatMetricCard(
                     title = tr("চলমান দায়িত্ব", "Active Duties"),
                     value = tr("${uiState.pendingDutiesCount} টি", "${uiState.pendingDutiesCount}"),
                     icon = Icons.Rounded.PendingActions,
-                    color = UdbhashAmber,
+                    color = com.example.ui.theme.IconOrange,
                     modifier = Modifier.weight(1f)
                 )
                 StatMetricCard(
                     title = tr("ছুটির আবেদন", "Leave Requests"),
                     value = tr("${uiState.pendingLeaveCount} টি", "${uiState.pendingLeaveCount}"),
                     icon = Icons.Rounded.HourglassBottom,
-                    color = UdbhashCyan,
+                    color = com.example.ui.theme.IconPurple,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -499,7 +575,7 @@ private fun StaffOverviewTab(
                     color = UdbhashNavy
                 )
                 TextButton(onClick = onGoToDuties) {
-                    Text(tr("সব দেখুন", "View All"), fontFamily = BengaliFontFamily, color = UdbhashRoyalBlue)
+                    Text(tr("সব দেখুন", "View All"), fontFamily = BengaliFontFamily, color = UdbhashAccentInk)
                 }
             }
         }
@@ -592,7 +668,7 @@ private fun StaffAttendanceLeaveTab(
                 Button(
                     onClick = onApplyLeaveClick,
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
+                    colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue, contentColor = UdbhashOnPrimary),
                     modifier = Modifier.testTag("staff_apply_leave_button")
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -697,7 +773,7 @@ private fun StaffDutiesTab(
                     selected = selectedFilter == "ALL",
                     onClick = { selectedFilter = "ALL" },
                     label = { Text(tr("সকল কাজ (${duties.size})", "All (${duties.size})"), fontFamily = BengaliFontFamily) },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.12f))
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.12f), selectedLabelColor = UdbhashAccentInk)
                 )
                 FilterChip(
                     selected = selectedFilter == "PENDING",
@@ -760,7 +836,7 @@ private fun StaffPayrollAndDocsTab(
                     Icon(
                         imageVector = Icons.Rounded.AccountBalance,
                         contentDescription = null,
-                        tint = UdbhashRoyalBlue,
+                        tint = UdbhashAccentInk,
                         modifier = Modifier.size(28.dp)
                     )
                     Column {
@@ -857,19 +933,19 @@ private fun StaffAdminAndNoticesTab(
                 selected = selectedSubSection == "NOTICES",
                 onClick = { selectedSubSection = "NOTICES" },
                 label = { Text(tr("নোটিশ বোর্ড (${notices.size})", "Notices (${notices.size})"), fontFamily = BengaliFontFamily) },
-                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.12f))
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.12f), selectedLabelColor = UdbhashAccentInk)
             )
             FilterChip(
                 selected = selectedSubSection == "MESSAGES",
                 onClick = { selectedSubSection = "MESSAGES" },
                 label = { Text(tr("প্রশাসন যোগাযোগ (${messages.size})", "Admin Connect (${messages.size})"), fontFamily = BengaliFontFamily) },
-                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.12f))
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.12f), selectedLabelColor = UdbhashAccentInk)
             )
             FilterChip(
                 selected = selectedSubSection == "HOLIDAYS",
                 onClick = { selectedSubSection = "HOLIDAYS" },
                 label = { Text(tr("ছুটির তালিকা", "Holidays"), fontFamily = BengaliFontFamily) },
-                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.12f))
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.12f), selectedLabelColor = UdbhashAccentInk)
             )
         }
 
@@ -906,7 +982,7 @@ private fun StaffAdminAndNoticesTab(
                                 .height(50.dp)
                                 .testTag("staff_open_message_dialog_btn"),
                             shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue)
+                            colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue, contentColor = UdbhashOnPrimary)
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
@@ -942,7 +1018,7 @@ private fun StaffAdminAndNoticesTab(
                     item {
                         Button(
                             onClick = onOpenCalendarClick,
-                            colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
+                            colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue, contentColor = UdbhashOnPrimary),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -981,9 +1057,9 @@ private fun StaffAdminAndNoticesTab(
 private fun StaffProfileWelcomeCard(profile: SchoolUserProfile) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = UdbhashBrandDark,
-        border = BorderStroke(1.dp, UdbhashBrandDivider),
+        shape = RoundedCornerShape(26.dp),
+        color = UdbhashPureWhite,
+        border = BorderStroke(1.dp, UdbhashCardBorder),
         shadowElevation = 2.dp
     ) {
         Box(
@@ -997,18 +1073,18 @@ private fun StaffProfileWelcomeCard(profile: SchoolUserProfile) {
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Surface(
-                            modifier = Modifier.size(44.dp),
-                            shape = CircleShape,
-                            color = UdbhashCyanBright.copy(alpha = 0.2f)
+                            modifier = Modifier.size(46.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            color = com.example.ui.theme.IconTeal.copy(alpha = 0.12f)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Rounded.Person,
                                     contentDescription = null,
-                                    tint = UdbhashCyanBright,
+                                    tint = com.example.ui.theme.IconTeal,
                                     modifier = Modifier.size(26.dp)
                                 )
                             }
@@ -1019,41 +1095,42 @@ private fun StaffProfileWelcomeCard(profile: SchoolUserProfile) {
                                 fontFamily = BengaliFontFamily,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = UdbhashCyanBright
+                                color = com.example.ui.theme.IconTeal
                             )
                             Text(
                                 text = profile.fullName,
                                 fontFamily = BengaliFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp,
-                                color = UdbhashWhiteText
+                                color = UdbhashNavy
                             )
                             Text(
                                 text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School"),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
-                                color = UdbhashWhiteText.copy(alpha = 0.88f)
+                                fontSize = 12.sp,
+                                color = UdbhashSlateText
                             )
                         }
                     }
 
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = UdbhashCyanBright.copy(alpha = 0.22f)
+                        color = com.example.ui.theme.UdbhashRolePillBg,
+                        border = BorderStroke(1.dp, com.example.ui.theme.UdbhashRolePillBorder)
                     ) {
                         Text(
                             text = if (isBengali()) profile.resolvedCategory.titleBn else profile.resolvedCategory.titleEn,
                             fontFamily = BengaliFontFamily,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
-                            color = UdbhashWhiteText,
+                            color = UdbhashRoyalBlue,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
                 }
 
                 HorizontalDivider(
-                    color = UdbhashBrandDivider,
+                    color = UdbhashCardBorder,
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
 
@@ -1068,7 +1145,7 @@ private fun StaffProfileWelcomeCard(profile: SchoolUserProfile) {
                         ),
                         fontFamily = BrandDisplayFontFamily,
                         fontSize = 12.sp,
-                        color = UdbhashWhiteText.copy(alpha = 0.85f)
+                        color = UdbhashSlateText
                     )
                     Text(
                         text = tr(
@@ -1077,7 +1154,7 @@ private fun StaffProfileWelcomeCard(profile: SchoolUserProfile) {
                         ),
                         fontFamily = BengaliFontFamily,
                         fontSize = 12.sp,
-                        color = UdbhashWhiteText.copy(alpha = 0.85f)
+                        color = UdbhashSlateText
                     )
                 }
             }
@@ -1097,7 +1174,7 @@ private fun StaffTodayAttendanceCard(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(26.dp),
         color = UdbhashPureWhite,
         border = BorderStroke(1.dp, UdbhashCardBorder),
         shadowElevation = 2.dp
@@ -1118,7 +1195,7 @@ private fun StaffTodayAttendanceCard(
                     Icon(
                         imageVector = Icons.Rounded.EventAvailable,
                         contentDescription = null,
-                        tint = UdbhashRoyalBlue
+                        tint = UdbhashAccentInk
                     )
                     Text(
                         text = localizedString(id = R.string.staff_attendance_today),
@@ -1132,7 +1209,7 @@ private fun StaffTodayAttendanceCard(
                 Text(
                     text = todayFormatted,
                     fontFamily = BengaliFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = UdbhashSlateText
                 )
             }
@@ -1158,11 +1235,11 @@ private fun StaffTodayAttendanceCard(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = UdbhashRoyalBlue,
-                            contentColor = UdbhashWhiteText
+                            contentColor = UdbhashOnPrimary
                         )
                     ) {
                         if (isCheckingIn) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), color = UdbhashWhiteText, strokeWidth = 2.dp)
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), color = UdbhashOnPrimary, strokeWidth = 2.dp)
                         } else {
                             Icon(Icons.AutoMirrored.Rounded.Login, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -1271,22 +1348,22 @@ private fun StatMetricCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(26.dp),
         color = UdbhashPureWhite,
         border = BorderStroke(1.dp, UdbhashCardBorder),
         shadowElevation = 2.dp
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Surface(
-                modifier = Modifier.size(36.dp),
-                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.size(42.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = color.copy(alpha = 0.12f)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+                    Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
                 }
             }
             Text(
@@ -1299,7 +1376,7 @@ private fun StatMetricCard(
             Text(
                 text = title,
                 fontFamily = BengaliFontFamily,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = UdbhashSlateText
             )
         }
@@ -1313,22 +1390,22 @@ private fun DutyItemCard(
 ) {
     val (priorityColor, priorityText) = when (duty.priority.uppercase()) {
         "HIGH" -> UdbhashDangerRed to tr("জরুরি", "High")
-        "LOW" -> UdbhashRoyalBlue to tr("সাধারণ", "Low")
+        "LOW" -> UdbhashAccentInk to tr("সাধারণ", "Low")
         else -> UdbhashWarningAmber to tr("মধ্যম", "Medium")
     }
 
     val (statusColor, statusText) = when (duty.status) {
         "COMPLETED" -> UdbhashSuccessGreen to tr("সম্পন্ন", "Completed")
-        "IN_PROGRESS" -> UdbhashRoyalBlue to tr("চলমান", "In Progress")
+        "IN_PROGRESS" -> UdbhashAccentInk to tr("চলমান", "In Progress")
         else -> UdbhashMutedText to tr("অপেক্ষমান", "Pending")
     }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(26.dp),
         color = UdbhashPureWhite,
         border = BorderStroke(1.dp, UdbhashCardBorder),
-        shadowElevation = 1.dp
+        shadowElevation = 2.dp
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -1346,7 +1423,7 @@ private fun DutyItemCard(
                     Text(
                         text = priorityText,
                         fontFamily = BengaliFontFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = priorityColor,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
@@ -1360,7 +1437,7 @@ private fun DutyItemCard(
                     Text(
                         text = statusText,
                         fontFamily = BengaliFontFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = statusColor,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
@@ -1372,7 +1449,7 @@ private fun DutyItemCard(
                 text = duty.title,
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
+                fontSize = 14.5.sp,
                 color = UdbhashNavy
             )
 
@@ -1380,7 +1457,7 @@ private fun DutyItemCard(
                 Text(
                     text = duty.description,
                     fontFamily = BengaliFontFamily,
-                    fontSize = 12.sp,
+                    fontSize = 12.5.sp,
                     color = UdbhashSlateText
                 )
             }
@@ -1393,8 +1470,9 @@ private fun DutyItemCard(
                 Text(
                     text = tr("শেষ সময়: ${duty.dueDate} • নির্দেশক: ${duty.assignedBy}", "Due: ${duty.dueDate} • By: ${duty.assignedBy}"),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 11.sp,
-                    color = UdbhashMutedText
+                    fontSize = 12.sp,
+                    color = UdbhashMutedText,
+                    modifier = Modifier.weight(1f)
                 )
 
                 if (duty.status != "COMPLETED") {
@@ -1410,7 +1488,7 @@ private fun DutyItemCard(
                             fontFamily = BengaliFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
-                            color = UdbhashRoyalBlue
+                            color = UdbhashAccentInk
                         )
                     }
                 }
@@ -1463,7 +1541,7 @@ private fun LeaveRequestCard(leave: StaffLeaveRequest) {
                     Text(
                         text = statusText,
                         fontFamily = BengaliFontFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = statusColor,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -1478,7 +1556,7 @@ private fun LeaveRequestCard(leave: StaffLeaveRequest) {
                 ),
                 fontFamily = BengaliFontFamily,
                 fontSize = 13.sp,
-                color = UdbhashRoyalBlue
+                color = UdbhashAccentInk
             )
 
             Text(
@@ -1511,10 +1589,10 @@ private fun AttendanceRecordCard(record: StaffAttendanceRecord) {
     }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(26.dp),
         color = UdbhashPureWhite,
         border = BorderStroke(1.dp, UdbhashCardBorder),
-        shadowElevation = 1.dp
+        shadowElevation = 2.dp
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -1547,7 +1625,7 @@ private fun AttendanceRecordCard(record: StaffAttendanceRecord) {
                     text = localizedStatus,
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = UdbhashSuccessGreen,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                 )
@@ -1652,7 +1730,7 @@ private fun SalarySlipCard(salary: StaffSalaryRecord) {
                         fontFamily = BrandDisplayFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp,
-                        color = UdbhashRoyalBlue
+                        color = UdbhashAccentInk
                     )
                 }
             }
@@ -1661,7 +1739,7 @@ private fun SalarySlipCard(salary: StaffSalaryRecord) {
                 Text(
                     text = tr("ট্রানজ্যাকশন আইডি: ${salary.transactionRef}", "Transaction Ref: ${salary.transactionRef}"),
                     fontFamily = BrandDisplayFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = UdbhashMutedText
                 )
             }
@@ -1670,9 +1748,60 @@ private fun SalarySlipCard(salary: StaffSalaryRecord) {
 }
 
 @Composable
+private fun OfficialDocumentCardPreviewDialog(
+    document: OfficialDocument,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = UdbhashPureWhite,
+        title = {
+            Text(
+                text = document.title,
+                fontFamily = BengaliFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = UdbhashNavy
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "${document.fileType} • ${document.fileSize} • ${document.category}",
+                    fontFamily = BrandDisplayFontFamily,
+                    fontSize = 12.sp,
+                    color = UdbhashAccentInk
+                )
+                if (document.description.isNotBlank()) {
+                    Text(
+                        text = document.description,
+                        fontFamily = BengaliFontFamily,
+                        fontSize = 13.sp,
+                        color = UdbhashSlateText
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = tr("বন্ধ করুন", "Close"),
+                    fontFamily = BengaliFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    color = UdbhashNavy
+                )
+            }
+        }
+    )
+}
+
+@Composable
 private fun OfficialDocumentCard(document: OfficialDocument) {
+    var showPreview by remember { mutableStateOf(false) }
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { showPreview = true },
         shape = RoundedCornerShape(14.dp),
         color = UdbhashPureWhite,
         border = BorderStroke(1.dp, UdbhashCardBorder)
@@ -1707,16 +1836,19 @@ private fun OfficialDocumentCard(document: OfficialDocument) {
                     Text(
                         text = "${document.fileType} • ${document.fileSize} • ${document.category}",
                         fontFamily = BrandDisplayFontFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = UdbhashMutedText
                     )
                 }
             }
 
-            IconButton(onClick = { /* Read-only official view */ }) {
-                Icon(Icons.Rounded.Download, contentDescription = localizedString(id = R.string.staff_view_doc), tint = UdbhashRoyalBlue)
+            IconButton(onClick = { showPreview = true }) {
+                Icon(Icons.Rounded.Download, contentDescription = localizedString(id = R.string.staff_view_doc), tint = UdbhashAccentInk)
             }
         }
+    }
+    if (showPreview) {
+        OfficialDocumentCardPreviewDialog(document = document, onDismiss = { showPreview = false })
     }
 }
 
@@ -1740,21 +1872,21 @@ private fun NoticeCard(notice: SchoolNotice) {
             ) {
                 Surface(
                     shape = RoundedCornerShape(6.dp),
-                    color = UdbhashRoyalBlue.copy(alpha = 0.1f)
+                    color = UdbhashAccentInk.copy(alpha = 0.1f)
                 ) {
                     Text(
                         text = notice.category,
                         fontFamily = BrandDisplayFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        color = UdbhashRoyalBlue,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        fontSize = 12.sp,
+                        color = UdbhashAccentInk,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
                 Text(
                     text = notice.publishedDate,
                     fontFamily = BrandDisplayFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = UdbhashMutedText
                 )
             }
@@ -1762,14 +1894,14 @@ private fun NoticeCard(notice: SchoolNotice) {
                 text = notice.title,
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
+                fontSize = 14.5.sp,
                 color = UdbhashNavy
             )
             Text(
                 text = notice.content,
                 fontFamily = BengaliFontFamily,
                 fontSize = 13.sp,
-                lineHeight = 18.sp,
+                lineHeight = 19.sp,
                 color = UdbhashSlateText
             )
         }
@@ -1797,8 +1929,9 @@ private fun AdminMessageCard(message: StaffAdminMessage) {
                     text = message.subject,
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = UdbhashNavy
+                    fontSize = 14.5.sp,
+                    color = UdbhashNavy,
+                    modifier = Modifier.weight(1f)
                 )
                 Surface(
                     shape = RoundedCornerShape(6.dp),
@@ -1808,9 +1941,9 @@ private fun AdminMessageCard(message: StaffAdminMessage) {
                         text = if (message.status == "RESOLVED") tr("সমাধানকৃত", "Resolved") else tr("অপেক্ষমান", "Pending"),
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         color = if (message.status == "RESOLVED") UdbhashSuccessGreen else UdbhashWarningAmber,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
             }
@@ -1834,7 +1967,7 @@ private fun AdminMessageCard(message: StaffAdminMessage) {
                             fontFamily = BengaliFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
-                            color = UdbhashRoyalBlue
+                            color = UdbhashAccentInk
                         )
                         Text(
                             text = reply,
@@ -1869,7 +2002,7 @@ private fun HolidayCard(holiday: HolidayItem) {
                 Icon(
                     imageVector = Icons.Rounded.CalendarMonth,
                     contentDescription = null,
-                    tint = if (holiday.isNational) UdbhashDangerRed else UdbhashRoyalBlue,
+                    tint = if (holiday.isNational) UdbhashDangerRed else UdbhashAccentInk,
                     modifier = Modifier.size(24.dp)
                 )
                 Column {
@@ -1883,7 +2016,7 @@ private fun HolidayCard(holiday: HolidayItem) {
                     Text(
                         text = holiday.duration,
                         fontFamily = BengaliFontFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = UdbhashSlateText
                     )
                 }
@@ -1891,14 +2024,14 @@ private fun HolidayCard(holiday: HolidayItem) {
 
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = UdbhashRoyalBlue.copy(alpha = 0.1f)
+                color = UdbhashAccentInk.copy(alpha = 0.1f)
             ) {
                 Text(
                     text = holiday.date,
                     fontFamily = BrandDisplayFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    color = UdbhashRoyalBlue,
+                    fontSize = 12.sp,
+                    color = UdbhashAccentInk,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
@@ -1946,6 +2079,8 @@ private fun StaffLeaveApplicationDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Text(
                 text = localizedString(id = R.string.staff_apply_leave),
@@ -1957,10 +2092,19 @@ private fun StaffLeaveApplicationDialog(
         },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .imePadding(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(text = tr("ছুটির প্রকার নির্বাচন করুন:", "Select Leave Type:"), fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                Text(
+                    text = tr("ছুটির প্রকার নির্বাচন করুন:", "Select Leave Type:"),
+                    fontFamily = BengaliFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    color = UdbhashNavy
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(
                         "CASUAL" to tr("নৈমিত্তিক", "Casual"),
@@ -1970,7 +2114,7 @@ private fun StaffLeaveApplicationDialog(
                         FilterChip(
                             selected = leaveType == type,
                             onClick = { leaveType = type },
-                            label = { Text(label, fontFamily = BengaliFontFamily, fontSize = 11.sp) }
+                            label = { Text(label, fontFamily = BengaliFontFamily, fontSize = 12.sp) }
                         )
                     }
                 }
@@ -1978,25 +2122,41 @@ private fun StaffLeaveApplicationDialog(
                 OutlinedTextField(
                     value = startDate,
                     onValueChange = { startDate = it },
-                    label = { Text(tr("শুরুর তারিখ (YYYY-MM-DD)", "Start Date (YYYY-MM-DD)"), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
+                    label = { Text(tr("শুরুর তারিখ (YYYY-MM-DD)", "Start Date (YYYY-MM-DD)"), fontFamily = BengaliFontFamily, fontSize = 13.sp) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                 )
 
                 OutlinedTextField(
                     value = endDate,
                     onValueChange = { endDate = it },
-                    label = { Text(tr("শেষের তারিখ (YYYY-MM-DD)", "End Date (YYYY-MM-DD)"), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
+                    label = { Text(tr("শেষের তারিখ (YYYY-MM-DD)", "End Date (YYYY-MM-DD)"), fontFamily = BengaliFontFamily, fontSize = 13.sp) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                 )
 
                 OutlinedTextField(
                     value = reason,
                     onValueChange = { reason = it },
-                    label = { Text(tr("ছুটির সুনির্দিষ্ট কারণ লিখুন", "Enter Reason for Leave"), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
+                    label = { Text(tr("ছুটির সুনির্দিষ্ট কারণ লিখুন", "Enter Reason for Leave"), fontFamily = BengaliFontFamily, fontSize = 13.sp) },
+                    minLines = 2,
+                    maxLines = 4,
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                         .testTag("staff_leave_reason_input")
                 )
             }
@@ -2007,20 +2167,26 @@ private fun StaffLeaveApplicationDialog(
                 enabled = !isSubmitting && reason.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = UdbhashRoyalBlue,
-                    contentColor = UdbhashWhiteText
+                    contentColor = UdbhashOnPrimary
                 ),
-                modifier = Modifier.testTag("staff_submit_leave_button")
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("staff_submit_leave_button")
             ) {
                 if (isSubmitting) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), color = UdbhashWhiteText)
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), color = UdbhashOnPrimary)
                 } else {
-                    Text(localizedString(id = R.string.staff_submit_leave_btn), fontFamily = BengaliFontFamily)
+                    Text(localizedString(id = R.string.staff_submit_leave_btn), fontFamily = BengaliFontFamily, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily)
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     )
@@ -2038,19 +2204,24 @@ private fun StaffSendMessageDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Text(
                 text = tr("প্রশাসনের কাছে বার্তা পাঠান", "Send Message to Administration"),
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 17.sp,
+                fontSize = 18.sp,
                 color = UdbhashNavy
             )
         },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .imePadding(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(
@@ -2061,7 +2232,7 @@ private fun StaffSendMessageDialog(
                         FilterChip(
                             selected = category == cat,
                             onClick = { category = cat },
-                            label = { Text(label, fontFamily = BengaliFontFamily, fontSize = 11.sp) }
+                            label = { Text(label, fontFamily = BengaliFontFamily, fontSize = 12.sp) }
                         )
                     }
                 }
@@ -2069,20 +2240,29 @@ private fun StaffSendMessageDialog(
                 OutlinedTextField(
                     value = subject,
                     onValueChange = { subject = it },
-                    label = { Text(tr("বিষয়", "Subject"), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
+                    label = { Text(tr("বিষয়", "Subject"), fontFamily = BengaliFontFamily, fontSize = 13.sp) },
                     singleLine = true,
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                         .testTag("staff_admin_subject_input")
                 )
 
                 OutlinedTextField(
                     value = message,
                     onValueChange = { message = it },
-                    label = { Text(tr("বার্তা লিখুন", "Write Message"), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
+                    label = { Text(tr("বার্তা লিখুন", "Write Message"), fontFamily = BengaliFontFamily, fontSize = 13.sp) },
+                    minLines = 3,
+                    maxLines = 5,
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(100.dp)
+                        .defaultMinSize(minHeight = 100.dp)
                         .testTag("staff_admin_message_input")
                 )
             }
@@ -2093,20 +2273,26 @@ private fun StaffSendMessageDialog(
                 enabled = !isSending && subject.isNotBlank() && message.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = UdbhashRoyalBlue,
-                    contentColor = UdbhashWhiteText
+                    contentColor = UdbhashOnPrimary
                 ),
-                modifier = Modifier.testTag("staff_send_message_button")
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("staff_send_message_button")
             ) {
                 if (isSending) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), color = UdbhashWhiteText)
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), color = UdbhashOnPrimary)
                 } else {
-                    Text(localizedString(id = R.string.staff_send_message_btn), fontFamily = BengaliFontFamily)
+                    Text(localizedString(id = R.string.staff_send_message_btn), fontFamily = BengaliFontFamily, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily)
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     )

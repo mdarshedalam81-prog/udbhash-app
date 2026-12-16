@@ -6,9 +6,12 @@ import com.example.ui.theme.trStatic
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import java.net.SocketTimeoutException
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
+import okhttp3.ResponseBody
 import okhttp3.logging.HttpLoggingInterceptor
+import org.json.JSONObject
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
@@ -120,9 +123,9 @@ class RetrofitSchoolServerAuthClient(
             level = HttpLoggingInterceptor.Level.BASIC
         }
         val okHttp = OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
-            .writeTimeout(20, TimeUnit.SECONDS)
+            .connectTimeout(45, TimeUnit.SECONDS)
+            .readTimeout(45, TimeUnit.SECONDS)
+            .writeTimeout(45, TimeUnit.SECONDS)
             .addInterceptor(logging)
             .build()
 
@@ -148,6 +151,7 @@ class RetrofitSchoolServerAuthClient(
         return try {
             val response = service.login(ServerLoginRequest(identifier.trim(), password))
             val body = response.body()
+            val errorMsg = if (!response.isSuccessful) extractServerErrorMessage(response.errorBody()) else null
             val token = body?.firebaseCustomToken
             when {
                 response.isSuccessful && !token.isNullOrBlank() ->
@@ -155,18 +159,20 @@ class RetrofitSchoolServerAuthClient(
 
                 response.code() == 403 ->
                     ServerAuthOutcome.PendingApproval(
-                        body?.message ?: trStatic(
+                        errorMsg ?: body?.message ?: trStatic(
                             "আপনার অ্যাকাউন্ট এখনো বিদ্যালয় প্রশাসনের অনুমোদনের অপেক্ষায় রয়েছে।",
                             "Your account is still awaiting school administration approval."
                         )
                     )
 
                 response.code() == 401 ->
-                    ServerAuthOutcome.Failure(trStatic("আইডি অথবা পাসওয়ার্ড সঠিক নয়।", "Invalid ID or password."))
+                    ServerAuthOutcome.Failure(
+                        errorMsg ?: trStatic("আইডি অথবা পাসওয়ার্ড সঠিক নয়।", "Invalid ID or password.")
+                    )
 
                 response.code() == 429 ->
                     ServerAuthOutcome.Failure(
-                        trStatic(
+                        errorMsg ?: trStatic(
                             "অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।",
                             "Too many attempts. Please try again later."
                         )
@@ -174,14 +180,24 @@ class RetrofitSchoolServerAuthClient(
 
                 else ->
                     ServerAuthOutcome.Failure(
-                        trStatic("লগইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।", "Could not complete sign in. Please try again.")
+                        errorMsg ?: trStatic(
+                            "লগইন সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন অথবা গুগল দিয়ে প্রবেশ করুন।",
+                            "Could not complete sign in. Please try again or sign in with Google."
+                        )
                     )
             }
+        } catch (_: SocketTimeoutException) {
+            ServerAuthOutcome.Failure(
+                trStatic(
+                    "সার্ভার চালু হতে সময় নিচ্ছে। কয়েক সেকেন্ড পর আবার চেষ্টা করুন অথবা নিচের 'গুগল দিয়ে প্রবেশ করুন' বাটন ব্যবহার করুন।",
+                    "Server is waking up and took too long to respond. Try again in a few seconds or use Google Sign-In."
+                )
+            )
         } catch (_: Exception) {
             ServerAuthOutcome.Failure(
                 trStatic(
-                    "সার্ভারের সাথে সংযোগ স্থাপন করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।",
-                    "Could not connect to server. Please check your internet connection."
+                    "সার্ভারের সাথে সংযোগ স্থাপন করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন অথবা গুগল দিয়ে প্রবেশ করুন।",
+                    "Could not connect to server. Please check your internet connection or sign in with Google."
                 )
             )
         }
@@ -205,6 +221,7 @@ class RetrofitSchoolServerAuthClient(
                     role = role.name
                 )
             )
+            val errorMsg = if (!response.isSuccessful) extractServerErrorMessage(response.errorBody()) else null
             when {
                 response.isSuccessful -> ServerRegistrationOutcome.SubmittedPending(
                     response.body()?.message ?: trStatic(
@@ -213,18 +230,25 @@ class RetrofitSchoolServerAuthClient(
                     )
                 )
                 response.code() == 409 -> ServerRegistrationOutcome.DuplicateAccount(
-                    trStatic(
+                    errorMsg ?: trStatic(
                         "এই মোবাইল নম্বর বা আইডি দিয়ে ইতিমধ্যে নিবন্ধন করা হয়েছে।",
                         "An account is already registered with this mobile number or ID."
                     )
                 )
                 else -> ServerRegistrationOutcome.Failure(
-                    trStatic(
+                    errorMsg ?: trStatic(
                         "নিবন্ধন অনুরোধ পাঠানো যায়নি। অনুগ্রহ করে তথ্য যাচাই করে আবার চেষ্টা করুন।",
                         "Could not submit registration request. Please verify details and try again."
                     )
                 )
             }
+        } catch (_: SocketTimeoutException) {
+            ServerRegistrationOutcome.Failure(
+                trStatic(
+                    "সার্ভার চালু হতে সময় নিচ্ছে। কয়েক সেকেন্ড পর আবার চেষ্টা করুন।",
+                    "Server is waking up and timed out. Please try again in a few seconds."
+                )
+            )
         } catch (_: Exception) {
             ServerRegistrationOutcome.Failure(
                 trStatic(
@@ -257,13 +281,21 @@ class RetrofitSchoolServerAuthClient(
                     )
                 )
             } else {
+                val errorMsg = extractServerErrorMessage(response.errorBody())
                 ServerPasswordResetOutcome.Failure(
-                    trStatic(
+                    errorMsg ?: trStatic(
                         "অনুরোধ প্রক্রিয়াকরণ করা যায়নি। অনুগ্রহ করে সঠিক তথ্য দিয়ে আবার চেষ্টা করুন।",
                         "Could not process request. Please provide valid details and try again."
                     )
                 )
             }
+        } catch (_: SocketTimeoutException) {
+            ServerPasswordResetOutcome.Failure(
+                trStatic(
+                    "সার্ভার চালু হতে সময় নিচ্ছে। কয়েক সেকেন্ড পর আবার চেষ্টা করুন।",
+                    "Server is waking up and timed out. Please try again in a few seconds."
+                )
+            )
         } catch (_: Exception) {
             ServerPasswordResetOutcome.Failure(
                 trStatic(
@@ -271,6 +303,21 @@ class RetrofitSchoolServerAuthClient(
                     "Could not connect to server. Please check your internet connection."
                 )
             )
+        }
+    }
+
+    private fun extractServerErrorMessage(errorBody: ResponseBody?): String? {
+        val raw = try {
+            errorBody?.string()?.trim()
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        if (raw.isEmpty()) return null
+        return try {
+            val parsed = JSONObject(raw).optString("message", "").trim()
+            parsed.takeIf { it.isNotEmpty() }
+        } catch (_: Exception) {
+            null
         }
     }
 

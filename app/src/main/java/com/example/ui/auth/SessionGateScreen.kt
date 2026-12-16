@@ -48,14 +48,15 @@ import com.example.model.AccountStatus
 import com.example.model.SchoolUserProfile
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
-import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.localizedString
 import com.example.ui.theme.tr
 import androidx.compose.foundation.horizontalScroll
@@ -70,14 +71,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.FirebaseStaffRepository
 import com.example.data.StaffRepository
 import com.example.model.UserRole
-import com.example.ui.dashboard.GuardianDashboardScreen
-import com.example.ui.dashboard.SchoolAdminDashboardScreen
-import com.example.ui.dashboard.StaffDashboardScreen
 import com.example.ui.dashboard.StaffViewModel
-import com.example.ui.dashboard.StudentDashboardScreen
-import com.example.ui.dashboard.SuperAdminDashboardScreen
-import com.example.ui.dashboard.TeacherDashboardScreen
-import com.example.ui.theme.UdbhashNavyLight
 import com.example.ui.navigation.UdbhashRoleNavigationScaffold
 
 import kotlinx.coroutines.tasks.await
@@ -92,6 +86,7 @@ fun SessionGateScreen(
 ) {
     val profileState by viewModel.profileState.collectAsStateWithLifecycle()
     val completeForm by viewModel.completeForm.collectAsStateWithLifecycle()
+    val emailVerificationState by viewModel.emailVerificationState.collectAsStateWithLifecycle()
 
     when (val state = profileState) {
         is SessionProfileUiState.Loading -> {
@@ -101,7 +96,7 @@ fun SessionGateScreen(
                     .testTag("session_loading"),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = UdbhashRoyalBlue)
+                CircularProgressIndicator(color = UdbhashAccentInk)
             }
         }
 
@@ -136,7 +131,7 @@ fun SessionGateScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = UdbhashRoyalBlue,
-                        contentColor = UdbhashWhiteText
+                        contentColor = UdbhashOnPrimary
                     )
                 ) {
                     Text(
@@ -152,12 +147,18 @@ fun SessionGateScreen(
                         .fillMaxWidth()
                         .height(50.dp)
                         .testTag("session_sign_out_button"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, UdbhashCardBorder),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = UdbhashPureWhite,
+                        contentColor = UdbhashNavy
+                    )
                 ) {
                     Text(
                         text = localizedString(id = R.string.sign_out_button),
                         fontFamily = BengaliFontFamily,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        color = UdbhashNavy
                     )
                 }
             }
@@ -167,6 +168,9 @@ fun SessionGateScreen(
             when (state.profile.resolvedStatus) {
                 AccountStatus.PENDING -> PendingApprovalScreen(
                     profile = state.profile,
+                    emailVerificationState = emailVerificationState,
+                    onResendVerification = viewModel::resendVerificationEmail,
+                    onRefreshVerification = viewModel::refreshEmailVerificationStatus,
                     onSignOutClick = onSignOutClick,
                     modifier = modifier
                 )
@@ -177,13 +181,23 @@ fun SessionGateScreen(
                     modifier = modifier
                 )
 
-                AccountStatus.APPROVED -> ApprovedRoleHomeScreen(
-                    profile = state.profile,
-                    onSignOutClick = onSignOutClick,
-                    deepLink = deepLink,
-                    onDeepLinkConsumed = onDeepLinkConsumed,
-                    modifier = modifier
-                )
+                AccountStatus.APPROVED -> {
+                    if (!state.profile.isAccountActive) {
+                        RestrictedAccountScreen(
+                            profile = state.profile,
+                            onSignOutClick = onSignOutClick,
+                            modifier = modifier
+                        )
+                    } else {
+                        ApprovedRoleHomeScreen(
+                            profile = state.profile,
+                            onSignOutClick = onSignOutClick,
+                            deepLink = deepLink,
+                            onDeepLinkConsumed = onDeepLinkConsumed,
+                            modifier = modifier
+                        )
+                    }
+                }
             }
         }
     }
@@ -281,13 +295,13 @@ private fun CompleteSchoolProfileScreen(
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = UdbhashRoyalBlue,
-                contentColor = UdbhashWhiteText
+                contentColor = UdbhashOnPrimary
             )
         ) {
             if (form.isSubmitting) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(22.dp),
-                    color = UdbhashWhiteText,
+                    color = UdbhashOnPrimary,
                     strokeWidth = 2.5.dp
                 )
             } else {
@@ -328,6 +342,9 @@ private fun CompleteSchoolProfileScreen(
 @Composable
 private fun PendingApprovalScreen(
     profile: SchoolUserProfile,
+    emailVerificationState: EmailVerificationBannerState,
+    onResendVerification: () -> Unit,
+    onRefreshVerification: () -> Unit,
     onSignOutClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -354,13 +371,13 @@ private fun PendingApprovalScreen(
                 Surface(
                     modifier = Modifier.size(52.dp),
                     shape = CircleShape,
-                    color = UdbhashRoyalBlue.copy(alpha = 0.12f)
+                    color = UdbhashAccentInk.copy(alpha = 0.12f)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.HourglassTop,
                             contentDescription = null,
-                            tint = UdbhashRoyalBlue,
+                            tint = UdbhashAccentInk,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -386,6 +403,85 @@ private fun PendingApprovalScreen(
             }
         }
 
+        if (emailVerificationState.showBanner || emailVerificationState.feedbackMessage != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            val bannerMessage = emailVerificationState.feedbackMessage ?: tr(
+                "আপনার ইমেইল (${emailVerificationState.email.orEmpty()}) এখনো ভেরিফাই হয়নি। ইনবক্স বা স্প্যাম ফোল্ডারের লিংকে ট্যাপ করে ভেরিফাই করুন।",
+                "Your email (${emailVerificationState.email.orEmpty()}) is not verified yet. Please tap the verification link in your inbox or spam folder."
+            )
+            val bannerTone = when {
+                emailVerificationState.isFeedbackError -> BannerTone.ERROR
+                emailVerificationState.isEmailVerified -> BannerTone.SUCCESS
+                else -> BannerTone.INFO
+            }
+            UdbhashStatusBanner(
+                message = bannerMessage,
+                tone = bannerTone,
+                modifier = Modifier.testTag("pending_verification_banner")
+            )
+
+            if (!emailVerificationState.isEmailVerified) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onResendVerification,
+                        enabled = !emailVerificationState.isBusy,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("pending_resend_verification_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, UdbhashCardBorder),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = UdbhashPureWhite,
+                            contentColor = UdbhashNavy
+                        )
+                    ) {
+                        Text(
+                            text = tr("ইমেইল আবার পাঠান", "Resend Email"),
+                            fontFamily = BengaliFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = UdbhashNavy,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    Button(
+                        onClick = onRefreshVerification,
+                        enabled = !emailVerificationState.isBusy,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("pending_refresh_verification_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = UdbhashRoyalBlue,
+                            contentColor = UdbhashOnPrimary
+                        )
+                    ) {
+                        if (emailVerificationState.isBusy) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                color = UdbhashOnPrimary,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(
+                                text = tr("ভেরিফিকেশন যাচাই করুন", "Check Verification"),
+                                fontFamily = BengaliFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         Spacer(modifier = Modifier.height(20.dp))
 
         OutlinedButton(
@@ -395,14 +491,24 @@ private fun PendingApprovalScreen(
                 .height(50.dp)
                 .testTag("pending_sign_out_button"),
             shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(1.dp, UdbhashCardBorder)
+            border = BorderStroke(1.dp, UdbhashCardBorder),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = UdbhashPureWhite,
+                contentColor = UdbhashNavy
+            )
         ) {
-            Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(
+                Icons.AutoMirrored.Rounded.Logout,
+                contentDescription = null,
+                tint = UdbhashNavy,
+                modifier = Modifier.size(18.dp)
+            )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = localizedString(id = R.string.sign_out_button),
                 fontFamily = BengaliFontFamily,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Bold,
+                color = UdbhashNavy
             )
         }
     }
@@ -434,14 +540,25 @@ private fun RestrictedAccountScreen(
                 .fillMaxWidth()
                 .height(50.dp)
                 .testTag("restricted_sign_out_button"),
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, UdbhashCardBorder),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = UdbhashPureWhite,
+                contentColor = UdbhashNavy
+            )
         ) {
-            Icon(Icons.Rounded.Block, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(
+                Icons.Rounded.Block,
+                contentDescription = null,
+                tint = UdbhashNavy,
+                modifier = Modifier.size(18.dp)
+            )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = localizedString(id = R.string.sign_out_button),
                 fontFamily = BengaliFontFamily,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Bold,
+                color = UdbhashNavy
             )
         }
     }
@@ -477,7 +594,8 @@ private fun ApprovedRoleHomeScreen(
         factory = StaffViewModel.Factory(
             staffRepository = staffRepository,
             userId = profile.userId,
-            staffFullName = profile.fullName
+            staffFullName = profile.fullName,
+            autoLoad = (profile.resolvedRole == UserRole.STAFF)
         )
     )
 

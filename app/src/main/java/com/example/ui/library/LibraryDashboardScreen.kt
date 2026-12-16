@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AssignmentReturn
 import androidx.compose.material.icons.rounded.Book
 import androidx.compose.material.icons.rounded.BookmarkAdded
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -37,19 +37,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.model.LibraryDashboardSummary
 import com.example.ui.theme.BengaliFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
+import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSuccessGreen
-import com.example.ui.theme.UdbhashWarningAmber
 import com.example.ui.theme.tr
 
 @Composable
@@ -62,8 +62,8 @@ fun LibraryDashboardScreen(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .background(UdbhashCanvas)
-            .padding(16.dp),
+            .background(UdbhashCanvas),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -72,6 +72,7 @@ fun LibraryDashboardScreen(
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 22.sp,
+                lineHeight = 28.sp,
                 color = UdbhashNavy,
                 modifier = Modifier.testTag("lib_dashboard_title")
             )
@@ -79,8 +80,8 @@ fun LibraryDashboardScreen(
             Text(
                 text = tr("উদ্ভাস স্মার্ট লাইব্রেরি ও রিসোর্স সেন্টার", "Udbhash Smart Library & Resource Center"),
                 fontFamily = BengaliFontFamily,
-                fontSize = 13.sp,
-                color = UdbhashRoyalBlue
+                fontSize = 13.5.sp,
+                color = UdbhashSlateText
             )
         }
 
@@ -98,7 +99,7 @@ fun LibraryDashboardScreen(
                         value = "${summary.totalBooks}",
                         subtitle = tr("স্টকে আছে: ${summary.availableBooks}", "In stock: ${summary.availableBooks}"),
                         icon = Icons.Rounded.LibraryBooks,
-                        color = UdbhashRoyalBlue,
+                        color = UdbhashAccentInk,
                         modifier = Modifier.weight(1f).testTag("card_total_books")
                     )
                     MetricCard(
@@ -140,9 +141,9 @@ fun LibraryDashboardScreen(
                 text = tr("সাম্প্রতিক লাইব্রেরি কার্যক্রম", "Recent Library Activities"),
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
+                fontSize = 17.sp,
                 color = UdbhashNavy,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = 4.dp)
             )
         }
 
@@ -151,8 +152,8 @@ fun LibraryDashboardScreen(
                 Text(
                     text = tr("কোনো সাম্প্রতিক কার্যক্রম নেই।", "No recent activities found."),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 13.sp,
-                    color = UdbhashRoyalBlue,
+                    fontSize = 13.5.sp,
+                    color = UdbhashSlateText,
                     modifier = Modifier.padding(8.dp)
                 )
             }
@@ -160,7 +161,7 @@ fun LibraryDashboardScreen(
             items(summary.recentActivities) { activity ->
                 Card(
                     modifier = Modifier.fillMaxWidth().testTag("activity_item_card"),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = UdbhashPureWhite),
                     border = BorderStroke(1.dp, UdbhashCardBorder)
                 ) {
@@ -186,8 +187,10 @@ fun LibraryDashboardScreen(
                         Text(
                             text = activity,
                             fontFamily = BengaliFontFamily,
-                            fontSize = 13.sp,
-                            color = UdbhashNavy
+                            fontSize = 13.5.sp,
+                            lineHeight = 19.sp,
+                            color = UdbhashNavy,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -222,14 +225,17 @@ fun MetricCard(
                 Text(
                     text = title,
                     fontFamily = BengaliFontFamily,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = UdbhashRoyalBlue
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = UdbhashSlateText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(end = 6.dp)
                 )
                 Surface(
                     shape = CircleShape,
                     color = color.copy(alpha = 0.15f),
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(34.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -253,8 +259,10 @@ fun MetricCard(
             Text(
                 text = subtitle,
                 fontFamily = BengaliFontFamily,
-                fontSize = 11.sp,
-                color = UdbhashRoyalBlue
+                fontSize = 12.sp,
+                color = UdbhashAccentInk,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

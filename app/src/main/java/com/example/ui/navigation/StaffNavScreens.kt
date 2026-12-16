@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,75 +19,62 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.AccountBalance
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.EventAvailable
-import androidx.compose.material.icons.rounded.EventBusy
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.SchoolUserProfile
 import com.example.ui.dashboard.StaffViewModel
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashActionDanger
 import com.example.ui.theme.UdbhashCardBorder
-import com.example.ui.theme.UdbhashCyan
+import com.example.ui.theme.UdbhashDangerBg
+import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
-import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashSuccessBg
 import com.example.ui.theme.UdbhashSuccessGreen
 import com.example.ui.theme.UdbhashWarningAmber
 import com.example.ui.theme.UdbhashWarningBg
 import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun StaffDutiesScreen(
     viewModel: StaffViewModel,
     modifier: Modifier = Modifier
 ) {
-    val dutiesList = listOf(
-        Triple(
-            tr("ভর্তি ফরম যাচাই ও ডিজিটালাইজেশন", "Admission Form Verification & Digitization"),
-            tr("নতুন শিক্ষাবর্ষের আবেদন ফরম ডাটাবেজে এন্ট্রি সম্পন্ন করুন।", "Complete entering new academic year application forms into the database."),
-            "IN_PROGRESS"
-        ),
-        Triple(
-            tr("কম্পিউটার ল্যাব সরঞ্জাম ইনভেন্টরি চেক", "Computer Lab Equipment Inventory Check"),
-            tr("ল্যাব ০১ ও ০২ এর কিবোর্ড, মাউস ও ইউপিএস নিরীক্ষা রিপোর্ট।", "Audit report for keyboards, mice, and UPS units in Labs 01 and 02."),
-            "PENDING"
-        ),
-        Triple(
-            tr("লাইব্রেরি রেজিস্টার বই ক্যাটালগিং", "Library Register Book Cataloging"),
-            tr("নতুন প্রাপ্ত বইসমূহের এন্ট্রি ও বারকোড ট্যাগ লাগানো।", "Entry and barcode tagging of newly received books."),
-            "COMPLETED"
-        )
-    )
+    LaunchedEffect(viewModel) { viewModel.ensureLoaded() }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("nav_screen_stf_duties"),
@@ -110,35 +100,100 @@ fun StaffDutiesScreen(
             )
         }
 
-        items(dutiesList) { (title, desc, status) ->
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                color = UdbhashPureWhite,
-                border = BorderStroke(1.dp, UdbhashCardBorder)
-            ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = title, fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = UdbhashNavy, modifier = Modifier.weight(1f))
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = if (status == "COMPLETED") UdbhashSuccessBg else UdbhashWarningBg
+        if (uiState.duties.isEmpty()) {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = UdbhashPureWhite,
+                    border = BorderStroke(1.dp, UdbhashCardBorder)
+                ) {
+                    Text(
+                        text = tr(
+                            "এই মুহূর্তে কোনো অর্পিত দায়িত্ব তালিকাভুক্ত নেই।",
+                            "No assigned duties listed at the moment."
+                        ),
+                        fontFamily = BengaliFontFamily,
+                        fontSize = 13.sp,
+                        color = UdbhashSlateText,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+        } else {
+            items(uiState.duties, key = { it.id }) { duty ->
+                val isCompleted = duty.status.equals("COMPLETED", ignoreCase = true)
+                val isInProgress = duty.status.equals("IN_PROGRESS", ignoreCase = true)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = UdbhashPureWhite,
+                    border = BorderStroke(1.dp, UdbhashCardBorder)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = when (status) {
-                                    "COMPLETED" -> tr("সম্পন্ন", "Completed")
-                                    "IN_PROGRESS" -> tr("চলমান", "In Progress")
-                                    else -> tr("অপেক্ষমান", "Pending")
-                                },
+                                text = duty.title,
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (status == "COMPLETED") UdbhashSuccessGreen else UdbhashWarningAmber,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                fontSize = 14.sp,
+                                color = UdbhashNavy,
+                                modifier = Modifier.weight(1f)
                             )
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = if (isCompleted) UdbhashSuccessBg else UdbhashWarningBg
+                            ) {
+                                Text(
+                                    text = when {
+                                        isCompleted -> tr("সম্পন্ন", "Completed")
+                                        isInProgress -> tr("চলমান", "In Progress")
+                                        else -> tr("অপেক্ষমান", "Pending")
+                                    },
+                                    fontFamily = BengaliFontFamily,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isCompleted) UdbhashSuccessGreen else UdbhashWarningAmber,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                        if (duty.description.isNotBlank()) {
+                            Text(text = duty.description, fontFamily = BengaliFontFamily, fontSize = 12.5.sp, color = UdbhashSlateText)
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = tr("শেষ সময়: ${duty.dueDate}", "Due: ${duty.dueDate}"),
+                                fontFamily = BengaliFontFamily,
+                                fontSize = 12.sp,
+                                color = UdbhashSlateText
+                            )
+                            if (!isCompleted) {
+                                TextButton(
+                                    onClick = {
+                                        val next = if (isInProgress) "COMPLETED" else "IN_PROGRESS"
+                                        viewModel.updateDutyStatus(duty.id, next)
+                                    }
+                                ) {
+                                    Text(
+                                        text = if (isInProgress) tr("সম্পন্ন করুন", "Mark Completed") else tr("শুরু করুন", "Start Task"),
+                                        fontFamily = BengaliFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        color = UdbhashAccentInk
+                                    )
+                                }
+                            }
                         }
                     }
-                    Text(text = desc, fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
                 }
             }
         }
@@ -152,7 +207,11 @@ fun StaffAttendanceScreen(
     attendanceViewModel: com.example.ui.attendance.AttendanceViewModel? = null,
     modifier: Modifier = Modifier
 ) {
-    var isCheckedIn by remember { mutableStateOf(true) }
+    LaunchedEffect(viewModel) { viewModel.ensureLoaded() }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val todayAtt = uiState.todayAttendance
+    val isCheckedIn = todayAtt != null
+    val isCheckedOut = todayAtt?.checkOutTime != null
     var selectedSection by remember { androidx.compose.runtime.mutableIntStateOf(0) }
 
     Column(
@@ -202,6 +261,40 @@ fun StaffAttendanceScreen(
                         color = UdbhashNavy
                     )
                 }
+                uiState.infoMessage?.let { info ->
+                    item {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = UdbhashSuccessBg
+                        ) {
+                            Text(
+                                text = info,
+                                fontFamily = BengaliFontFamily,
+                                fontSize = 12.sp,
+                                color = UdbhashSuccessGreen,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
+                }
+                uiState.errorMessage?.let { err ->
+                    item {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = UdbhashDangerBg
+                        ) {
+                            Text(
+                                text = err,
+                                fontFamily = BengaliFontFamily,
+                                fontSize = 12.sp,
+                                color = UdbhashDangerRed,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
+                }
                 item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -211,10 +304,10 @@ fun StaffAttendanceScreen(
                     ) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
-                                text = if (isCheckedIn) {
-                                    tr("আজকের হাজিরা: কর্মক্ষেত্রে উপস্থিত", "Today's Attendance: Active on Duty")
-                                } else {
-                                    tr("আজকের হাজিরা এখনও দেওয়া হয়নি", "Today's attendance has not been marked yet")
+                                text = when {
+                                    isCheckedOut -> tr("আজকের দায়িত্ব সম্পন্ন (চেক-আউট হয়েছে)", "Today's Duty Completed (Checked Out)")
+                                    isCheckedIn -> tr("আজকের হাজিরা: কর্মক্ষেত্রে উপস্থিত", "Today's Attendance: Active on Duty")
+                                    else -> tr("আজকের হাজিরা এখনও দেওয়া হয়নি", "Today's attendance has not been marked yet")
                                 },
                                 fontFamily = BengaliFontFamily,
                                 fontWeight = FontWeight.Bold,
@@ -222,29 +315,52 @@ fun StaffAttendanceScreen(
                                 color = if (isCheckedIn) UdbhashSuccessGreen else UdbhashWarningAmber
                             )
                             Text(
-                                text = tr(
-                                    "চেক-ইন সময়: সকাল ০৮:৪০ | অফিস সময়: সকাল ০৯:০০ - বিকাল ০৫:০০",
-                                    "Check-in: 08:40 AM | Office Hours: 09:00 AM - 05:00 PM"
-                                ),
+                                text = if (todayAtt != null) {
+                                    tr(
+                                        "চেক-ইন: ${todayAtt.checkInTime} | চেক-আউট: ${todayAtt.checkOutTime ?: "চলমান"}",
+                                        "Check-in: ${todayAtt.checkInTime} | Check-out: ${todayAtt.checkOutTime ?: "Active"}"
+                                    )
+                                } else {
+                                    tr(
+                                        "অফিস সময়: সকাল ০৯:০০ - বিকাল ০৫:০০",
+                                        "Office Hours: 09:00 AM - 05:00 PM"
+                                    )
+                                },
                                 fontFamily = BengaliFontFamily,
                                 fontSize = 12.sp,
                                 color = UdbhashSlateText
                             )
-                            Button(
-                                onClick = { isCheckedIn = !isCheckedIn },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isCheckedIn) UdbhashActionDanger else UdbhashRoyalBlue,
-                                    contentColor = UdbhashWhiteText
-                                ),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth().testTag("nav_staff_attendance_toggle_btn")
-                            ) {
-                                Icon(if (isCheckedIn) Icons.AutoMirrored.Rounded.Logout else Icons.AutoMirrored.Rounded.Login, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = if (isCheckedIn) tr("চেক-আউট সম্পন্ন করুন", "Complete Check-Out") else tr("চেক-ইন করুন", "Check-In"),
-                                    fontFamily = BengaliFontFamily
-                                )
+                            if (!isCheckedOut) {
+                                Button(
+                                    onClick = {
+                                        if (!isCheckedIn) {
+                                            viewModel.checkIn()
+                                        } else {
+                                            todayAtt?.id?.let { viewModel.checkOut(it) }
+                                        }
+                                    },
+                                    enabled = !uiState.isCheckingIn && !uiState.isCheckingOut,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (isCheckedIn) UdbhashActionDanger else UdbhashRoyalBlue,
+                                        contentColor = if (isCheckedIn) UdbhashWhiteText else UdbhashOnPrimary
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("nav_staff_attendance_toggle_btn")
+                                ) {
+                                    Icon(
+                                        if (isCheckedIn) Icons.AutoMirrored.Rounded.Logout else Icons.AutoMirrored.Rounded.Login,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = if (isCheckedIn) tr("চেক-আউট সম্পন্ন করুন", "Complete Check-Out") else tr("চেক-ইন করুন", "Check-In"),
+                                        fontFamily = BengaliFontFamily
+                                    )
+                                }
                             }
                         }
                     }
@@ -259,8 +375,11 @@ fun StaffLeaveScreen(
     viewModel: StaffViewModel,
     modifier: Modifier = Modifier
 ) {
+    LaunchedEffect(viewModel) { viewModel.ensureLoaded() }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var reason by remember { mutableStateOf("") }
-    var submitted by remember { mutableStateOf(false) }
+    var daysStr by remember { mutableStateOf("1") }
+    val todayDate = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("nav_screen_stf_leave"),
@@ -291,30 +410,111 @@ fun StaffLeaveScreen(
                         fontSize = 14.sp
                     )
                     OutlinedTextField(
+                        value = daysStr,
+                        onValueChange = { daysStr = it.filter { ch -> ch.isDigit() }.take(2) },
+                        label = { Text(tr("দিনের সংখ্যা", "Number of Days"), fontFamily = BengaliFontFamily, fontSize = 13.sp) },
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 56.dp)
+                    )
+                    OutlinedTextField(
                         value = reason,
                         onValueChange = { reason = it },
-                        placeholder = { Text(tr("ছুটির কারণ ও মেয়াদ লিখুন...", "Enter leave reason and duration..."), fontFamily = BengaliFontFamily) },
-                        modifier = Modifier.fillMaxWidth()
+                        placeholder = { Text(tr("ছুটির কারণ লিখুন...", "Enter leave reason..."), fontFamily = BengaliFontFamily, fontSize = 14.sp, color = UdbhashSlateText) },
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 56.dp)
+                            .imePadding()
                     )
                     Button(
-                        onClick = { if (reason.isNotBlank()) { submitted = true; reason = "" } },
-                        colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
+                        onClick = {
+                            if (reason.isNotBlank()) {
+                                viewModel.submitLeaveRequest(
+                                    leaveType = "CASUAL",
+                                    startDate = todayDate,
+                                    endDate = todayDate,
+                                    daysCount = daysStr.toLongOrNull()?.coerceAtLeast(1L) ?: 1L,
+                                    reason = reason
+                                )
+                                reason = ""
+                            }
+                        },
+                        enabled = !uiState.isSubmittingLeave && reason.isNotBlank(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = UdbhashRoyalBlue,
+                            contentColor = UdbhashOnPrimary
+                        ),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                     ) {
                         Text(text = tr("আবেদন জমা দিন", "Submit Application"), fontFamily = BengaliFontFamily)
                     }
-                    if (submitted) {
+                    uiState.infoMessage?.let { info ->
                         Text(
-                            text = tr(
-                                "ছুটির আবেদনটি বিদ্যালয় প্রশাসনে পাঠানো হয়েছে (অনুমোদন অপেক্ষমান)।",
-                                "Leave request has been sent to school administration (Pending Approval)."
-                            ),
+                            text = info,
                             fontFamily = BengaliFontFamily,
                             fontSize = 12.sp,
                             color = UdbhashSuccessGreen
                         )
                     }
+                    uiState.errorMessage?.let { err ->
+                        Text(
+                            text = err,
+                            fontFamily = BengaliFontFamily,
+                            fontSize = 12.sp,
+                            color = UdbhashDangerRed
+                        )
+                    }
+                }
+            }
+        }
+        items(uiState.leaveRequests, key = { it.id }) { leave ->
+            val statusColor = when (leave.status.uppercase()) {
+                "APPROVED" -> UdbhashSuccessGreen
+                "REJECTED" -> UdbhashDangerRed
+                else -> UdbhashWarningAmber
+            }
+            val statusBg = when (leave.status.uppercase()) {
+                "APPROVED" -> UdbhashSuccessBg
+                "REJECTED" -> UdbhashDangerBg
+                else -> UdbhashWarningBg
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = UdbhashPureWhite,
+                border = BorderStroke(1.dp, UdbhashCardBorder)
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "${leave.startDate} (${leave.daysCount}d)",
+                            fontFamily = BrandDisplayFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = UdbhashNavy
+                        )
+                        Surface(shape = RoundedCornerShape(6.dp), color = statusBg) {
+                            Text(
+                                text = leave.status,
+                                fontFamily = BrandDisplayFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = statusColor,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                    Text(text = leave.reason, fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
                 }
             }
         }
@@ -326,6 +526,9 @@ fun StaffSalaryScreen(
     viewModel: StaffViewModel,
     modifier: Modifier = Modifier
 ) {
+    LaunchedEffect(viewModel) { viewModel.ensureLoaded() }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("nav_screen_stf_salary"),
         contentPadding = PaddingValues(16.dp),
@@ -349,52 +552,83 @@ fun StaffSalaryScreen(
                 color = UdbhashSlateText
             )
         }
-        item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = UdbhashPureWhite,
-                border = BorderStroke(1.dp, UdbhashCardBorder)
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = tr("মাসিক বেতন — ডিসেম্বর ২০২৬", "Monthly Salary — December 2026"),
-                            fontFamily = BengaliFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = UdbhashNavy
-                        )
-                        Surface(shape = RoundedCornerShape(8.dp), color = UdbhashSuccessBg) {
+        if (uiState.salaryRecords.isEmpty()) {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = UdbhashPureWhite,
+                    border = BorderStroke(1.dp, UdbhashCardBorder)
+                ) {
+                    Text(
+                        text = tr(
+                            "এখনো কোনো বেতন বা পে-স্লিপ রেকর্ড প্রকাশিত হয়নি।",
+                            "No salary or payslip records have been issued yet."
+                        ),
+                        fontFamily = BengaliFontFamily,
+                        fontSize = 13.sp,
+                        color = UdbhashSlateText,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+        } else {
+            items(uiState.salaryRecords, key = { it.id }) { salary ->
+                val isPaid = salary.paymentStatus.equals("PAID", ignoreCase = true)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = UdbhashPureWhite,
+                    border = BorderStroke(1.dp, UdbhashCardBorder)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
-                                text = tr("পরিশোধিত", "PAID"),
+                                text = salary.month,
                                 fontFamily = BengaliFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
-                                color = UdbhashSuccessGreen,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                fontSize = 15.sp,
+                                color = UdbhashNavy
                             )
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (isPaid) UdbhashSuccessBg else UdbhashWarningBg
+                            ) {
+                                Text(
+                                    text = if (isPaid) tr("পরিশোধিত", "PAID") else tr("প্রক্রিয়াধীন", "PENDING"),
+                                    fontFamily = BengaliFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = if (isPaid) UdbhashSuccessGreen else UdbhashWarningAmber,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
                         }
+                        HorizontalDivider(color = UdbhashCardBorder)
+                        Text(
+                            text = tr(
+                                "মূল বেতন: ৳${salary.basicSalary.toInt()} | ভাতা: ৳${salary.allowance.toInt()} | কর্তন: ৳${salary.deductions.toInt()}",
+                                "Basic: BDT ${salary.basicSalary.toInt()} | Allowances: BDT ${salary.allowance.toInt()} | Deductions: BDT ${salary.deductions.toInt()}"
+                            ),
+                            fontFamily = BengaliFontFamily,
+                            fontSize = 12.sp,
+                            color = UdbhashSlateText
+                        )
+                        Text(
+                            text = tr(
+                                "মোট প্রদত্ত বেতন: ৳${salary.netSalary.toInt()} (${salary.paymentMethod})",
+                                "Net Paid Salary: BDT ${salary.netSalary.toInt()} (${salary.paymentMethod})"
+                            ),
+                            fontFamily = BengaliFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = UdbhashAccentInk
+                        )
                     }
-                    Text(
-                        text = tr(
-                            "মূল বেতন: ৳২০,০০০ | বাড়িভাড়া ও ভাতা: ৳৫,০০০ | কর্তন: ৳৫০০",
-                            "Basic: BDT 20,000 | Allowances: BDT 5,000 | Deductions: BDT 500"
-                        ),
-                        fontFamily = BengaliFontFamily,
-                        fontSize = 12.sp,
-                        color = UdbhashSlateText
-                    )
-                    Text(
-                        text = tr(
-                            "মোট প্রদত্ত বেতন: ৳২৪,৫০০ (ব্যাংক ট্রান্সফার)",
-                            "Net Paid Salary: BDT 24,500 (Bank Transfer)"
-                        ),
-                        fontFamily = BengaliFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = UdbhashRoyalBlue
-                    )
                 }
             }
         }
@@ -516,7 +750,7 @@ fun StaffScheduleScreen(
                                 Text(text = day, fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = UdbhashNavy)
                                 Text(text = desc, fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
                             }
-                            Text(text = time, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = UdbhashRoyalBlue)
+                            Text(text = time, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, color = UdbhashAccentInk)
                         }
                     }
                 }

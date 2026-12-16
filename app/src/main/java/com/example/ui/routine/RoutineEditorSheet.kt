@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,14 +60,17 @@ import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerBg
 import com.example.ui.theme.UdbhashDangerRed
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
-import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.isBengali
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 
 @Composable
 fun RoutineSlotEditorDialog(
@@ -169,6 +175,7 @@ fun RoutineSlotEditorDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -177,13 +184,13 @@ fun RoutineSlotEditorDialog(
                 Icon(
                     imageVector = if (isEditing) Icons.Rounded.Edit else Icons.Rounded.Add,
                     contentDescription = null,
-                    tint = UdbhashRoyalBlue
+                    tint = UdbhashAccentInk
                 )
                 Text(
                     text = if (isEditing) tr("রুটিন স্লট সম্পাদনা", "Edit Routine Slot") else tr("নতুন ক্লাস রুটিন স্লট", "New Class Routine Slot"),
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp,
+                    fontSize = 18.sp,
                     color = UdbhashNavy
                 )
             }
@@ -193,8 +200,9 @@ fun RoutineSlotEditorDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
+                    .imePadding()
                     .testTag("routine_slot_editor_dialog"),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (conflictResult.hasConflict) {
                     Surface(
@@ -231,7 +239,7 @@ fun RoutineSlotEditorDialog(
                     text = tr("বার নির্বাচন করুন", "Select Weekday"),
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = UdbhashNavy
                 )
                 Row(
@@ -248,11 +256,12 @@ fun RoutineSlotEditorDialog(
                                 Text(
                                     UdbhashRoutineScheduleConstants.localizeWeekday(day, isBn),
                                     fontFamily = BengaliFontFamily,
-                                    fontSize = 11.sp
+                                    fontSize = 12.sp
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                                selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                                selectedLabelColor = UdbhashAccentInk
                             ),
                             modifier = Modifier.testTag("editor_weekday_$day")
                         )
@@ -266,22 +275,28 @@ fun RoutineSlotEditorDialog(
                     OutlinedTextField(
                         value = academicYear,
                         onValueChange = { academicYear = it },
-                        label = { Text(tr("শিক্ষাবর্ষ", "Academic Year"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
+                        label = { Text(tr("শিক্ষাবর্ষ", "Academic Year"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                         singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
                         modifier = Modifier
                             .weight(0.42f)
+                            .defaultMinSize(minHeight = 56.dp)
                             .testTag("editor_academic_year_input"),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(12.dp)
                     )
                     OutlinedTextField(
                         value = className,
                         onValueChange = { className = it },
-                        label = { Text(tr("শ্রেণি", "Class"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
+                        label = { Text(tr("শ্রেণি", "Class"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                         singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
                         modifier = Modifier
                             .weight(0.58f)
+                            .defaultMinSize(minHeight = 56.dp)
                             .testTag("editor_class_input"),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(12.dp)
                     )
                 }
 
@@ -292,22 +307,28 @@ fun RoutineSlotEditorDialog(
                     OutlinedTextField(
                         value = sectionName,
                         onValueChange = { sectionName = it },
-                        label = { Text(tr("শাখা", "Section"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
+                        label = { Text(tr("শাখা", "Section"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                         singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
                         modifier = Modifier
                             .weight(1f)
+                            .defaultMinSize(minHeight = 56.dp)
                             .testTag("editor_section_input"),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(12.dp)
                     )
                     OutlinedTextField(
                         value = periodName,
                         onValueChange = { periodName = it },
-                        label = { Text(tr("পিরিয়ড", "Period"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
+                        label = { Text(tr("পিরিয়ড", "Period"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                         singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
                         modifier = Modifier
                             .weight(1f)
+                            .defaultMinSize(minHeight = 56.dp)
                             .testTag("editor_period_input"),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(12.dp)
                     )
                 }
 
@@ -332,7 +353,7 @@ fun RoutineSlotEditorDialog(
                                     endTime = "11:45 AM"
                                 }
                             },
-                            label = { Text(displayPeriod, fontFamily = BengaliFontFamily, fontSize = 10.sp) }
+                            label = { Text(displayPeriod, fontFamily = BengaliFontFamily, fontSize = 12.sp) }
                         )
                     }
                 }
@@ -340,12 +361,12 @@ fun RoutineSlotEditorDialog(
                 // Break Period Toggle
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = UdbhashSoftSurface,
                     border = BorderStroke(1.dp, UdbhashCardBorder)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -354,13 +375,13 @@ fun RoutineSlotEditorDialog(
                                 text = tr("বিরতি / টিফিন পিরিয়ড", "Break / Tiffin Period"),
                                 fontFamily = BengaliFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp,
+                                fontSize = 13.sp,
                                 color = UdbhashNavy
                             )
                             Text(
                                 text = tr("সক্রিয় করলে শিক্ষকের প্রয়োজন হবে না", "No teacher assignment needed when enabled"),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 10.sp,
+                                fontSize = 12.sp,
                                 color = UdbhashSlateText
                             )
                         }
@@ -373,7 +394,7 @@ fun RoutineSlotEditorDialog(
                                 }
                             },
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = UdbhashWhiteText,
+                                checkedThumbColor = UdbhashPureWhite,
                                 checkedTrackColor = UdbhashCyan
                             ),
                             modifier = Modifier.testTag("editor_break_switch")
@@ -388,14 +409,17 @@ fun RoutineSlotEditorDialog(
                         Text(
                             text = if (isBreakPeriod) tr("বিরতির নাম", "Break Label") else tr("বিষয়ের নাম", "Subject Name"),
                             fontFamily = BengaliFontFamily,
-                            fontSize = 11.sp
+                            fontSize = 12.5.sp
                         )
                     },
                     singleLine = true,
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                         .testTag("editor_subject_input"),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(12.dp)
                 )
 
                 if (!isBreakPeriod && availableSubjects.isNotEmpty()) {
@@ -416,7 +440,7 @@ fun RoutineSlotEditorDialog(
                                         teacherName = subj.assignedTeacherName
                                     }
                                 },
-                                label = { Text(subName, fontFamily = BengaliFontFamily, fontSize = 10.sp) }
+                                label = { Text(subName, fontFamily = BengaliFontFamily, fontSize = 12.sp) }
                             )
                         }
                     }
@@ -429,12 +453,15 @@ fun RoutineSlotEditorDialog(
                             teacherName = it
                             teacherId = ""
                         },
-                        label = { Text(tr("নির্ধারিত শিক্ষক", "Assigned Teacher"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
+                        label = { Text(tr("নির্ধারিত শিক্ষক", "Assigned Teacher"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                         singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .defaultMinSize(minHeight = 56.dp)
                             .testTag("editor_teacher_input"),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(12.dp)
                     )
 
                     if (uiState.teachers.isNotEmpty()) {
@@ -451,7 +478,7 @@ fun RoutineSlotEditorDialog(
                                         teacherName = t.fullName
                                         teacherId = t.teacherId
                                     },
-                                    label = { Text(t.fullName, fontFamily = BengaliFontFamily, fontSize = 10.sp) }
+                                    label = { Text(t.fullName, fontFamily = BengaliFontFamily, fontSize = 12.sp) }
                                 )
                             }
                         }
@@ -465,44 +492,53 @@ fun RoutineSlotEditorDialog(
                     OutlinedTextField(
                         value = startTime,
                         onValueChange = { startTime = it },
-                        label = { Text(tr("শুরু (09:00 AM)", "Start (09:00 AM)"), fontFamily = BrandDisplayFontFamily, fontSize = 10.sp) },
+                        label = { Text(tr("শুরু (09:00 AM)", "Start (09:00 AM)"), fontFamily = BrandDisplayFontFamily, fontSize = 12.sp) },
                         singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
                         modifier = Modifier
                             .weight(1f)
+                            .defaultMinSize(minHeight = 56.dp)
                             .testTag("editor_start_time_input"),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(12.dp)
                     )
                     OutlinedTextField(
                         value = endTime,
                         onValueChange = { endTime = it },
-                        label = { Text(tr("শেষ (09:45 AM)", "End (09:45 AM)"), fontFamily = BrandDisplayFontFamily, fontSize = 10.sp) },
+                        label = { Text(tr("শেষ (09:45 AM)", "End (09:45 AM)"), fontFamily = BrandDisplayFontFamily, fontSize = 12.sp) },
                         singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
                         modifier = Modifier
                             .weight(1f)
+                            .defaultMinSize(minHeight = 56.dp)
                             .testTag("editor_end_time_input"),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(12.dp)
                     )
                 }
 
                 OutlinedTextField(
                     value = roomNumber,
                     onValueChange = { roomNumber = it },
-                    label = { Text(tr("কক্ষ নম্বর (ঐচ্ছিক, যেমন: রুম ৩০২)", "Room Number (Optional, e.g., Room 302)"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
+                    label = { Text(tr("কক্ষ নম্বর (ঐচ্ছিক, যেমন: রুম ৩০২)", "Room Number (Optional, e.g., Room 302)"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                     singleLine = true,
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                         .testTag("editor_room_input"),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(12.dp)
                 )
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = UdbhashSoftSurface,
                     border = BorderStroke(1.dp, UdbhashCardBorder)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -515,7 +551,7 @@ fun RoutineSlotEditorDialog(
                                 },
                                 fontFamily = BengaliFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp,
+                                fontSize = 13.sp,
                                 color = UdbhashNavy
                             )
                             Text(
@@ -524,7 +560,7 @@ fun RoutineSlotEditorDialog(
                                     "Visible to teachers, students, and guardians once published"
                                 ),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 10.sp,
+                                fontSize = 12.sp,
                                 color = UdbhashSlateText
                             )
                         }
@@ -532,7 +568,7 @@ fun RoutineSlotEditorDialog(
                             checked = publishImmediately,
                             onCheckedChange = { publishImmediately = it },
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = UdbhashWhiteText,
+                                checkedThumbColor = UdbhashOnPrimary,
                                 checkedTrackColor = UdbhashRoyalBlue
                             ),
                             modifier = Modifier.testTag("editor_publish_switch")
@@ -547,22 +583,25 @@ fun RoutineSlotEditorDialog(
                 enabled = !uiState.isSubmitting && !conflictResult.hasConflict,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = UdbhashRoyalBlue,
-                    contentColor = UdbhashWhiteText
+                    contentColor = UdbhashOnPrimary
                 ),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.testTag("editor_save_routine_button")
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("editor_save_routine_button")
             ) {
                 if (uiState.isSubmitting) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(16.dp),
-                        color = UdbhashWhiteText,
+                        color = UdbhashOnPrimary,
                         strokeWidth = 2.dp
                     )
                 } else {
                     Text(
                         text = if (isEditing) tr("হালনাগাদ করুন", "Update") else tr("সংরক্ষণ করুন", "Save"),
                         fontFamily = BengaliFontFamily,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
                     )
                 }
             }
@@ -570,9 +609,11 @@ fun RoutineSlotEditorDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.testTag("editor_cancel_routine_button")
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("editor_cancel_routine_button")
             ) {
-                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily)
+                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     )
@@ -603,12 +644,13 @@ fun CalendarEventEditorDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Text(
                 text = if (isEditing) tr("ক্যালেন্ডার ইভেন্ট সম্পাদনা", "Edit Calendar Event") else tr("নতুন একাডেমিক ইভেন্ট", "New Academic Event"),
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 17.sp,
+                fontSize = 18.sp,
                 color = UdbhashNavy
             )
         },
@@ -617,14 +659,15 @@ fun CalendarEventEditorDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
+                    .imePadding()
                     .testTag("calendar_event_editor_dialog"),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
                     text = tr("ইভেন্টের ধরন নির্বাচন করুন", "Select Event Category"),
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = UdbhashNavy
                 )
                 Row(
@@ -637,9 +680,10 @@ fun CalendarEventEditorDialog(
                         FilterChip(
                             selected = category == cat,
                             onClick = { category = cat },
-                            label = { Text(cat.localizedTitle(isBn), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
+                            label = { Text(cat.localizedTitle(isBn), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                                selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                                selectedLabelColor = UdbhashAccentInk
                             ),
                             modifier = Modifier.testTag("calendar_editor_cat_${cat.name}")
                         )
@@ -649,12 +693,15 @@ fun CalendarEventEditorDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text(tr("ইভেন্ট শিরোনাম", "Event Title"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
+                    label = { Text(tr("ইভেন্ট শিরোনাম", "Event Title"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                     singleLine = true,
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                         .testTag("calendar_editor_title_input"),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(12.dp)
                 )
 
                 Row(
@@ -664,54 +711,67 @@ fun CalendarEventEditorDialog(
                     OutlinedTextField(
                         value = eventDate,
                         onValueChange = { eventDate = it },
-                        label = { Text(tr("তারিখ (dd-MM-yyyy)", "Date (dd-MM-yyyy)"), fontFamily = BrandDisplayFontFamily, fontSize = 10.sp) },
+                        label = { Text(tr("তারিখ (dd-MM-yyyy)", "Date (dd-MM-yyyy)"), fontFamily = BrandDisplayFontFamily, fontSize = 12.sp) },
                         singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
                         modifier = Modifier
                             .weight(1f)
+                            .defaultMinSize(minHeight = 56.dp)
                             .testTag("calendar_editor_date_input"),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(12.dp)
                     )
                     OutlinedTextField(
                         value = endDate,
                         onValueChange = { endDate = it },
-                        label = { Text(tr("শেষ তারিখ (ঐচ্ছিক)", "End Date (Optional)"), fontFamily = BengaliFontFamily, fontSize = 10.sp) },
+                        label = { Text(tr("শেষ তারিখ (ঐচ্ছিক)", "End Date (Optional)"), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
                         singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
                         modifier = Modifier
                             .weight(1f)
+                            .defaultMinSize(minHeight = 56.dp)
                             .testTag("calendar_editor_end_date_input"),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(12.dp)
                     )
                 }
 
                 OutlinedTextField(
                     value = academicYear,
                     onValueChange = { academicYear = it },
-                    label = { Text(tr("শিক্ষাবর্ষ", "Academic Year"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
+                    label = { Text(tr("শিক্ষাবর্ষ", "Academic Year"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp),
+                    shape = RoundedCornerShape(12.dp)
                 )
 
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text(tr("বিস্তারিত বিবরণ", "Event Description"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
+                    label = { Text(tr("বিস্তারিত বিবরণ", "Event Description"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                     minLines = 2,
                     maxLines = 4,
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                         .testTag("calendar_editor_desc_input"),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(12.dp)
                 )
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = UdbhashSoftSurface,
                     border = BorderStroke(1.dp, UdbhashCardBorder)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -720,13 +780,13 @@ fun CalendarEventEditorDialog(
                                 text = tr("গুরুত্বপূর্ণ ইভেন্ট ও নোটিফিকেশন", "Important Event & Notification"),
                                 fontFamily = BengaliFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp,
+                                fontSize = 13.sp,
                                 color = UdbhashNavy
                             )
                             Text(
                                 text = tr("সকল ব্যবহারকারীকে বিজ্ঞপ্তি পাঠানো হবে", "All users will be notified"),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 10.sp,
+                                fontSize = 12.sp,
                                 color = UdbhashSlateText
                             )
                         }
@@ -734,7 +794,7 @@ fun CalendarEventEditorDialog(
                             checked = isImportant,
                             onCheckedChange = { isImportant = it },
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = UdbhashWhiteText,
+                                checkedThumbColor = UdbhashOnPrimary,
                                 checkedTrackColor = UdbhashRoyalBlue
                             ),
                             modifier = Modifier.testTag("calendar_editor_important_switch")
@@ -760,23 +820,31 @@ fun CalendarEventEditorDialog(
                     )
                 },
                 enabled = !isSubmitting && title.isNotBlank() && eventDate.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.testTag("calendar_editor_save_button")
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = UdbhashRoyalBlue,
+                    contentColor = UdbhashOnPrimary
+                ),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("calendar_editor_save_button")
             ) {
                 Text(
                     text = if (isEditing) tr("হালনাগাদ করুন", "Update") else tr("ইভেন্ট যুক্ত করুন", "Add Event"),
                     fontFamily = BengaliFontFamily,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
                 )
             }
         },
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.testTag("calendar_editor_cancel_button")
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("calendar_editor_cancel_button")
             ) {
-                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily)
+                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     )

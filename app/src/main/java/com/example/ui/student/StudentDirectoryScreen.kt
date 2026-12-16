@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -22,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.School
@@ -31,11 +34,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -49,18 +53,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.StudentRecord
 import com.example.ui.theme.BengaliFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
-import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.localizeClass
 import com.example.ui.theme.localizeSection
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 
 @Composable
 fun StudentDirectoryScreen(
@@ -86,7 +93,7 @@ fun StudentDirectoryScreen(
             FloatingActionButton(
                 onClick = onNavigateToAdmission,
                 containerColor = UdbhashRoyalBlue,
-                contentColor = UdbhashWhiteText,
+                contentColor = UdbhashOnPrimary,
                 modifier = androidx.compose.ui.Modifier.testTag("fab_new_admission")
             ) {
                 Row(
@@ -109,137 +116,160 @@ fun StudentDirectoryScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Header Title & Promotion Action
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 720.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Column {
-                    Text(
-                        text = tr("শিক্ষার্থী ডিরেক্টরি ও ব্যবস্থাপনা", "Student Directory & Management"),
-                        fontFamily = BengaliFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        color = UdbhashNavy
-                    )
-                    Text(
-                        text = tr(
-                            "সর্বমোট ${students.size} জন সক্রিয় শিক্ষার্থী তালিকাভুক্ত",
-                            "Total ${students.size} active students enrolled"
-                        ),
-                        fontFamily = BengaliFontFamily,
-                        fontSize = 13.sp,
-                        color = UdbhashSlateText
-                    )
-                }
-                Button(
-                    onClick = onNavigateToPromotion,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = UdbhashRoyalBlue,
-                        contentColor = UdbhashWhiteText
-                    ),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Icon(Icons.Rounded.SwapHoriz, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        tr("প্রমোশন", "Promote"),
-                        fontFamily = BengaliFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        color = UdbhashWhiteText
-                    )
-                }
-            }
-
-            // Search Bar
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = viewModel::setSearchQuery,
-                modifier = Modifier.fillMaxWidth().testTag("student_search_input"),
-                placeholder = {
-                    Text(
-                        tr(
-                            "নাম, স্টুডেন্ট আইডি বা ভর্তি নম্বর দিয়ে খুঁজুন...",
-                            "Search by name, student ID, or admission no..."
-                        ),
-                        fontFamily = BengaliFontFamily
-                    )
-                },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = UdbhashRoyalBlue) },
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = UdbhashRoyalBlue,
-                    unfocusedBorderColor = UdbhashCardBorder,
-                    focusedContainerColor = UdbhashPureWhite,
-                    unfocusedContainerColor = UdbhashPureWhite,
-                    focusedTextColor = UdbhashNavy,
-                    unfocusedTextColor = UdbhashNavy
-                ),
-                singleLine = true
-            )
-
-            // Class Filter Chips
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(classes) { cls ->
-                    val isSelected = selectedClass == cls
-                    Surface(
-                        modifier = Modifier.clickable { viewModel.setClassFilter(cls) },
-                        shape = RoundedCornerShape(20.dp),
-                        color = if (isSelected) UdbhashRoyalBlue else UdbhashPureWhite,
-                        border = BorderStroke(1.dp, if (isSelected) UdbhashRoyalBlue else UdbhashCardBorder)
-                    ) {
-                        Text(
-                            text = localizeClass(cls),
-                            fontFamily = BengaliFontFamily,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            fontSize = 12.sp,
-                            color = if (isSelected) UdbhashWhiteText else UdbhashNavy,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                        )
-                    }
-                }
-            }
-
-            // Feedback Banner if any
-            if (!feedback.isNullOrBlank()) {
-                Surface(
+                // Header Title & Promotion Action
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
-                    color = UdbhashCyan.copy(alpha = 0.2f),
-                    border = BorderStroke(1.dp, UdbhashCyan)
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(text = feedback!!, fontFamily = BengaliFontFamily, fontSize = 13.sp, color = UdbhashNavy)
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                         Text(
-                            text = "✕",
-                            modifier = Modifier.clickable { viewModel.clearFeedback() },
+                            text = tr("শিক্ষার্থী ডিরেক্টরি ও ব্যবস্থাপনা", "Student Directory & Management"),
+                            fontFamily = BengaliFontFamily,
                             fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
                             color = UdbhashNavy
                         )
+                        Text(
+                            text = tr(
+                                "সর্বমোট ${students.size} জন সক্রিয় শিক্ষার্থী তালিকাভুক্ত",
+                                "Total ${students.size} active students enrolled"
+                            ),
+                            fontFamily = BengaliFontFamily,
+                            fontSize = 13.5.sp,
+                            color = UdbhashSlateText
+                        )
+                    }
+                    Button(
+                        onClick = onNavigateToPromotion,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = UdbhashRoyalBlue,
+                            contentColor = UdbhashOnPrimary
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Icon(Icons.Rounded.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            tr("প্রমোশন", "Promote"),
+                            fontFamily = BengaliFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            color = UdbhashOnPrimary
+                        )
                     }
                 }
-            }
 
-            // Student Cards List
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 80.dp)
-            ) {
-                items(students) { student ->
-                    StudentCard(
-                        student = student,
-                        onClick = { onNavigateToProfile(student) }
-                    )
+                // Search Bar
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = viewModel::setSearchQuery,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
+                        .testTag("student_search_input"),
+                    textStyle = udbhashInputTextStyle(),
+                    placeholder = {
+                        Text(
+                            tr(
+                                "নাম, স্টুডেন্ট আইডি বা ভর্তি নম্বর দিয়ে খুঁজুন...",
+                                "Search by name, student ID, or admission no..."
+                            ),
+                            fontFamily = BengaliFontFamily,
+                            fontSize = 14.sp,
+                            color = UdbhashSlateText
+                        )
+                    },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = UdbhashAccentInk) },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = udbhashInputColors(),
+                    singleLine = true
+                )
+
+                // Class Filter Chips
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(classes) { cls ->
+                        val isSelected = selectedClass == cls
+                        Surface(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .defaultMinSize(minHeight = 44.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .clickable { viewModel.setClassFilter(cls) },
+                            shape = RoundedCornerShape(22.dp),
+                            color = if (isSelected) UdbhashRoyalBlue else UdbhashPureWhite,
+                            border = BorderStroke(1.dp, if (isSelected) UdbhashRoyalBlue else UdbhashCardBorder)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            ) {
+                                Text(
+                                    text = localizeClass(cls),
+                                    fontFamily = BengaliFontFamily,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 13.sp,
+                                    color = if (isSelected) UdbhashOnPrimary else UdbhashNavy
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Feedback Banner if any
+                if (!feedback.isNullOrBlank()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = UdbhashCyan.copy(alpha = 0.18f),
+                        border = BorderStroke(1.dp, UdbhashCyan)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = feedback!!,
+                                fontFamily = BengaliFontFamily,
+                                fontSize = 13.5.sp,
+                                color = UdbhashNavy,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = { viewModel.clearFeedback() }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = tr("বন্ধ করুন", "Dismiss"),
+                                    tint = UdbhashNavy
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Student Cards List
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 80.dp)
+                ) {
+                    items(students) { student ->
+                        StudentCard(
+                            student = student,
+                            onClick = { onNavigateToProfile(student) }
+                        )
+                    }
                 }
             }
         }
@@ -266,13 +296,13 @@ fun StudentCard(student: StudentRecord, onClick: () -> Unit) {
             Surface(
                 modifier = Modifier.size(50.dp),
                 shape = CircleShape,
-                color = UdbhashRoyalBlue.copy(alpha = 0.15f)
+                color = UdbhashAccentInk.copy(alpha = 0.15f)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.Person,
                         contentDescription = null,
-                        tint = UdbhashRoyalBlue,
+                        tint = UdbhashAccentInk,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -294,7 +324,7 @@ fun StudentCard(student: StudentRecord, onClick: () -> Unit) {
                         "ID: ${student.studentId} • Adm No: ${student.admissionNumber}"
                     ),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 12.sp,
+                    fontSize = 12.5.sp,
                     color = UdbhashSlateText
                 )
                 Spacer(modifier = Modifier.height(2.dp))
@@ -305,8 +335,8 @@ fun StudentCard(student: StudentRecord, onClick: () -> Unit) {
                     ),
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
-                    color = UdbhashRoyalBlue
+                    fontSize = 12.5.sp,
+                    color = UdbhashAccentInk
                 )
             }
 
@@ -316,22 +346,22 @@ fun StudentCard(student: StudentRecord, onClick: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = UdbhashCyan.copy(alpha = 0.2f)
                 ) {
                     Text(
                         text = tr("উপস্থিতি ${student.attendanceRate}", "Attendance ${student.attendanceRate}"),
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = UdbhashNavy,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
                 Text(
                     text = tr("জিপিএ: ${student.gpa}", "GPA: ${student.gpa}"),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = UdbhashSlateText
                 )
             }

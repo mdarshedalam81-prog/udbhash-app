@@ -8,14 +8,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -24,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,12 +39,13 @@ import com.example.model.UserRole
 import com.example.ui.auth.BannerTone
 import com.example.ui.auth.UdbhashStatusBanner
 import com.example.ui.theme.BengaliFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
-import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.isBengali
 import com.example.ui.theme.tr
 import com.google.firebase.FirebaseApp
@@ -72,21 +77,22 @@ fun AttendanceDashboardScreen(
 
     val availableTabs = remember(userRole) {
         when (userRole) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> listOf(
+            UserRole.ADMIN, UserRole.HEAD_TEACHER -> listOf(
                 AttendanceModuleTab.ADMIN_OVERVIEW,
                 AttendanceModuleTab.STUDENT_ATTENDANCE,
                 AttendanceModuleTab.TEACHER_ATTENDANCE,
                 AttendanceModuleTab.STAFF_ATTENDANCE,
                 AttendanceModuleTab.REPORTS_AUDIT
             )
-            UserRole.TEACHER -> listOf(
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> listOf(
                 AttendanceModuleTab.STUDENT_ATTENDANCE,
                 AttendanceModuleTab.MY_ATTENDANCE,
                 AttendanceModuleTab.REPORTS_AUDIT
             )
-            UserRole.STUDENT, UserRole.GUARDIAN, UserRole.STAFF -> listOf(
+            UserRole.GUARDIAN, UserRole.STAFF -> listOf(
                 AttendanceModuleTab.MY_ATTENDANCE
             )
+            UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> emptyList()
         }
     }
 
@@ -103,14 +109,14 @@ fun AttendanceDashboardScreen(
             border = BorderStroke(1.dp, UdbhashCardBorder)
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     text = tr("স্মার্ট উপস্থিতি ব্যবস্থাপনা", "Smart Attendance Management"),
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
+                    fontSize = 18.sp,
                     color = UdbhashNavy
                 )
                 Text(
@@ -119,7 +125,7 @@ fun AttendanceDashboardScreen(
                         "${userRole.titleEn} Portal • Academic Year ${uiState.selectedAcademicYear}"
                     ),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = UdbhashSlateText
                 )
 
@@ -131,21 +137,30 @@ fun AttendanceDashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         for (tab in availableTabs) {
+                            val selected = uiState.activeTab == tab
                             FilterChip(
-                                selected = uiState.activeTab == tab,
+                                selected = selected,
                                 onClick = { resolvedViewModel.selectTab(tab) },
                                 label = {
                                     Text(
                                         text = if (isBn) tab.titleBn else tab.titleEn,
                                         fontFamily = BengaliFontFamily,
-                                        fontWeight = if (uiState.activeTab == tab) FontWeight.Bold else FontWeight.Normal,
-                                        fontSize = 12.sp
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 12.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                                    selectedContainerColor = UdbhashRoyalBlue,
+                                    selectedLabelColor = UdbhashOnPrimary,
+                                    containerColor = UdbhashPureWhite,
+                                    labelColor = UdbhashNavy
                                 ),
-                                modifier = Modifier.testTag("attendance_tab_${tab.name}")
+                                border = BorderStroke(1.dp, if (selected) UdbhashRoyalBlue else UdbhashCardBorder),
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("attendance_tab_${tab.name}")
                             )
                         }
                     }
@@ -153,99 +168,128 @@ fun AttendanceDashboardScreen(
             }
         }
 
-        if (uiState.hasPendingLocalSync) {
-            AttendanceOfflineSyncBanner(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-            )
-        }
-
-        uiState.feedbackMessage?.let { msg ->
-            UdbhashStatusBanner(
-                message = msg,
-                tone = if (uiState.isErrorFeedback) BannerTone.ERROR else BannerTone.SUCCESS,
-                modifier = Modifier
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-                    .testTag("attendance_feedback_banner")
-            )
-        }
-
-        if (uiState.isLoading) {
-            Box(
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .testTag("attendance_loading"),
-                contentAlignment = Alignment.Center
+                    .widthIn(max = 760.dp)
             ) {
-                CircularProgressIndicator(color = UdbhashRoyalBlue)
-            }
-        } else {
-            when (uiState.activeTab) {
-                AttendanceModuleTab.ADMIN_OVERVIEW -> AdminAttendanceOverviewTab(
-                    uiState = uiState,
-                    onPreviousDay = { resolvedViewModel.shiftSelectedDate(-1) },
-                    onNextDay = { resolvedViewModel.shiftSelectedDate(1) },
-                    onTodayClick = { resolvedViewModel.selectDate(AttendanceDateUtils.todayDateStr()) },
-                    onNavigateTab = resolvedViewModel::selectTab
-                )
+                if (uiState.hasPendingLocalSync) {
+                    AttendanceOfflineSyncBanner(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                }
 
-                AttendanceModuleTab.STUDENT_ATTENDANCE -> StudentAttendanceTab(
-                    uiState = uiState,
-                    onSelectAcademicYear = resolvedViewModel::selectAcademicYear,
-                    onSelectClass = resolvedViewModel::selectClassName,
-                    onSelectSection = resolvedViewModel::selectSectionName,
-                    onPreviousDay = { resolvedViewModel.shiftSelectedDate(-1) },
-                    onNextDay = { resolvedViewModel.shiftSelectedDate(1) },
-                    onTodayClick = { resolvedViewModel.selectDate(AttendanceDateUtils.todayDateStr()) },
-                    onBulkStatus = resolvedViewModel::applyBulkStudentStatus,
-                    onStudentStatusChange = resolvedViewModel::setDraftStudentStatus,
-                    onSaveDraft = { resolvedViewModel.saveStudentAttendance(finalize = false) },
-                    onFinalizeAndNotify = { resolvedViewModel.saveStudentAttendance(finalize = true) },
-                    onCorrectStudent = resolvedViewModel::correctStudentAttendance
-                )
+                uiState.feedbackMessage?.let { msg ->
+                    UdbhashStatusBanner(
+                        message = msg,
+                        tone = if (uiState.isErrorFeedback) BannerTone.ERROR else BannerTone.SUCCESS,
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .testTag("attendance_feedback_banner")
+                    )
+                }
 
-                AttendanceModuleTab.TEACHER_ATTENDANCE -> TeacherAttendanceTab(
-                    uiState = uiState,
-                    onPreviousDay = { resolvedViewModel.shiftSelectedDate(-1) },
-                    onNextDay = { resolvedViewModel.shiftSelectedDate(1) },
-                    onTodayClick = { resolvedViewModel.selectDate(AttendanceDateUtils.todayDateStr()) },
-                    onRecordTeacherAttendance = { teacher, status, time, remarks, reason ->
-                        resolvedViewModel.recordTeacherAttendance(
-                            teacher = teacher,
-                            status = status,
-                            attendanceTime = time,
-                            remarks = remarks,
-                            correctionReason = reason
+                if (availableTabs.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AttendanceEmptyCard(
+                            icon = Icons.Rounded.Info,
+                            title = tr("অনুমোদিত নয়", "Access Restricted"),
+                            subtitle = tr(
+                                "এই ভূমিকার জন্য উপস্থিতি রেকর্ড ব্যবস্থাপনা প্রযোজ্য নয়।",
+                                "Attendance records are not accessible for this role."
+                            )
                         )
                     }
-                )
+                } else if (uiState.isLoading) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("attendance_loading"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = UdbhashAccentInk)
+                    }
+                } else {
+                    when (uiState.activeTab) {
+                        AttendanceModuleTab.ADMIN_OVERVIEW -> AdminAttendanceOverviewTab(
+                            uiState = uiState,
+                            onPreviousDay = { resolvedViewModel.shiftSelectedDate(-1) },
+                            onNextDay = { resolvedViewModel.shiftSelectedDate(1) },
+                            onTodayClick = { resolvedViewModel.selectDate(AttendanceDateUtils.todayDateStr()) },
+                            onNavigateTab = resolvedViewModel::selectTab
+                        )
 
-                AttendanceModuleTab.STAFF_ATTENDANCE -> StaffAttendanceTab(
-                    uiState = uiState,
-                    onSelectCategory = resolvedViewModel::selectStaffCategoryFilter,
-                    onPreviousDay = { resolvedViewModel.shiftSelectedDate(-1) },
-                    onNextDay = { resolvedViewModel.shiftSelectedDate(1) },
-                    onTodayClick = { resolvedViewModel.selectDate(AttendanceDateUtils.todayDateStr()) },
-                    onRecordStaffAttendance = { staff, status, time, remarks, reason ->
-                        resolvedViewModel.recordStaffAttendance(
-                            staff = staff,
-                            status = status,
-                            attendanceTime = time,
-                            remarks = remarks,
-                            correctionReason = reason
+                        AttendanceModuleTab.STUDENT_ATTENDANCE -> StudentAttendanceTab(
+                            uiState = uiState,
+                            onSelectAcademicYear = resolvedViewModel::selectAcademicYear,
+                            onSelectClass = resolvedViewModel::selectClassName,
+                            onSelectSection = resolvedViewModel::selectSectionName,
+                            onPreviousDay = { resolvedViewModel.shiftSelectedDate(-1) },
+                            onNextDay = { resolvedViewModel.shiftSelectedDate(1) },
+                            onTodayClick = { resolvedViewModel.selectDate(AttendanceDateUtils.todayDateStr()) },
+                            onBulkStatus = resolvedViewModel::applyBulkStudentStatus,
+                            onStudentStatusChange = resolvedViewModel::setDraftStudentStatus,
+                            onSaveDraft = { resolvedViewModel.saveStudentAttendance(finalize = false) },
+                            onFinalizeAndNotify = { resolvedViewModel.saveStudentAttendance(finalize = true) },
+                            onCorrectStudent = resolvedViewModel::correctStudentAttendance
+                        )
+
+                        AttendanceModuleTab.TEACHER_ATTENDANCE -> TeacherAttendanceTab(
+                            uiState = uiState,
+                            onPreviousDay = { resolvedViewModel.shiftSelectedDate(-1) },
+                            onNextDay = { resolvedViewModel.shiftSelectedDate(1) },
+                            onTodayClick = { resolvedViewModel.selectDate(AttendanceDateUtils.todayDateStr()) },
+                            onRecordTeacherAttendance = { teacher, status, time, remarks, reason ->
+                                resolvedViewModel.recordTeacherAttendance(
+                                    teacher = teacher,
+                                    status = status,
+                                    attendanceTime = time,
+                                    remarks = remarks,
+                                    correctionReason = reason
+                                )
+                            }
+                        )
+
+                        AttendanceModuleTab.STAFF_ATTENDANCE -> StaffAttendanceTab(
+                            uiState = uiState,
+                            onSelectCategory = resolvedViewModel::selectStaffCategoryFilter,
+                            onPreviousDay = { resolvedViewModel.shiftSelectedDate(-1) },
+                            onNextDay = { resolvedViewModel.shiftSelectedDate(1) },
+                            onTodayClick = { resolvedViewModel.selectDate(AttendanceDateUtils.todayDateStr()) },
+                            onRecordStaffAttendance = { staff, status, time, remarks, reason ->
+                                resolvedViewModel.recordStaffAttendance(
+                                    staff = staff,
+                                    status = status,
+                                    attendanceTime = time,
+                                    remarks = remarks,
+                                    correctionReason = reason
+                                )
+                            }
+                        )
+
+                        AttendanceModuleTab.REPORTS_AUDIT -> ReportsAndAuditTab(
+                            uiState = uiState,
+                            onSelectPeriod = resolvedViewModel::selectReportPeriod
+                        )
+
+                        AttendanceModuleTab.MY_ATTENDANCE -> PersonalAttendanceViewer(
+                            uiState = uiState,
+                            onSelectGuardianChild = resolvedViewModel::selectGuardianChild,
+                            onSelectPeriod = resolvedViewModel::selectReportPeriod
                         )
                     }
-                )
-
-                AttendanceModuleTab.REPORTS_AUDIT -> ReportsAndAuditTab(
-                    uiState = uiState,
-                    onSelectPeriod = resolvedViewModel::selectReportPeriod
-                )
-
-                AttendanceModuleTab.MY_ATTENDANCE -> PersonalAttendanceViewer(
-                    uiState = uiState,
-                    onSelectGuardianChild = resolvedViewModel::selectGuardianChild,
-                    onSelectPeriod = resolvedViewModel::selectReportPeriod
-                )
+                }
             }
         }
     }

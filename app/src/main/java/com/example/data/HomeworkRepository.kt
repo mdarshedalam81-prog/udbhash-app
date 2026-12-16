@@ -49,6 +49,7 @@ interface HomeworkRepository {
     fun getSectionsFlow(): Flow<List<SectionRecord>>
     fun getSubjectsFlow(): Flow<List<SubjectRecord>>
     fun getStudentsFlow(): Flow<List<StudentRecord>>
+    fun getStudentsForGuardianFlow(guardianMobile: String): Flow<List<StudentRecord>> = getStudentsFlow()
     fun getTeachersFlow(): Flow<List<TeacherRecord>>
 
     fun observeHomeworkAssignments(
@@ -208,6 +209,19 @@ class FirebaseHomeworkRepository(
                 emit(emptyList())
             }
 
+    override fun getStudentsForGuardianFlow(guardianMobile: String): Flow<List<StudentRecord>> {
+        val cleanMobile = guardianMobile.trim()
+        if (cleanMobile.length < 6) return flowOf(emptyList())
+        return db.collection("students")
+            .whereEqualTo("guardianMobile", cleanMobile)
+            .snapshots()
+            .map { it.toObjects(StudentRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
+            .catch { err ->
+                unwrapFailure(err, "students")
+                emit(emptyList())
+            }
+    }
+
     override fun getTeachersFlow(): Flow<List<TeacherRecord>> =
         db.collection("teachers").snapshots()
             .map { it.toObjects(TeacherRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
@@ -264,12 +278,12 @@ class FirebaseHomeworkRepository(
         teacherRecordId: String
     ): Flow<List<HomeworkAssignmentRecord>> {
         val flow = when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER -> {
                 assignmentsCol.snapshots().map { snap ->
                     snap.toObjects(HomeworkAssignmentRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                 }
             }
-            UserRole.TEACHER -> {
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                 val tid = teacherRecordId.ifBlank { profile.studentOrStaffId.orEmpty() }
                 teacherScopedFlow(
                     collection = assignmentsCol,
@@ -281,12 +295,12 @@ class FirebaseHomeworkRepository(
                         ?.copy(id = doc.id)
                 }.map { it.distinctBy { rec -> rec.id } }
             }
-            UserRole.STUDENT, UserRole.GUARDIAN -> {
+            UserRole.GUARDIAN -> {
                 assignmentsCol.whereEqualTo("isVisibleToStudents", true).snapshots().map { snap ->
                     snap.toObjects(HomeworkAssignmentRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                 }
             }
-            UserRole.STAFF -> return flowOf(emptyList())
+            UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> return flowOf(emptyList())
         }
 
         return flow
@@ -305,7 +319,7 @@ class FirebaseHomeworkRepository(
         teacherRecordId: String
     ): Flow<List<HomeworkSubmissionRecord>> {
         val flow = when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER -> {
                 submissionsCol.snapshots(MetadataChanges.INCLUDE).map { snap ->
                     snap.documents.mapNotNull { doc ->
                         doc.toObject(HomeworkSubmissionRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -313,7 +327,7 @@ class FirebaseHomeworkRepository(
                     }
                 }
             }
-            UserRole.TEACHER -> {
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                 val tid = teacherRecordId.ifBlank { profile.studentOrStaffId.orEmpty() }
                 teacherScopedFlow(
                     collection = submissionsCol,
@@ -325,31 +339,6 @@ class FirebaseHomeworkRepository(
                         ?.copy(id = doc.id, isPendingLocalSync = doc.metadata.hasPendingWrites())
                 }.map { it.distinctBy { rec -> rec.id } }
             }
-            UserRole.STUDENT -> {
-                val stuId = profile.studentOrStaffId?.trim().orEmpty()
-                val uid = auth.currentUser?.uid ?: profile.userId
-                val byStudentIdFlow = if (stuId.isNotEmpty()) {
-                    submissionsCol.whereEqualTo("studentId", stuId).snapshots(MetadataChanges.INCLUDE).map { snap ->
-                        snap.documents.mapNotNull { doc ->
-                            doc.toObject(HomeworkSubmissionRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                                ?.copy(id = doc.id, isPendingLocalSync = doc.metadata.hasPendingWrites())
-                        }
-                    }.catch { emit(emptyList()) }
-                } else flowOf(emptyList())
-
-                val byUidFlow = if (uid.isNotBlank()) {
-                    submissionsCol.whereEqualTo("studentUid", uid).snapshots(MetadataChanges.INCLUDE).map { snap ->
-                        snap.documents.mapNotNull { doc ->
-                            doc.toObject(HomeworkSubmissionRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                                ?.copy(id = doc.id, isPendingLocalSync = doc.metadata.hasPendingWrites())
-                        }
-                    }.catch { emit(emptyList()) }
-                } else flowOf(emptyList())
-
-                combine(byStudentIdFlow, byUidFlow) { a, b ->
-                    (a + b).distinctBy { it.id }
-                }
-            }
             UserRole.GUARDIAN -> {
                 val mobile = profile.mobileNumber.trim()
                 if (mobile.isEmpty()) return flowOf(emptyList())
@@ -360,7 +349,7 @@ class FirebaseHomeworkRepository(
                     }
                 }
             }
-            UserRole.STAFF -> return flowOf(emptyList())
+            UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> return flowOf(emptyList())
         }
 
         return flow
@@ -379,12 +368,12 @@ class FirebaseHomeworkRepository(
         teacherRecordId: String
     ): Flow<List<DigitalLearningMaterialRecord>> {
         val flow = when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER -> {
                 materialsCol.snapshots().map { snap ->
                     snap.toObjects(DigitalLearningMaterialRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                 }
             }
-            UserRole.TEACHER -> {
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                 val tid = teacherRecordId.ifBlank { profile.studentOrStaffId.orEmpty() }
                 teacherScopedFlow(
                     collection = materialsCol,
@@ -396,12 +385,12 @@ class FirebaseHomeworkRepository(
                         ?.copy(id = doc.id)
                 }.map { it.distinctBy { rec -> rec.id } }
             }
-            UserRole.STUDENT, UserRole.GUARDIAN -> {
+            UserRole.GUARDIAN -> {
                 materialsCol.whereEqualTo("isPublished", true).snapshots().map { snap ->
                     snap.toObjects(DigitalLearningMaterialRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                 }
             }
-            UserRole.STAFF -> return flowOf(emptyList())
+            UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> return flowOf(emptyList())
         }
 
         return flow
@@ -418,14 +407,14 @@ class FirebaseHomeworkRepository(
     ): Flow<List<HomeworkNotificationRecord>> {
         val uid = auth.currentUser?.uid ?: profile.userId
         val flow = when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER -> {
                 notificationsCol.snapshots()
                     .map { it.toObjects(HomeworkNotificationRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
             }
-            UserRole.TEACHER -> {
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                 val subFlow = if (uid.isNotBlank()) {
                     notificationsCol
-                        .whereArrayContains("targetRoles", "TEACHER")
+                        .whereArrayContains("targetRoles", role.name)
                         .whereEqualTo("targetTeacherUid", uid)
                         .snapshots()
                         .map { it.toObjects(HomeworkNotificationRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
@@ -433,33 +422,13 @@ class FirebaseHomeworkRepository(
                 } else flowOf(emptyList())
 
                 val hwFlow = notificationsCol
-                    .whereArrayContains("targetRoles", "TEACHER")
+                    .whereArrayContains("targetRoles", role.name)
                     .whereEqualTo("notificationType", HomeworkNotificationType.NEW_HOMEWORK.name)
                     .snapshots()
                     .map { it.toObjects(HomeworkNotificationRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
                     .catch { emit(emptyList()) }
 
                 combine(subFlow, hwFlow) { a, b -> (a + b).distinctBy { it.id.ifBlank { it.dedupeKey } } }
-            }
-            UserRole.STUDENT -> {
-                val stuId = profile.studentOrStaffId?.trim().orEmpty()
-                val personalFlow = if (stuId.isNotEmpty()) {
-                    notificationsCol
-                        .whereArrayContains("targetRoles", "STUDENT")
-                        .whereEqualTo("targetStudentId", stuId)
-                        .snapshots()
-                        .map { it.toObjects(HomeworkNotificationRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
-                        .catch { emit(emptyList()) }
-                } else flowOf(emptyList())
-
-                val newHwFlow = notificationsCol
-                    .whereArrayContains("targetRoles", "STUDENT")
-                    .whereEqualTo("notificationType", HomeworkNotificationType.NEW_HOMEWORK.name)
-                    .snapshots()
-                    .map { it.toObjects(HomeworkNotificationRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
-                    .catch { emit(emptyList()) }
-
-                combine(personalFlow, newHwFlow) { a, b -> (a + b).distinctBy { it.id.ifBlank { it.dedupeKey } } }
             }
             UserRole.GUARDIAN -> {
                 val mobile = profile.mobileNumber.trim()
@@ -481,7 +450,7 @@ class FirebaseHomeworkRepository(
 
                 combine(personalFlow, newHwFlow) { a, b -> (a + b).distinctBy { it.id.ifBlank { it.dedupeKey } } }
             }
-            UserRole.STAFF -> return flowOf(emptyList())
+            UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> return flowOf(emptyList())
         }
 
         return flow
@@ -550,7 +519,8 @@ class FirebaseHomeworkRepository(
                 val notifExists = runCatching { notifRef.get().await().exists() }.getOrDefault(false)
                 if (!notifExists) {
                     val targetRoles = buildList {
-                        add("STUDENT")
+                        add("CLASS_TEACHER")
+                        add("SUBJECT_TEACHER")
                         if (assignment.notifyGuardians) add("GUARDIAN")
                     }
                     val subjDisplay = assignment.localizedSubjectName()
@@ -734,7 +704,7 @@ class FirebaseHomeworkRepository(
                             "${submission.studentName} ($clsDisplay - রোল ${submission.rollNumber}) '${submission.homeworkTitle}' জমা দিয়েছেন (প্রচেষ্টা #$nextAttempt)।",
                             "${submission.studentName} ($clsDisplay - Roll ${submission.rollNumber}) submitted '${submission.homeworkTitle}' (Attempt #$nextAttempt)."
                         ),
-                        targetRoles = listOf("TEACHER", "SCHOOL_ADMIN"),
+                        targetRoles = listOf("SUBJECT_TEACHER", "CLASS_TEACHER", "HEAD_TEACHER", "ADMIN"),
                         targetStudentId = submission.studentId,
                         targetTeacherUid = submission.teacherUid,
                         className = submission.className,
@@ -846,8 +816,8 @@ class FirebaseHomeworkRepository(
                     "${submission.studentName}'s '${submission.homeworkTitle}' has been evaluated$marksPart$resubPart."
                 ),
                 targetRoles = buildList {
-                    add("STUDENT")
                     if (submission.guardianMobile.isNotBlank()) add("GUARDIAN")
+                    add("CLASS_TEACHER")
                 },
                 targetStudentId = submission.studentId,
                 guardianMobile = submission.guardianMobile,
@@ -908,7 +878,7 @@ class FirebaseHomeworkRepository(
                         "$subjDisplay ($clsDisplay) বাড়ির কাজটি ${assignment.dueDate} (${assignment.dueTime}) এর মধ্যে জমা দিন।",
                         "Please submit the $subjDisplay ($clsDisplay) homework by ${assignment.dueDate} (${assignment.dueTime})."
                     ),
-                    targetRoles = listOf("STUDENT", "GUARDIAN"),
+                    targetRoles = listOf("GUARDIAN", "CLASS_TEACHER"),
                     className = assignment.className,
                     subjectCode = assignment.subjectCode,
                     dueDate = assignment.dueDate
@@ -942,7 +912,7 @@ class FirebaseHomeworkRepository(
                                 "${stu.fullName} ($stuClassDisplay, রোল ${stu.rollNumber}) এখনো '${assignment.title}' জমা দেয়নি। শেষ তারিখ: ${assignment.dueDate}।",
                                 "${stu.fullName} ($stuClassDisplay, Roll ${stu.rollNumber}) has not submitted '${assignment.title}' yet. Due date: ${assignment.dueDate}."
                             ),
-                            targetRoles = listOf("GUARDIAN", "STUDENT"),
+                            targetRoles = listOf("GUARDIAN"),
                             targetStudentId = stu.studentId,
                             guardianMobile = stu.guardianMobile,
                             className = assignment.className,

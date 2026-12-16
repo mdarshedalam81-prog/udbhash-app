@@ -25,6 +25,7 @@ interface TeacherRepository {
     suspend fun addTeacher(teacher: TeacherRecord): Result<Unit>
     suspend fun updateTeacher(teacher: TeacherRecord): Result<Unit>
     suspend fun deactivateTeacher(teacherId: String): Result<Unit>
+    suspend fun updateTeacherPhoto(teacherId: String, photoUrl: String?): Result<Unit>
 }
 
 class FirebaseTeacherRepository(
@@ -120,6 +121,26 @@ class FirebaseTeacherRepository(
             Result.failure(root)
         }
     }
+
+    override suspend fun updateTeacherPhoto(teacherId: String, photoUrl: String?): Result<Unit> {
+        if (teacherId.isBlank()) {
+            return Result.failure(IllegalArgumentException("Teacher ID is required."))
+        }
+        val docRef = collection.document(teacherId)
+        return try {
+            requireSignedInUid()
+            docRef.update(
+                mapOf(
+                    "photoUrl" to (photoUrl ?: ""),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            val root = unwrapFailure(e, docRef.path, OperationType.UPDATE)
+            Result.failure(root)
+        }
+    }
 }
 
 class UnconfiguredTeacherRepository : TeacherRepository {
@@ -157,6 +178,11 @@ class UnconfiguredTeacherRepository : TeacherRepository {
 
     override suspend fun deactivateTeacher(teacherId: String): Result<Unit> {
         store.value = store.value.map { if (it.id == teacherId) it.copy(employmentStatus = "DEACTIVATED") else it }
+        return Result.success(Unit)
+    }
+
+    override suspend fun updateTeacherPhoto(teacherId: String, photoUrl: String?): Result<Unit> {
+        store.value = store.value.map { if (it.id == teacherId) it.copy(photoUrl = photoUrl) else it }
         return Result.success(Unit)
     }
 }

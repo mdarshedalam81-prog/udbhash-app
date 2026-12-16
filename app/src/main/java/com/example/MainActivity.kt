@@ -27,6 +27,7 @@ import com.example.data.DataStoreAuthPreferencesRepository
 import com.example.data.DataStoreLanguagePreferencesRepository
 import com.example.data.DataStoreOnboardingPreferencesRepository
 import com.example.data.DataStoreThemePreferencesRepository
+import com.example.data.DataStoreVoicePreferencesRepository
 import com.example.data.FirebaseSchoolUserRepository
 import com.example.data.RetrofitSchoolServerAuthClient
 import com.example.data.SharedPendingRegistrationDraftStore
@@ -59,8 +60,8 @@ class MainActivity : ComponentActivity() {
     val authPreferencesRepository = DataStoreAuthPreferencesRepository(appContext)
     val languagePreferencesRepository = DataStoreLanguagePreferencesRepository(appContext)
     val themePreferencesRepository = DataStoreThemePreferencesRepository(appContext)
+    val voicePreferencesRepository = DataStoreVoicePreferencesRepository(appContext)
     val userRepository = FirebaseSchoolUserRepository(appContext)
-    val serverAuthClient = RetrofitSchoolServerAuthClient()
 
     setContent {
       val selectedLanguage by languagePreferencesRepository.selectedLanguage
@@ -120,7 +121,8 @@ class MainActivity : ComponentActivity() {
           when (route) {
             is StartupRoute.Splash -> {
               SplashScreen(
-                onSplashFinished = startupViewModel::onSplashFinished
+                onSplashFinished = startupViewModel::onSplashFinished,
+                voicePreferencesRepository = voicePreferencesRepository
               )
             }
 
@@ -131,6 +133,7 @@ class MainActivity : ComponentActivity() {
             }
 
             is StartupRoute.Login -> {
+              val serverAuthClient = remember { RetrofitSchoolServerAuthClient() }
               val authViewModel: AuthViewModel = viewModel(
                 factory = AuthViewModel.Factory(
                   userRepository = userRepository,

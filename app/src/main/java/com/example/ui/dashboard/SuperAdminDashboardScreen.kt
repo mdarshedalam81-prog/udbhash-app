@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,6 +55,7 @@ import com.example.R
 import com.example.model.SchoolUserProfile
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashActionSuccess
 import com.example.ui.theme.UdbhashAmber
 import com.example.ui.theme.UdbhashBrandDark
@@ -62,6 +65,7 @@ import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashCyanBright
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -76,6 +80,12 @@ fun SuperAdminDashboardScreen(
     profile: SchoolUserProfile,
     onSignOutClick: () -> Unit,
     onOpenNoticeBoard: () -> Unit = {},
+    onOpenSchoolManagement: () -> Unit = {},
+    onOpenAdministrators: () -> Unit = {},
+    activeNoticesCount: Int? = null,
+    activeExaminationsCount: Int? = null,
+    activeHomeworkCount: Int? = null,
+    showTopBar: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -83,72 +93,82 @@ fun SuperAdminDashboardScreen(
             .fillMaxSize()
             .testTag("super_admin_dashboard_screen"),
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Surface(
-                            modifier = Modifier.size(36.dp),
-                            shape = RoundedCornerShape(10.dp),
-                            color = UdbhashPureWhite,
-                            border = BorderStroke(1.dp, UdbhashCardBorder)
+            if (showTopBar) {
+                TopAppBar(
+                    title = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.udbhash_app_icon_1796696575306),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(2.dp)
-                                    .clip(RoundedCornerShape(8.dp)),
-                                contentScale = ContentScale.Fit
-                            )
+                            Surface(
+                                modifier = Modifier.size(36.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                color = UdbhashPureWhite,
+                                border = BorderStroke(1.dp, UdbhashCardBorder)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.udbhash_app_icon_1796696575306),
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(2.dp)
+                                        .clip(RoundedCornerShape(8.dp)),
+                                    contentScale = ContentScale.Fit
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = tr("উদ্ভাস — অ্যাডমিন", "UDBHASH — Admin"),
+                                    fontFamily = BengaliFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = UdbhashNavy
+                                )
+                                Text(
+                                    text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয় • কেন্দ্রীয় নিয়ন্ত্রণ", "Ujangram Secondary School • Central Control"),
+                                    fontFamily = BengaliFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    color = UdbhashAccentInk
+                                )
+                            }
                         }
-                        Column {
-                            Text(
-                                text = tr("উদ্ভাস — সুপার অ্যাডমিন", "UDBHASH — Super Admin"),
-                                fontFamily = BengaliFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                color = UdbhashNavy
-                            )
-                            Text(
-                                text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয় • কেন্দ্রীয় নিয়ন্ত্রণ", "Ujangram Secondary School • Central Control"),
-                                fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
-                                color = UdbhashRoyalBlue
-                            )
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = onSignOutClick,
+                            modifier = Modifier.testTag("super_admin_sign_out_button")
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = localizedString(id = R.string.sign_out_button), tint = UdbhashNavy)
                         }
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = onSignOutClick,
-                        modifier = Modifier.testTag("super_admin_sign_out_button")
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = localizedString(id = R.string.sign_out_button), tint = UdbhashNavy)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = UdbhashPureWhite)
-            )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = UdbhashPureWhite)
+                )
+            }
         },
         containerColor = UdbhashCanvas
     ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter
+        ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .widthIn(max = 720.dp)
                 .testTag("super_admin_dashboard_list"),
-            contentPadding = PaddingValues(14.dp),
+            contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = UdbhashBrandDark,
-                    border = BorderStroke(1.dp, UdbhashBrandDivider)
+                    shape = RoundedCornerShape(26.dp),
+                    color = UdbhashPureWhite,
+                    border = BorderStroke(1.dp, UdbhashCardBorder),
+                    shadowElevation = 2.dp
                 ) {
                     Box(
                         modifier = Modifier.padding(18.dp)
@@ -160,48 +180,53 @@ fun SuperAdminDashboardScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(
+                                    modifier = Modifier.weight(1f),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     Surface(
                                         modifier = Modifier.size(46.dp),
-                                        shape = CircleShape,
-                                        color = UdbhashCyanBright.copy(alpha = 0.2f)
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = com.example.ui.theme.IconPurple.copy(alpha = 0.12f)
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 imageVector = Icons.Rounded.AdminPanelSettings,
                                                 contentDescription = null,
-                                                tint = UdbhashCyanBright,
+                                                tint = com.example.ui.theme.IconPurple,
                                                 modifier = Modifier.size(26.dp)
                                             )
                                         }
                                     }
                                     Column {
                                         Text(
-                                            text = tr("সুপার অ্যাডমিনিস্ট্রেটর", "Super Administrator"),
+                                            text = tr("সিস্টেম অ্যাডমিনিস্ট্রেটর", "System Administrator"),
                                             fontFamily = BengaliFontFamily,
                                             fontSize = 12.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = UdbhashCyanBright
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = com.example.ui.theme.IconPurple
                                         )
                                         Text(
-                                            text = profile.fullName.ifBlank { tr("সিস্টেম রুট", "System Root") },
+                                            text = profile.fullName.ifBlank { tr("অ্যাডমিন", "Admin") },
                                             fontFamily = BengaliFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 18.sp,
-                                            color = UdbhashWhiteText
+                                            color = UdbhashNavy
                                         )
                                     }
                                 }
-                                Surface(shape = RoundedCornerShape(8.dp), color = UdbhashActionSuccess) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = com.example.ui.theme.UdbhashRolePillBg,
+                                    border = BorderStroke(1.dp, com.example.ui.theme.UdbhashRolePillBorder)
+                                ) {
                                     Text(
                                         text = tr("সিস্টেম সক্রিয়", "SYSTEM ACTIVE"),
                                         fontFamily = BengaliFontFamily,
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = UdbhashWhiteText,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        color = UdbhashRoyalBlue,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                     )
                                 }
                             }
@@ -216,24 +241,28 @@ fun SuperAdminDashboardScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     SuperAdminMetricCard(
-                        title = tr("অনুমোদিত স্কুল", "Approved Schools"),
-                        value = tr("২৪ টি", "24"),
+                        title = tr("প্রতিষ্ঠান কোড", "School Code"),
+                        value = profile.schoolCode.ifBlank { "—" },
                         icon = Icons.Rounded.Apartment,
-                        color = UdbhashRoyalBlue,
+                        color = com.example.ui.theme.IconBlue,
                         modifier = Modifier.weight(1f)
                     )
                     SuperAdminMetricCard(
-                        title = tr("মোট ইউজার", "Total Users"),
-                        value = tr("১২,৪৮০ জন", "12,480"),
-                        icon = Icons.Rounded.Group,
-                        color = UdbhashCyan,
+                        title = tr("সক্রিয় নোটিশ", "Active Notices"),
+                        value = activeNoticesCount?.toString() ?: "—",
+                        icon = Icons.Rounded.Campaign,
+                        color = com.example.ui.theme.IconPurple,
                         modifier = Modifier.weight(1f)
                     )
                     SuperAdminMetricCard(
-                        title = tr("সার্ভার হেলথ", "Server Health"),
-                        value = tr("৯৯.৯%", "99.9%"),
+                        title = tr("পরীক্ষা / কাজ", "Exams / HW"),
+                        value = if (activeExaminationsCount != null && activeHomeworkCount != null) {
+                            "$activeExaminationsCount / $activeHomeworkCount"
+                        } else {
+                            "—"
+                        },
                         icon = Icons.Rounded.Dns,
-                        color = UdbhashSuccessGreen,
+                        color = com.example.ui.theme.IconGreen,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -252,18 +281,26 @@ fun SuperAdminDashboardScreen(
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(26.dp),
                     color = UdbhashPureWhite,
                     border = BorderStroke(1.dp, UdbhashCardBorder),
                     shadowElevation = 2.dp
                 ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Rounded.Security, contentDescription = null, tint = UdbhashRoyalBlue)
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Surface(
+                                modifier = Modifier.size(38.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                color = com.example.ui.theme.IconTeal.copy(alpha = 0.12f)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Rounded.Security, contentDescription = null, tint = com.example.ui.theme.IconTeal, modifier = Modifier.size(22.dp))
+                                }
+                            }
                             Text(
                                 text = tr("জিরো-ট্রাস্ট ডাটাবেস নিরাপত্তা কার্যকর", "Firestore Zero-Trust Security Active"),
                                 fontFamily = BengaliFontFamily,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
                                 color = UdbhashNavy
                             )
@@ -284,14 +321,22 @@ fun SuperAdminDashboardScreen(
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(26.dp),
                     color = UdbhashPureWhite,
                     border = BorderStroke(1.dp, UdbhashCardBorder),
                     shadowElevation = 2.dp
                 ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Rounded.Campaign, contentDescription = null, tint = UdbhashRoyalBlue)
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Surface(
+                                modifier = Modifier.size(38.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                color = com.example.ui.theme.IconRed.copy(alpha = 0.12f)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Rounded.Campaign, contentDescription = null, tint = com.example.ui.theme.IconRed, modifier = Modifier.size(22.dp))
+                                }
+                            }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = tr("সিস্টেম-ওয়াইড ও স্কুল নোটিশ বোর্ড", "System-Wide & School Notice Board"),
@@ -310,24 +355,29 @@ fun SuperAdminDashboardScreen(
                         }
                         Button(
                             onClick = onOpenNoticeBoard,
-                            colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
-                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = UdbhashRoyalBlue,
+                                contentColor = UdbhashOnPrimary
+                            ),
+                            shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("sa_open_notice_board_button")
                         ) {
-                            Icon(Icons.Rounded.Campaign, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Campaign, contentDescription = null, tint = UdbhashOnPrimary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = tr("স্মার্ট নোটিশ বোর্ড খুলুন", "Open Smart Notice Board"),
                                 fontFamily = BengaliFontFamily,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Bold,
+                                color = UdbhashOnPrimary
                             )
                         }
                     }
                 }
             }
+        }
         }
     }
 }
@@ -342,23 +392,23 @@ private fun SuperAdminMetricCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(26.dp),
         color = UdbhashPureWhite,
         border = BorderStroke(1.dp, UdbhashCardBorder),
         shadowElevation = 2.dp
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(
-                modifier = Modifier.size(36.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = color.copy(alpha = 0.12f)
+                modifier = Modifier.size(42.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = color.copy(alpha = 0.10f)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+                    Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
                 }
             }
-            Text(text = value, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = UdbhashNavy)
-            Text(text = title, fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashSlateText)
+            Text(text = value, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = UdbhashNavy)
+            Text(text = title, fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
         }
     }
 }

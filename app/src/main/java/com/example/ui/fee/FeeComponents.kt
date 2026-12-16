@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,6 +68,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.FeeCategory
@@ -80,8 +84,10 @@ import com.example.ui.theme.UdbhashActionSuccess
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerRed
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashNavyLight
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -95,6 +101,8 @@ import com.example.ui.theme.localizeMonthYear
 import com.example.ui.theme.localizeSection
 import com.example.ui.theme.tr
 import com.example.ui.theme.trStatic
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 import java.util.Locale
 
 /**
@@ -122,7 +130,7 @@ fun PaymentStatusChip(status: PaymentStatus, modifier: Modifier = Modifier) {
                 text = tr(status.titleBn, status.titleEn),
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = status.primaryColor
             )
         }
@@ -142,36 +150,47 @@ fun DigitalMoneyReceiptDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = { FeeReceiptPrintHelper.shareReceiptText(context, receipt) },
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, UdbhashRoyalBlue),
-                    modifier = Modifier.testTag("btn_share_receipt")
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, UdbhashAccentInk),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("btn_share_receipt")
                 ) {
-                    Icon(Icons.Rounded.Share, contentDescription = null, tint = UdbhashRoyalBlue, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.Share, contentDescription = null, tint = UdbhashAccentInk, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(tr("শেয়ার", "Share"), fontFamily = BengaliFontFamily, color = UdbhashRoyalBlue, fontSize = 12.sp)
+                    Text(tr("শেয়ার", "Share"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, color = UdbhashAccentInk, fontSize = 12.5.sp)
                 }
                 Button(
                     onClick = { FeeReceiptPrintHelper.printReceipt(context, receipt, invoice) },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = UdbhashRoyalBlue,
-                        contentColor = UdbhashWhiteText
+                        contentColor = UdbhashOnPrimary
                     ),
-                    modifier = Modifier.testTag("btn_print_receipt")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("btn_print_receipt")
                 ) {
-                    Icon(Icons.Rounded.Print, contentDescription = null, tint = UdbhashWhiteText, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.Print, contentDescription = null, tint = UdbhashOnPrimary, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(tr("প্রিন্ট / PDF", "Print / PDF"), fontFamily = BengaliFontFamily, color = UdbhashWhiteText, fontSize = 12.sp)
+                    Text(tr("প্রিন্ট / PDF", "Print / PDF"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, color = UdbhashOnPrimary, fontSize = 12.5.sp)
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag("btn_close_receipt")) {
-                Text(tr("বন্ধ করুন", "Close"), fontFamily = BengaliFontFamily, color = UdbhashSlateText)
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("btn_close_receipt")
+            ) {
+                Text(tr("বন্ধ করুন", "Close"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, color = UdbhashSlateText)
             }
         },
         title = {
@@ -180,7 +199,7 @@ fun DigitalMoneyReceiptDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
                         text = tr("ডিজিটাল মানি রিসিট", "Digital Money Receipt"),
                         fontFamily = BengaliFontFamily,
@@ -192,7 +211,7 @@ fun DigitalMoneyReceiptDialog(
                         text = "${tr("রিসিট নং:", "Receipt No:")} ${receipt.receiptNumber}",
                         fontFamily = BrandDisplayFontFamily,
                         fontSize = 12.sp,
-                        color = UdbhashRoyalBlue
+                        color = UdbhashAccentInk
                     )
                 }
                 Surface(
@@ -203,9 +222,9 @@ fun DigitalMoneyReceiptDialog(
                     Text(
                         text = tr("✓ পরিশোধিত", "✓ PAID"),
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = UdbhashSuccessGreen,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
             }
@@ -232,15 +251,15 @@ fun DigitalMoneyReceiptDialog(
                             text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School"),
                             fontFamily = BengaliFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
+                            fontSize = 14.5.sp,
                             color = UdbhashNavy,
                             textAlign = TextAlign.Center
                         )
                         Text(
                             text = tr("উদ্ভাস ডিজিটাল মানি রিসিট ও ভাউচার", "UDBHASH Digital Money Receipt & Voucher"),
                             fontFamily = BengaliFontFamily,
-                            fontSize = 11.sp,
-                            color = UdbhashRoyalBlue
+                            fontSize = 12.sp,
+                            color = UdbhashAccentInk
                         )
                     }
                 }
@@ -301,7 +320,7 @@ fun DigitalMoneyReceiptDialog(
                     Text(
                         text = tr("ডিজিটাল সিগনেচার দ্বারা সংরক্ষিত ও অনুমোদিত", "Secured & Verified by Digital Signature"),
                         fontFamily = BengaliFontFamily,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         color = UdbhashSlateText
                     )
                 }
@@ -316,8 +335,9 @@ private fun ReceiptDetailRow(label: String, value: String) {
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(text = label, fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashSlateText)
-        Text(text = value, fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = UdbhashNavy)
+        Text(text = label, fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(text = value, fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = UdbhashNavy, textAlign = TextAlign.End)
     }
 }
 
@@ -347,6 +367,8 @@ fun PaymentCollectionDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         confirmButton = {
             Button(
                 onClick = {
@@ -375,8 +397,10 @@ fun PaymentCollectionDialog(
                     containerColor = UdbhashActionSuccess,
                     contentColor = UdbhashWhiteText
                 ),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.testTag("btn_confirm_payment_submit")
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("btn_confirm_payment_submit")
             ) {
                 Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = UdbhashWhiteText, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
@@ -389,8 +413,13 @@ fun PaymentCollectionDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag("btn_cancel_payment")) {
-                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, color = UdbhashSlateText)
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("btn_cancel_payment")
+            ) {
+                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, color = UdbhashSlateText)
             }
         },
         title = {
@@ -406,7 +435,8 @@ fun PaymentCollectionDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .imePadding(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Invoice Brief
@@ -446,36 +476,38 @@ fun PaymentCollectionDialog(
                     Surface(
                         modifier = Modifier
                             .weight(1f)
+                            .heightIn(min = 48.dp)
                             .clickable { paymentType = "FULL" },
                         shape = RoundedCornerShape(10.dp),
-                        color = if (paymentType == "FULL") UdbhashRoyalBlue.copy(alpha = 0.12f) else UdbhashPureWhite,
-                        border = BorderStroke(1.dp, if (paymentType == "FULL") UdbhashRoyalBlue else UdbhashCardBorder)
+                        color = if (paymentType == "FULL") UdbhashAccentInk.copy(alpha = 0.12f) else UdbhashPureWhite,
+                        border = BorderStroke(1.dp, if (paymentType == "FULL") UdbhashAccentInk else UdbhashCardBorder)
                     ) {
                         Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(
                                 selected = paymentType == "FULL",
                                 onClick = { paymentType = "FULL" },
-                                colors = RadioButtonDefaults.colors(selectedColor = UdbhashRoyalBlue)
+                                colors = RadioButtonDefaults.colors(selectedColor = UdbhashAccentInk)
                             )
-                            Text(tr("সম্পূর্ণ", "Full"), fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashNavy)
+                            Text(tr("সম্পূর্ণ", "Full"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp, color = UdbhashNavy)
                         }
                     }
 
                     Surface(
                         modifier = Modifier
                             .weight(1f)
+                            .heightIn(min = 48.dp)
                             .clickable { paymentType = "PARTIAL" },
                         shape = RoundedCornerShape(10.dp),
-                        color = if (paymentType == "PARTIAL") UdbhashRoyalBlue.copy(alpha = 0.12f) else UdbhashPureWhite,
-                        border = BorderStroke(1.dp, if (paymentType == "PARTIAL") UdbhashRoyalBlue else UdbhashCardBorder)
+                        color = if (paymentType == "PARTIAL") UdbhashAccentInk.copy(alpha = 0.12f) else UdbhashPureWhite,
+                        border = BorderStroke(1.dp, if (paymentType == "PARTIAL") UdbhashAccentInk else UdbhashCardBorder)
                     ) {
                         Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(
                                 selected = paymentType == "PARTIAL",
                                 onClick = { paymentType = "PARTIAL" },
-                                colors = RadioButtonDefaults.colors(selectedColor = UdbhashRoyalBlue)
+                                colors = RadioButtonDefaults.colors(selectedColor = UdbhashAccentInk)
                             )
-                            Text(tr("আংশিক", "Partial"), fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashNavy)
+                            Text(tr("আংশিক", "Partial"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp, color = UdbhashNavy)
                         }
                     }
                 }
@@ -484,13 +516,16 @@ fun PaymentCollectionDialog(
                     OutlinedTextField(
                         value = partialAmountStr,
                         onValueChange = { partialAmountStr = it },
-                        label = { Text(tr("পরিশোধের পরিমাণ (৳)", "Payment Amount (৳)"), fontFamily = BengaliFontFamily) },
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        label = { Text(tr("পরিশোধের পরিমাণ (৳)", "Payment Amount (৳)"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                         placeholder = { Text(tr("যেমন: ১০০০", "e.g., 1000"), fontFamily = BengaliFontFamily) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .defaultMinSize(minHeight = 56.dp)
                             .testTag("input_partial_amount"),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         singleLine = true
                     )
                 }
@@ -512,21 +547,23 @@ fun PaymentCollectionDialog(
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
+                                .heightIn(min = 48.dp)
                                 .clickable { selectedMethod = method },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(10.dp),
                             color = if (isSel) method.brandColor.copy(alpha = 0.12f) else UdbhashSoftSurface,
                             border = BorderStroke(1.dp, if (isSel) method.brandColor else UdbhashCardBorder)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(vertical = 8.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                            Box(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = tr(method.titleBn, method.titleEn),
                                     fontFamily = BengaliFontFamily,
-                                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
-                                    fontSize = 11.sp,
-                                    color = if (isSel) method.brandColor else UdbhashNavy
+                                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 12.sp,
+                                    color = if (isSel) method.brandColor else UdbhashNavy,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
@@ -542,21 +579,23 @@ fun PaymentCollectionDialog(
                             Surface(
                                 modifier = Modifier
                                     .weight(1f)
+                                    .heightIn(min = 48.dp)
                                     .clickable { selectedMethod = method },
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(10.dp),
                                 color = if (isSel) method.brandColor.copy(alpha = 0.12f) else UdbhashSoftSurface,
                                 border = BorderStroke(1.dp, if (isSel) method.brandColor else UdbhashCardBorder)
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(vertical = 8.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = tr(method.titleBn, method.titleEn),
                                         fontFamily = BengaliFontFamily,
-                                        fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
-                                        fontSize = 11.sp,
-                                        color = if (isSel) method.brandColor else UdbhashNavy
+                                        fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 12.sp,
+                                        color = if (isSel) method.brandColor else UdbhashNavy,
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
@@ -568,23 +607,29 @@ fun PaymentCollectionDialog(
                     OutlinedTextField(
                         value = trxIdStr,
                         onValueChange = { trxIdStr = it },
-                        label = { Text(tr("ট্রানজেকশন আইডি", "Transaction ID (TrxID)"), fontFamily = BengaliFontFamily) },
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        label = { Text(tr("ট্রানজেকশন আইডি", "Transaction ID (TrxID)"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                         placeholder = { Text(tr("যেমন: 9K4M82PQX (খালি রাখলে স্বয়ংক্রিয় হবে)", "e.g., 9K4M82PQX (auto if blank)"), fontFamily = BengaliFontFamily) },
                         modifier = Modifier
                             .fillMaxWidth()
+                            .defaultMinSize(minHeight = 56.dp)
                             .testTag("input_payment_trxid"),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         singleLine = true
                     )
                     OutlinedTextField(
                         value = senderPhoneStr,
                         onValueChange = { senderPhoneStr = it },
-                        label = { Text(tr("প্রেরক মোবাইল নম্বর", "Sender Mobile Number"), fontFamily = BengaliFontFamily) },
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        label = { Text(tr("প্রেরক মোবাইল নম্বর", "Sender Mobile Number"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .defaultMinSize(minHeight = 56.dp)
                             .testTag("input_payment_sender_phone"),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         singleLine = true
                     )
                 }
@@ -593,9 +638,13 @@ fun PaymentCollectionDialog(
                     OutlinedTextField(
                         value = bankNameStr,
                         onValueChange = { bankNameStr = it },
-                        label = { Text(tr("ব্যাংকের নাম ও শাখা", "Bank Name & Branch"), fontFamily = BengaliFontFamily) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        label = { Text(tr("ব্যাংকের নাম ও শাখা", "Bank Name & Branch"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 56.dp),
+                        shape = RoundedCornerShape(12.dp),
                         singleLine = true
                     )
                 }
@@ -603,15 +652,19 @@ fun PaymentCollectionDialog(
                 OutlinedTextField(
                     value = remarksStr,
                     onValueChange = { remarksStr = it },
-                    label = { Text(tr("মন্তব্য (ঐচ্ছিক)", "Remarks (Optional)"), fontFamily = BengaliFontFamily) },
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    label = { Text(tr("মন্তব্য (ঐচ্ছিক)", "Remarks (Optional)"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                     placeholder = { Text(tr("যেমন: ১ম কিস্তি জমা", "e.g., 1st installment"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp),
+                    shape = RoundedCornerShape(12.dp),
                     singleLine = true
                 )
 
                 errorMessage?.let { err ->
-                    Text(text = err, color = UdbhashDangerRed, fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                    Text(text = err, color = UdbhashDangerRed, fontFamily = BengaliFontFamily, fontSize = 12.5.sp)
                 }
             }
         }
@@ -641,6 +694,8 @@ fun AddFeeHeadDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         confirmButton = {
             Button(
                 onClick = {
@@ -659,17 +714,22 @@ fun AddFeeHeadDialog(
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = UdbhashRoyalBlue,
-                    contentColor = UdbhashWhiteText
+                    contentColor = UdbhashOnPrimary
                 ),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.testTag("btn_save_fee_head")
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("btn_save_fee_head")
             ) {
-                Text(tr("সংরক্ষণ করুন", "Save"), fontFamily = BengaliFontFamily, color = UdbhashWhiteText)
+                Text(tr("সংরক্ষণ করুন", "Save"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, color = UdbhashOnPrimary)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, color = UdbhashSlateText)
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, color = UdbhashSlateText)
             }
         },
         title = {
@@ -685,36 +745,43 @@ fun AddFeeHeadDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .imePadding(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Category Selector
-                Text(tr("ফি বিভাগ / ক্যাটাগরি:", "Fee Category:"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = UdbhashNavy)
+                Text(tr("ফি বিভাগ / ক্যাটাগরি:", "Fee Category:"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, color = UdbhashNavy)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     listOf(FeeCategory.TUITION, FeeCategory.EXAMINATION, FeeCategory.SESSION_CHARGE).forEach { cat ->
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
+                                .heightIn(min = 48.dp)
                                 .clickable {
                                     category = cat
                                     if (nameBn.isBlank()) nameBn = cat.titleBn
                                     if (nameEn.isBlank()) nameEn = cat.titleEn
                                 },
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (category == cat) UdbhashRoyalBlue.copy(alpha = 0.14f) else UdbhashSoftSurface,
-                            border = BorderStroke(1.dp, if (category == cat) UdbhashRoyalBlue else UdbhashCardBorder)
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (category == cat) UdbhashAccentInk.copy(alpha = 0.14f) else UdbhashSoftSurface,
+                            border = BorderStroke(1.dp, if (category == cat) UdbhashAccentInk else UdbhashCardBorder)
                         ) {
-                            Text(
-                                text = tr(cat.titleBn, cat.titleEn),
-                                fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(6.dp),
-                                color = if (category == cat) UdbhashRoyalBlue else UdbhashNavy
-                            )
+                            Box(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = tr(cat.titleBn, cat.titleEn),
+                                    fontFamily = BengaliFontFamily,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (category == cat) FontWeight.Bold else FontWeight.Medium,
+                                    textAlign = TextAlign.Center,
+                                    color = if (category == cat) UdbhashAccentInk else UdbhashNavy
+                                )
+                            }
                         }
                     }
                 }
@@ -722,74 +789,92 @@ fun AddFeeHeadDialog(
                 OutlinedTextField(
                     value = nameBn,
                     onValueChange = { nameBn = it },
-                    label = { Text(tr("ফি হেডের নাম (বাংলা)", "Fee Head Name (Bengali)"), fontFamily = BengaliFontFamily) },
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    label = { Text(tr("ফি হেডের নাম (বাংলা)", "Fee Head Name (Bengali)"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                     placeholder = { Text(tr("যেমন: মাসিক বেতন - নবম শ্রেণি", "e.g., Monthly Tuition - Class 9"), fontFamily = BengaliFontFamily) },
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                         .testTag("input_head_name_bn"),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     singleLine = true
                 )
 
                 OutlinedTextField(
                     value = amountStr,
                     onValueChange = { amountStr = it },
-                    label = { Text(tr("নির্ধারিত অর্থ / পরিমাণ (৳)", "Fixed Amount (৳)"), fontFamily = BengaliFontFamily) },
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    label = { Text(tr("নির্ধারিত অর্থ / পরিমাণ (৳)", "Fixed Amount (৳)"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                     placeholder = { Text(tr("যেমন: ২২০০", "e.g., 2200"), fontFamily = BengaliFontFamily) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                         .testTag("input_head_amount"),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     singleLine = true
                 )
 
-                Text(tr("প্রযোজ্য শ্রেণি:", "Applicable Class:"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = UdbhashNavy)
+                Text(tr("প্রযোজ্য শ্রেণি:", "Applicable Class:"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, color = UdbhashNavy)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     classes.take(3).forEach { c ->
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
+                                .heightIn(min = 48.dp)
                                 .clickable { className = c },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(10.dp),
                             color = if (className == c) UdbhashCyan.copy(alpha = 0.14f) else UdbhashSoftSurface,
                             border = BorderStroke(1.dp, if (className == c) UdbhashCyan else UdbhashCardBorder)
                         ) {
-                            Text(
-                                text = localizeClass(c),
-                                fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(6.dp),
-                                color = if (className == c) UdbhashNavy else UdbhashSlateText
-                            )
+                            Box(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = localizeClass(c),
+                                    fontFamily = BengaliFontFamily,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (className == c) FontWeight.Bold else FontWeight.Medium,
+                                    textAlign = TextAlign.Center,
+                                    color = if (className == c) UdbhashNavy else UdbhashSlateText
+                                )
+                            }
                         }
                     }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     classes.drop(3).forEach { c ->
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
+                                .heightIn(min = 48.dp)
                                 .clickable { className = c },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(10.dp),
                             color = if (className == c) UdbhashCyan.copy(alpha = 0.14f) else UdbhashSoftSurface,
                             border = BorderStroke(1.dp, if (className == c) UdbhashCyan else UdbhashCardBorder)
                         ) {
-                            Text(
-                                text = localizeClass(c),
-                                fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(6.dp),
-                                color = if (className == c) UdbhashNavy else UdbhashSlateText
-                            )
+                            Box(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = localizeClass(c),
+                                    fontFamily = BengaliFontFamily,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (className == c) FontWeight.Bold else FontWeight.Medium,
+                                    textAlign = TextAlign.Center,
+                                    color = if (className == c) UdbhashNavy else UdbhashSlateText
+                                )
+                            }
                         }
                     }
                 }
@@ -798,27 +883,35 @@ fun AddFeeHeadDialog(
                     OutlinedTextField(
                         value = dueDayStr,
                         onValueChange = { dueDayStr = it },
-                        label = { Text(tr("মাসের শেষ তারিখ", "Due Day of Month"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        label = { Text(tr("মাসের শেষ তারিখ", "Due Day"), fontFamily = BengaliFontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         placeholder = { Text(tr("১০", "10"), fontFamily = BengaliFontFamily) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 56.dp),
+                        shape = RoundedCornerShape(12.dp),
                         singleLine = true
                     )
                     OutlinedTextField(
                         value = lateFineStr,
                         onValueChange = { lateFineStr = it },
-                        label = { Text(tr("দৈনিক বিলম্ব ফি (৳)", "Daily Late Fine (৳)"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        label = { Text(tr("দৈনিক জরিমানা (৳)", "Daily Fine (৳)"), fontFamily = BengaliFontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         placeholder = { Text(tr("১০", "10"), fontFamily = BengaliFontFamily) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 56.dp),
+                        shape = RoundedCornerShape(12.dp),
                         singleLine = true
                     )
                 }
 
                 errorText?.let {
-                    Text(text = it, color = UdbhashDangerRed, fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                    Text(text = it, color = UdbhashDangerRed, fontFamily = BengaliFontFamily, fontSize = 12.5.sp)
                 }
             }
         }
@@ -849,6 +942,8 @@ fun GenerateInvoicesDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         confirmButton = {
             Button(
                 onClick = {
@@ -856,19 +951,24 @@ fun GenerateInvoicesDialog(
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = UdbhashRoyalBlue,
-                    contentColor = UdbhashWhiteText
+                    contentColor = UdbhashOnPrimary
                 ),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.testTag("btn_confirm_generate_invoices")
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("btn_confirm_generate_invoices")
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = null, tint = UdbhashWhiteText, modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.Add, contentDescription = null, tint = UdbhashOnPrimary, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(tr("ইনভয়েস তৈরি করুন", "Generate Invoices"), fontFamily = BengaliFontFamily, color = UdbhashWhiteText)
+                Text(tr("ইনভয়েস তৈরি করুন", "Generate Invoices"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, color = UdbhashOnPrimary)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, color = UdbhashSlateText)
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, color = UdbhashSlateText)
             }
         },
         title = {
@@ -882,60 +982,75 @@ fun GenerateInvoicesDialog(
         },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .imePadding(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(tr("শ্রেণি নির্বাচন করুন:", "Select Class:"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = UdbhashNavy)
+                Text(tr("শ্রেণি নির্বাচন করুন:", "Select Class:"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, color = UdbhashNavy)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     classes.take(3).forEach { c ->
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
+                                .heightIn(min = 48.dp)
                                 .clickable { selectedClass = c },
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (selectedClass == c) UdbhashRoyalBlue.copy(alpha = 0.14f) else UdbhashSoftSurface,
-                            border = BorderStroke(1.dp, if (selectedClass == c) UdbhashRoyalBlue else UdbhashCardBorder)
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selectedClass == c) UdbhashAccentInk.copy(alpha = 0.14f) else UdbhashSoftSurface,
+                            border = BorderStroke(1.dp, if (selectedClass == c) UdbhashAccentInk else UdbhashCardBorder)
                         ) {
-                            Text(
-                                text = localizeClass(c),
-                                fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(6.dp),
-                                color = if (selectedClass == c) UdbhashRoyalBlue else UdbhashNavy
-                            )
+                            Box(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = localizeClass(c),
+                                    fontFamily = BengaliFontFamily,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selectedClass == c) FontWeight.Bold else FontWeight.Medium,
+                                    textAlign = TextAlign.Center,
+                                    color = if (selectedClass == c) UdbhashAccentInk else UdbhashNavy
+                                )
+                            }
                         }
                     }
                 }
 
-                Text(tr("মাস নির্বাচন করুন:", "Select Month:"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = UdbhashNavy)
+                Text(tr("মাস নির্বাচন করুন:", "Select Month:"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, color = UdbhashNavy)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     months.take(2).forEach { (key, name) ->
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
+                                .heightIn(min = 48.dp)
                                 .clickable {
                                     selectedMonthKey = key
                                     selectedMonthNameBn = name
                                 },
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(10.dp),
                             color = if (selectedMonthKey == key) UdbhashCyan.copy(alpha = 0.14f) else UdbhashSoftSurface,
                             border = BorderStroke(1.dp, if (selectedMonthKey == key) UdbhashCyan else UdbhashCardBorder)
                         ) {
-                            Text(
-                                text = localizeMonthYear(name),
-                                fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(6.dp),
-                                color = if (selectedMonthKey == key) UdbhashNavy else UdbhashSlateText
-                            )
+                            Box(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = localizeMonthYear(name),
+                                    fontFamily = BengaliFontFamily,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selectedMonthKey == key) FontWeight.Bold else FontWeight.Medium,
+                                    textAlign = TextAlign.Center,
+                                    color = if (selectedMonthKey == key) UdbhashNavy else UdbhashSlateText
+                                )
+                            }
                         }
                     }
                 }
@@ -943,10 +1058,14 @@ fun GenerateInvoicesDialog(
                 OutlinedTextField(
                     value = dueDateStr,
                     onValueChange = { dueDateStr = it },
-                    label = { Text(tr("জমা দেওয়ার শেষ তারিখ", "Payment Due Date"), fontFamily = BengaliFontFamily) },
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    label = { Text(tr("জমা দেওয়ার শেষ তারিখ", "Payment Due Date"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
                     placeholder = { Text("15-06-2026", fontFamily = BrandDisplayFontFamily) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp),
+                    shape = RoundedCornerShape(12.dp),
                     singleLine = true
                 )
             }
@@ -976,24 +1095,31 @@ fun SendFeeReminderDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         confirmButton = {
             Button(
                 onClick = { onSend(targetClass, title, message, dueDate) },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = UdbhashWarningAmber,
-                    contentColor = UdbhashWhiteText
+                    containerColor = UdbhashRoyalBlue,
+                    contentColor = UdbhashOnPrimary
                 ),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.testTag("btn_confirm_send_reminder")
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("btn_confirm_send_reminder")
             ) {
-                Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = UdbhashWhiteText, modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = UdbhashOnPrimary, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(tr("তাগিদ পাঠান", "Send Reminder"), fontFamily = BengaliFontFamily, color = UdbhashWhiteText, fontWeight = FontWeight.Bold)
+                Text(tr("তাগিদ পাঠান", "Send Reminder"), fontFamily = BengaliFontFamily, color = UdbhashOnPrimary, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, color = UdbhashSlateText)
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, color = UdbhashSlateText)
             }
         },
         title = {
@@ -1007,31 +1133,46 @@ fun SendFeeReminderDialog(
         },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .imePadding(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text(tr("বিজ্ঞপ্তির শিরোনাম", "Notice Title"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    label = { Text(tr("বিজ্ঞপ্তির শিরোনাম", "Notice Title"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp),
+                    shape = RoundedCornerShape(12.dp),
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = message,
                     onValueChange = { message = it },
-                    label = { Text(tr("বার্তার বিবরণ", "Message Details"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    label = { Text(tr("বার্তার বিবরণ", "Message Details"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp),
+                    shape = RoundedCornerShape(12.dp),
                     minLines = 3
                 )
                 OutlinedTextField(
                     value = dueDate,
                     onValueChange = { dueDate = it },
-                    label = { Text(tr("পরিশোধের শেষ সময়", "Payment Deadline"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    label = { Text(tr("পরিশোধের শেষ সময়", "Payment Deadline"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp),
+                    shape = RoundedCornerShape(12.dp),
                     singleLine = true
                 )
             }

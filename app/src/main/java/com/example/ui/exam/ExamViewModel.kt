@@ -28,10 +28,12 @@ import com.example.model.SubjectRecord
 import com.example.model.TeacherRecord
 import com.example.model.UserRole
 import com.example.ui.theme.trStatic
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
@@ -48,7 +50,7 @@ data class MarkDraftInput(
 data class ExamUiState(
     val isLoading: Boolean = true,
     val isSubmitting: Boolean = false,
-    val userRole: UserRole = UserRole.STUDENT,
+    val userRole: UserRole = UserRole.EDUCATION_ENTHUSIAST,
     val profile: SchoolUserProfile = SchoolUserProfile(),
     val academicYears: List<AcademicYearRecord> = emptyList(),
     val classes: List<ClassRecord> = emptyList(),
@@ -90,11 +92,23 @@ data class ExamUiState(
         return gradingPolicies.firstOrNull { it.id == pid } ?: defaultPolicy
     }
 
+    val canApproveAndPublish: Boolean
+        get() = userRole == UserRole.ADMIN || userRole == UserRole.HEAD_TEACHER
+
+    val canEnterSubjectMarks: Boolean
+        get() = canApproveAndPublish || userRole == UserRole.SUBJECT_TEACHER
+
     val visibleExams: List<ExaminationRecord>
         get() {
             val base = when (userRole) {
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> examinations
-                UserRole.TEACHER -> {
+                UserRole.ADMIN, UserRole.HEAD_TEACHER -> examinations
+                UserRole.CLASS_TEACHER -> {
+                    val myClasses = assignedTeacherClasses.map { it.trim() }.toSet()
+                    examinations.filter { exam ->
+                        myClasses.isEmpty() || exam.className.trim() in myClasses
+                    }
+                }
+                UserRole.SUBJECT_TEACHER -> {
                     val myClasses = assignedTeacherClasses.map { it.trim() }.toSet()
                     val mySchedules = schedules.filter { sch -> isTeacherAuthorizedForSchedule(sch) }.map { it.examId }.toSet()
                     examinations.filter { exam ->
@@ -103,10 +117,10 @@ data class ExamUiState(
                             (myClasses.isEmpty() && mySchedules.isEmpty() && profile.resolvedAssignedSubjects.isEmpty())
                     }
                 }
-                UserRole.STUDENT, UserRole.GUARDIAN -> {
+                UserRole.GUARDIAN -> {
                     examinations.filter { it.routinePublished || it.resultsPublished }
                 }
-                UserRole.STAFF -> emptyList()
+                UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> emptyList()
             }
             return base.filter { exam ->
                 (selectedAcademicYear.isBlank() || exam.academicYear == selectedAcademicYear) &&
@@ -115,8 +129,8 @@ data class ExamUiState(
         }
 
     fun isTeacherAuthorizedForSchedule(schedule: ExamSubjectSchedule): Boolean {
-        if (userRole == UserRole.SCHOOL_ADMIN || userRole == UserRole.SUPER_ADMIN) return true
-        if (userRole != UserRole.TEACHER) return false
+        if (userRole == UserRole.ADMIN || userRole == UserRole.HEAD_TEACHER) return true
+        if (userRole != UserRole.SUBJECT_TEACHER) return false
 
         val myClasses = assignedTeacherClasses.map { it.trim().lowercase() }.toSet()
         val mySubjects = (profile.resolvedAssignedSubjects + teachers.filter {
@@ -142,9 +156,10 @@ data class ExamUiState(
             val exam = selectedExam ?: return emptyList()
             val allForExam = schedules.filter { it.examId == exam.id }
             return when (userRole) {
-                UserRole.TEACHER -> allForExam.filter { isTeacherAuthorizedForSchedule(it) }
-                UserRole.STUDENT, UserRole.GUARDIAN -> allForExam.filter { it.routinePublished }
-                else -> allForExam
+                UserRole.SUBJECT_TEACHER -> allForExam.filter { isTeacherAuthorizedForSchedule(it) }
+                UserRole.GUARDIAN -> allForExam.filter { it.routinePublished }
+                UserRole.CLASS_TEACHER, UserRole.ADMIN, UserRole.HEAD_TEACHER -> allForExam
+                else -> emptyList()
             }
         }
 
@@ -180,7 +195,6 @@ data class ExamUiState(
 
     val activeChildStudentId: String
         get() = when (userRole) {
-            UserRole.STUDENT -> profile.studentOrStaffId?.trim().orEmpty()
             UserRole.GUARDIAN -> selectedGuardianChildId.ifBlank {
                 guardianLinkedChildren.firstOrNull()?.studentId
                     ?: studentResults.firstOrNull()?.studentId.orEmpty()
@@ -191,14 +205,6 @@ data class ExamUiState(
     val visibleResultsForRole: List<StudentExamResultRecord>
         get() {
             return when (userRole) {
-                UserRole.STUDENT -> {
-                    val sid = profile.studentOrStaffId?.trim().orEmpty()
-                    studentResults.filter {
-                        it.resolvedApprovalStatus == ResultApprovalStatus.PUBLISHED &&
-                            sid.isNotEmpty() &&
-                            it.studentId == sid
-                    }
-                }
                 UserRole.GUARDIAN -> {
                     val mobile = profile.mobileNumber.trim()
                     val childId = activeChildStudentId
@@ -209,15 +215,15 @@ data class ExamUiState(
                             (childId.isBlank() || it.studentId == childId)
                     }
                 }
-                UserRole.TEACHER -> {
+                UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                     val examId = selectedExam?.id.orEmpty()
                     studentResults.filter { examId.isBlank() || it.examId == examId }
                 }
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> {
+                UserRole.ADMIN, UserRole.HEAD_TEACHER -> {
                     val examId = selectedExam?.id.orEmpty()
                     studentResults.filter { examId.isBlank() || it.examId == examId }
                 }
-                UserRole.STAFF -> emptyList()
+                UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> emptyList()
             }
         }
 
@@ -267,14 +273,29 @@ class ExamViewModel(
     }
 
     private fun observeAllData() {
+        val isInternalAcademic = userRole == UserRole.ADMIN ||
+            userRole == UserRole.HEAD_TEACHER ||
+            userRole == UserRole.CLASS_TEACHER ||
+            userRole == UserRole.SUBJECT_TEACHER
+        val canReadAcademicCatalog = isInternalAcademic || userRole == UserRole.GUARDIAN
+        val studentsFlow = when (userRole) {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER ->
+                repository.getStudentsFlow()
+            UserRole.GUARDIAN ->
+                repository.getStudentsForGuardianFlow(profile.mobileNumber)
+            UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST ->
+                flowOf(emptyList())
+        }
+        val teachersFlow = if (isInternalAcademic) repository.getTeachersFlow() else flowOf(emptyList())
+
         viewModelScope.launch {
             combine(
-                repository.getAcademicYearsFlow(),
-                repository.getClassesFlow(),
-                repository.getSectionsFlow(),
-                repository.getSubjectsFlow(),
-                repository.getStudentsFlow(),
-                repository.getTeachersFlow()
+                if (canReadAcademicCatalog) repository.getAcademicYearsFlow() else flowOf(emptyList()),
+                if (canReadAcademicCatalog) repository.getClassesFlow() else flowOf(emptyList()),
+                if (canReadAcademicCatalog) repository.getSectionsFlow() else flowOf(emptyList()),
+                if (canReadAcademicCatalog) repository.getSubjectsFlow() else flowOf(emptyList()),
+                studentsFlow,
+                teachersFlow
             ) { array ->
                 @Suppress("UNCHECKED_CAST")
                 val years = array[0] as List<AcademicYearRecord>
@@ -304,6 +325,16 @@ class ExamViewModel(
                         assignedTeacherClasses = resolvedClasses,
                         teacherRecordId = resolvedTeacherId,
                         selectedAcademicYear = state.selectedAcademicYear.ifBlank { activeYear }
+                    )
+                }
+            }.catch { e ->
+                val root = generateSequence(e) { it.cause }
+                    .firstOrNull { it !is CancellationException }
+                if (e is CancellationException && root == null) throw e
+                _uiState.update { state ->
+                    state.copy(
+                        isLoading = false,
+                        errorMessage = trStatic("ডেটা লোড করতে সমস্যা হয়েছে", "Failed to load data")
                     )
                 }
             }.collect {}
@@ -353,6 +384,16 @@ class ExamViewModel(
                         examNotifications = notifications,
                         selectedExamId = nextExamId,
                         selectedScheduleId = nextSchId
+                    )
+                }
+            }.catch { e ->
+                val root = generateSequence(e) { it.cause }
+                    .firstOrNull { it !is CancellationException }
+                if (e is CancellationException && root == null) throw e
+                _uiState.update { state ->
+                    state.copy(
+                        isLoading = false,
+                        errorMessage = trStatic("পরীক্ষার তথ্য লোড করতে সমস্যা হয়েছে", "Failed to load exam data")
                     )
                 }
             }.collect {}
@@ -457,7 +498,7 @@ class ExamViewModel(
     }
 
     fun saveGradingPolicy(policy: GradingPolicyRecord) {
-        if (userRole != UserRole.SCHOOL_ADMIN && userRole != UserRole.SUPER_ADMIN) {
+        if (userRole != UserRole.ADMIN && userRole != UserRole.HEAD_TEACHER) {
             _uiState.update {
                 it.copy(
                     errorMessage = trStatic(

@@ -57,7 +57,7 @@ import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashSuccessGreen
@@ -159,12 +159,12 @@ fun TeacherAttendanceTab(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                 Text(
                                     text = row.teacherName,
                                     fontFamily = BengaliFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
+                                    fontSize = 14.5.sp,
                                     color = UdbhashNavy,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -172,7 +172,7 @@ fun TeacherAttendanceTab(
                                 Text(
                                     text = "${row.teacherId} • ${row.designation}",
                                     fontFamily = BrandDisplayFontFamily,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = UdbhashSlateText
                                 )
                             }
@@ -199,7 +199,7 @@ fun TeacherAttendanceTab(
                                 "Present: ${row.presentDays} | Absent: ${row.absentDays} | Late: ${row.lateDays} | Leave: ${row.leaveDays}"
                             ),
                             percentage = row.percentage,
-                            accentColor = UdbhashRoyalBlue
+                            accentColor = UdbhashAccentInk
                         )
 
                         if (uiState.canManageTeacherAttendance && teacherRecord != null) {
@@ -318,9 +318,19 @@ fun StaffAttendanceTab(
                     FilterChip(
                         selected = uiState.selectedStaffCategoryFilter == null,
                         onClick = { onSelectCategory(null) },
-                        label = { Text(tr("সকল স্টাফ", "All Staff"), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
+                        label = {
+                            Text(
+                                tr("সকল স্টাফ", "All Staff"),
+                                fontFamily = BengaliFontFamily,
+                                fontSize = 12.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         colors = FilterChipDefaults.filterChipColors(selectedContainerColor = UdbhashCyan.copy(alpha = 0.2f)),
-                        modifier = Modifier.testTag("staff_cat_filter_ALL")
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("staff_cat_filter_ALL")
                     )
                     for (cat in StaffCategory.entries) {
                         FilterChip(
@@ -330,11 +340,18 @@ fun StaffAttendanceTab(
                                 Text(
                                     if (isBn) cat.titleBn else cat.titleEn,
                                     fontFamily = BengaliFontFamily,
-                                    fontSize = 12.sp
+                                    fontSize = 12.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f)),
-                            modifier = Modifier.testTag("staff_cat_filter_${cat.name}")
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                                selectedLabelColor = UdbhashAccentInk
+                            ),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("staff_cat_filter_${cat.name}")
                         )
                     }
                 }
@@ -406,12 +423,12 @@ fun StaffAttendanceTab(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             val isBn = isBengali()
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                 Text(
                                     text = row.staffName,
                                     fontFamily = BengaliFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
+                                    fontSize = 14.5.sp,
                                     color = UdbhashNavy,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -419,7 +436,7 @@ fun StaffAttendanceTab(
                                 Text(
                                     text = "${row.staffId} • ${if (isBn) row.category.titleBn else row.category.titleEn} • ${row.department}",
                                     fontFamily = BengaliFontFamily,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = UdbhashSlateText
                                 )
                             }
@@ -545,7 +562,9 @@ fun ReportsAndAuditTab(
         item {
             val isBn = isBengali()
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 for (period in AttendanceReportPeriod.entries) {
@@ -556,13 +575,18 @@ fun ReportsAndAuditTab(
                             Text(
                                 text = period.localizedTitle(isBn),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 12.sp
+                                fontSize = 12.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                            selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                            selectedLabelColor = UdbhashAccentInk
                         ),
-                        modifier = Modifier.testTag("report_period_${period.name}")
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("report_period_${period.name}")
                     )
                 }
             }
@@ -692,27 +716,28 @@ private fun AuditLogCard(log: AttendanceAuditLog) {
                     text = "${log.resolvedEntityType.localizedTitle(isBn)}: ${log.targetPersonName}",
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    color = UdbhashNavy
+                    fontSize = 13.5.sp,
+                    color = UdbhashNavy,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                 )
                 Text(
                     text = log.date,
                     fontFamily = BrandDisplayFontFamily,
-                    fontSize = 11.sp,
-                    color = UdbhashRoyalBlue
+                    fontSize = 12.sp,
+                    color = UdbhashAccentInk
                 )
             }
             Text(
                 text = tr("পরিবর্তন: $prevDisp → $newDisp", "Changed: $prevDisp → $newDisp"),
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp,
+                fontSize = 12.5.sp,
                 color = UdbhashWarningAmber
             )
             Text(
                 text = tr("কারণ: ${log.reason}", "Reason: ${log.reason}"),
                 fontFamily = BengaliFontFamily,
-                fontSize = 12.sp,
+                fontSize = 12.5.sp,
                 color = UdbhashNavy
             )
             Text(
@@ -721,7 +746,7 @@ private fun AuditLogCard(log: AttendanceAuditLog) {
                     "Updated by: ${log.changedByName} ($roleLabel)"
                 ),
                 fontFamily = BengaliFontFamily,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = UdbhashSlateText
             )
         }

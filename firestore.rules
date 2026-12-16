@@ -42,37 +42,70 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
+    function userRole() {
+      return userDoc().get('role', '').trim().upper();
+    }
+
+    function userStatus() {
+      return userDoc().get('accountStatus', '').trim().upper();
+    }
+
     function isApprovedRole(roles) {
       return hasUserDoc() &&
-             userDoc().accountStatus == 'APPROVED' &&
-             userDoc().role in roles;
+             userStatus() == 'APPROVED' &&
+             userRole() in roles;
+    }
+
+    function isPlatformAdminUser() {
+      return isAdmin() || isApprovedRole(['ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN']);
     }
 
     function isSchoolAdminUser() {
-      return isAdmin() || isApprovedRole(['ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN']);
+      return isPlatformAdminUser() || isApprovedRole(['HEAD_TEACHER']);
     }
 
     function isApprovedAnyRole() {
       return hasUserDoc() &&
-             userDoc().accountStatus == 'APPROVED' &&
-             isAnyRole(userDoc().role);
+             userStatus() == 'APPROVED' &&
+             isAnyRole(userRole());
+    }
+
+    function isApprovedInternalRole() {
+      return isPlatformAdminUser() || (
+        hasUserDoc() &&
+        userStatus() == 'APPROVED' &&
+        userRole() in ['HEAD_TEACHER', 'CLASS_TEACHER', 'SUBJECT_TEACHER', 'TEACHER', 'STAFF', 'SMC_MEMBER', 'GUARDIAN', 'STUDENT']
+      );
+    }
+
+    function isApprovedTeacher() {
+      return isApprovedRole(['CLASS_TEACHER', 'SUBJECT_TEACHER', 'TEACHER']);
     }
 
     function isAssignedTeacherForClass(clsName) {
       return clsName is string &&
              clsName.size() >= 1 &&
-             isApprovedRole(['TEACHER']) &&
+             isApprovedTeacher() &&
+             ('assignedClassesList' in userDoc()) &&
+             userDoc().assignedClassesList is list &&
+             clsName in userDoc().assignedClassesList;
+    }
+
+    function isClassTeacherForClass(clsName) {
+      return clsName is string &&
+             clsName.size() >= 1 &&
+             isApprovedRole(['CLASS_TEACHER', 'TEACHER']) &&
              ('assignedClassesList' in userDoc()) &&
              userDoc().assignedClassesList is list &&
              clsName in userDoc().assignedClassesList;
     }
 
     function isPublicRole(role) {
-      return role is string && role in ['STUDENT', 'TEACHER', 'GUARDIAN', 'STAFF'];
+      return role is string && role in ['STUDENT', 'TEACHER', 'GUARDIAN', 'STAFF', 'CLASS_TEACHER', 'SUBJECT_TEACHER', 'SMC_MEMBER', 'EDUCATION_ENTHUSIAST'];
     }
 
     function isAnyRole(role) {
-      return role is string && role in ['STUDENT', 'TEACHER', 'GUARDIAN', 'STAFF', 'ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN'];
+      return role is string && role in ['STUDENT', 'TEACHER', 'GUARDIAN', 'STAFF', 'ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN', 'HEAD_TEACHER', 'CLASS_TEACHER', 'SUBJECT_TEACHER', 'SMC_MEMBER', 'EDUCATION_ENTHUSIAST'];
     }
 
     function isAccountStatus(status) {
@@ -83,6 +116,7 @@ service cloud.firestore {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
              data.schoolCode is string && data.schoolCode.size() >= 2 && data.schoolCode.size() <= 40 &&
+             (!('isActive' in data) || data.isActive is bool) &&
              (!('studentOrStaffId' in data) || data.studentOrStaffId == null || (data.studentOrStaffId is string && data.studentOrStaffId.size() <= 40)) &&
              (!('designation' in data) || data.designation == null || (data.designation is string && data.designation.size() <= 60)) &&
              (!('staffCategory' in data) || data.staffCategory == null || (data.staffCategory is string && data.staffCategory.size() <= 50)) &&
@@ -288,57 +322,72 @@ service cloud.firestore {
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
+    function isOwnGuardianStudentDoc(data) {
+      return isApprovedRole(['GUARDIAN']) &&
+             ('mobileNumber' in userDoc()) &&
+             userDoc().mobileNumber is string &&
+             userDoc().mobileNumber.size() >= 6 &&
+             data.guardianMobile == userDoc().mobileNumber;
+    }
+
     match /students/{studentId} {
-      allow get: if isValidId(studentId) && (isSchoolAdminUser() || isApprovedAnyRole());
-      allow list: if isSchoolAdminUser() || isApprovedAnyRole();
+      allow get: if isValidId(studentId) && (
+        isSchoolAdminUser() ||
+        isApprovedTeacher() ||
+        (resource != null && isApprovedRole(['STUDENT']) && 'studentOrStaffId' in userDoc() && userDoc().studentOrStaffId is string && userDoc().studentOrStaffId != '' && existing().studentId == userDoc().studentOrStaffId) ||
+        (resource != null && isOwnGuardianStudentDoc(existing()))
+      );
+      allow list: if isSchoolAdminUser() ||
+                     isApprovedTeacher() ||
+                     isOwnGuardianStudentDoc(resource.data);
       allow create: if isSchoolAdminUser() && isValidId(studentId) && isValidStudentRecord(incoming());
       allow update: if isSchoolAdminUser() && isValidId(studentId) && isValidStudentRecord(incoming()) && incoming().createdAt == existing().createdAt;
       allow delete: if isSchoolAdminUser() && isValidId(studentId);
     }
 
     match /teachers/{teacherId} {
-      allow get: if isValidId(teacherId) && (isSchoolAdminUser() || isApprovedAnyRole());
-      allow list: if isSchoolAdminUser() || isApprovedAnyRole();
+      allow get: if isValidId(teacherId) && (isSchoolAdminUser() || isApprovedTeacher());
+      allow list: if isSchoolAdminUser() || isApprovedTeacher();
       allow create: if isSchoolAdminUser() && isValidId(teacherId) && isValidTeacherRecord(incoming());
       allow update: if isSchoolAdminUser() && isValidId(teacherId) && isValidTeacherRecord(incoming()) && incoming().createdAt == existing().createdAt;
       allow delete: if isSchoolAdminUser() && isValidId(teacherId);
     }
 
     match /staff_members/{staffId} {
-      allow get: if isValidId(staffId) && (isSchoolAdminUser() || isApprovedAnyRole());
-      allow list: if isSchoolAdminUser() || isApprovedAnyRole();
+      allow get: if isValidId(staffId) && (isSchoolAdminUser() || isApprovedRole(['STAFF']));
+      allow list: if isSchoolAdminUser() || isApprovedRole(['STAFF']);
       allow create: if isSchoolAdminUser() && isValidId(staffId) && isValidStaffRecord(incoming());
       allow update: if isSchoolAdminUser() && isValidId(staffId) && isValidStaffRecord(incoming()) && incoming().createdAt == existing().createdAt;
       allow delete: if isSchoolAdminUser() && isValidId(staffId);
     }
 
     match /academic_years/{yearId} {
-      allow get: if isValidId(yearId) && (isSchoolAdminUser() || isApprovedAnyRole());
-      allow list: if isSchoolAdminUser() || isApprovedAnyRole();
+      allow get: if isValidId(yearId) && (isSchoolAdminUser() || isApprovedInternalRole());
+      allow list: if isSchoolAdminUser() || isApprovedInternalRole();
       allow create: if isSchoolAdminUser() && isValidId(yearId) && isValidAcademicYear(incoming());
       allow update: if isSchoolAdminUser() && isValidId(yearId) && isValidAcademicYear(incoming()) && incoming().createdAt == existing().createdAt;
       allow delete: if isSchoolAdminUser() && isValidId(yearId);
     }
 
     match /classes/{classId} {
-      allow get: if isValidId(classId) && (isSchoolAdminUser() || isApprovedAnyRole());
-      allow list: if isSchoolAdminUser() || isApprovedAnyRole();
+      allow get: if isValidId(classId) && (isSchoolAdminUser() || isApprovedInternalRole());
+      allow list: if isSchoolAdminUser() || isApprovedInternalRole();
       allow create: if isSchoolAdminUser() && isValidId(classId) && isValidClassRecord(incoming());
       allow update: if isSchoolAdminUser() && isValidId(classId) && isValidClassRecord(incoming()) && incoming().createdAt == existing().createdAt;
       allow delete: if isSchoolAdminUser() && isValidId(classId);
     }
 
     match /sections/{sectionId} {
-      allow get: if isValidId(sectionId) && (isSchoolAdminUser() || isApprovedAnyRole());
-      allow list: if isSchoolAdminUser() || isApprovedAnyRole();
+      allow get: if isValidId(sectionId) && (isSchoolAdminUser() || isApprovedInternalRole());
+      allow list: if isSchoolAdminUser() || isApprovedInternalRole();
       allow create: if isSchoolAdminUser() && isValidId(sectionId) && isValidSectionRecord(incoming());
       allow update: if isSchoolAdminUser() && isValidId(sectionId) && isValidSectionRecord(incoming()) && incoming().createdAt == existing().createdAt;
       allow delete: if isSchoolAdminUser() && isValidId(sectionId);
     }
 
     match /subjects/{subjectId} {
-      allow get: if isValidId(subjectId) && (isSchoolAdminUser() || isApprovedAnyRole());
-      allow list: if isSchoolAdminUser() || isApprovedAnyRole();
+      allow get: if isValidId(subjectId) && (isSchoolAdminUser() || isApprovedInternalRole());
+      allow list: if isSchoolAdminUser() || isApprovedInternalRole();
       allow create: if isSchoolAdminUser() && isValidId(subjectId) && isValidSubjectRecord(incoming());
       allow update: if isSchoolAdminUser() && isValidId(subjectId) && isValidSubjectRecord(incoming()) && incoming().createdAt == existing().createdAt;
       allow delete: if isSchoolAdminUser() && isValidId(subjectId);
@@ -393,33 +442,31 @@ service cloud.firestore {
     }
 
     match /class_routines/{routineId} {
-      allow get: if isSignedIn() && isValidId(routineId) && (isAdmin() || (resource != null && existing().status == 'PUBLISHED'));
-      allow list: if isSignedIn() && (isAdmin() || resource.data.status == 'PUBLISHED');
-      allow create: if isAdmin() && isValidId(routineId) && isValidRoutineSlot(incoming()) && incoming().updatedBy == request.auth.uid;
-      allow update: if isAdmin() && isValidId(routineId) && isValidRoutineSlot(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedBy == request.auth.uid;
-      allow delete: if isAdmin() && isValidId(routineId);
+      allow get: if isValidId(routineId) && (isSchoolAdminUser() || (isApprovedInternalRole() && resource != null && existing().status == 'PUBLISHED'));
+      allow list: if isSchoolAdminUser() || (isApprovedInternalRole() && resource.data.status == 'PUBLISHED');
+      allow create: if isSchoolAdminUser() && isValidId(routineId) && isValidRoutineSlot(incoming()) && incoming().updatedBy == request.auth.uid;
+      allow update: if isSchoolAdminUser() && isValidId(routineId) && isValidRoutineSlot(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedBy == request.auth.uid;
+      allow delete: if isSchoolAdminUser() && isValidId(routineId);
     }
 
     match /academic_calendar/{eventId} {
-      allow get: if isSignedIn() && isValidId(eventId);
-      allow list: if isSignedIn();
-      allow create: if isAdmin() && isValidId(eventId) && isValidCalendarEvent(incoming()) && incoming().createdBy == request.auth.uid;
-      allow update: if isAdmin() && isValidId(eventId) && isValidCalendarEvent(incoming()) && incoming().createdAt == existing().createdAt && incoming().createdBy == existing().createdBy;
-      allow delete: if isAdmin() && isValidId(eventId);
+      allow get: if isValidId(eventId) && (isSchoolAdminUser() || isApprovedAnyRole());
+      allow list: if isSchoolAdminUser() || isApprovedAnyRole();
+      allow create: if isSchoolAdminUser() && isValidId(eventId) && isValidCalendarEvent(incoming()) && incoming().createdBy == request.auth.uid;
+      allow update: if isSchoolAdminUser() && isValidId(eventId) && isValidCalendarEvent(incoming()) && incoming().createdAt == existing().createdAt && incoming().createdBy == existing().createdBy;
+      allow delete: if isSchoolAdminUser() && isValidId(eventId);
     }
 
     match /routine_notifications/{notificationId} {
       allow get: if isSignedIn() && isValidId(notificationId) && (
-        isAdmin() ||
-        (resource != null && exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in resource.data.targetRoles)
+        isSchoolAdminUser() ||
+        (resource != null && hasUserDoc() && userStatus() == 'APPROVED' && userRole() in existing().targetRoles)
       );
       allow list: if isSignedIn() && (
-        isAdmin() ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in resource.data.targetRoles)
+        isSchoolAdminUser() ||
+        (hasUserDoc() && userStatus() == 'APPROVED' && userRole() in resource.data.targetRoles)
       );
-      allow create: if isAdmin() && isValidId(notificationId) && isValidRoutineNotification(incoming()) && incoming().createdBy == request.auth.uid;
+      allow create: if isSchoolAdminUser() && isValidId(notificationId) && isValidRoutineNotification(incoming()) && incoming().createdBy == request.auth.uid;
       allow update, delete: if false;
     }
 
@@ -535,7 +582,7 @@ service cloud.firestore {
     match /student_attendance_sessions/{sessionId} {
       allow get: if isSignedIn() && isValidId(sessionId) && (
         isSchoolAdminUser() ||
-        (isApprovedRole(['TEACHER']) && resource == null) ||
+        (isApprovedTeacher() && resource == null) ||
         (resource != null && isAssignedTeacherForClass(existing().className))
       );
       allow list: if isSchoolAdminUser() || isAssignedTeacherForClass(resource.data.className);
@@ -557,7 +604,7 @@ service cloud.firestore {
     match /student_attendance/{recordId} {
       allow get: if isSignedIn() && isValidId(recordId) && (
         isSchoolAdminUser() ||
-        (isApprovedRole(['TEACHER']) && resource == null) ||
+        (isApprovedTeacher() && resource == null) ||
         (resource != null && (
           isAssignedTeacherForClass(existing().className) ||
           (isApprovedRole(['STUDENT']) && 'studentOrStaffId' in userDoc() && userDoc().studentOrStaffId is string && userDoc().studentOrStaffId != '' && existing().studentId == userDoc().studentOrStaffId) ||
@@ -589,13 +636,13 @@ service cloud.firestore {
     match /teacher_attendance/{recordId} {
       allow get: if isSignedIn() && isValidId(recordId) && (
         isSchoolAdminUser() ||
-        (resource != null && isApprovedRole(['TEACHER']) && (
+        (resource != null && isApprovedTeacher() && (
           existing().teacherUserId == request.auth.uid ||
           ('studentOrStaffId' in userDoc() && userDoc().studentOrStaffId is string && userDoc().studentOrStaffId != '' && existing().teacherId == userDoc().studentOrStaffId)
         ))
       );
       allow list: if isSchoolAdminUser() ||
-                     (isApprovedRole(['TEACHER']) && (
+                     (isApprovedTeacher() && (
                        resource.data.teacherUserId == request.auth.uid ||
                        ('studentOrStaffId' in userDoc() && userDoc().studentOrStaffId is string && userDoc().studentOrStaffId != '' && resource.data.teacherId == userDoc().studentOrStaffId)
                      ));
@@ -663,18 +710,18 @@ service cloud.firestore {
     match /attendance_notifications/{notificationId} {
       allow get: if isSignedIn() && isValidId(notificationId) && (
         isSchoolAdminUser() ||
-        (isApprovedRole(['TEACHER']) && resource == null) ||
-        (resource != null && hasUserDoc() && userDoc().accountStatus == 'APPROVED' && userDoc().role in existing().targetRoles && (
-          (userDoc().role == 'GUARDIAN' && existing().guardianMobile == userDoc().mobileNumber) ||
-          (userDoc().role in ['TEACHER', 'STAFF'] && existing().targetUserId == request.auth.uid) ||
-          (userDoc().role == 'STUDENT' && 'studentOrStaffId' in userDoc() && existing().targetStudentId == userDoc().studentOrStaffId)
+        (isApprovedTeacher() && resource == null) ||
+        (resource != null && hasUserDoc() && userStatus() == 'APPROVED' && userRole() in existing().targetRoles && (
+          (userRole() == 'GUARDIAN' && existing().guardianMobile == userDoc().mobileNumber) ||
+          (userRole() in ['TEACHER', 'CLASS_TEACHER', 'SUBJECT_TEACHER', 'STAFF'] && existing().targetUserId == request.auth.uid) ||
+          (userRole() == 'STUDENT' && 'studentOrStaffId' in userDoc() && existing().targetStudentId == userDoc().studentOrStaffId)
         ))
       );
       allow list: if isSchoolAdminUser() ||
-                     (hasUserDoc() && userDoc().accountStatus == 'APPROVED' && userDoc().role in resource.data.targetRoles && (
-                       (userDoc().role == 'GUARDIAN' && resource.data.guardianMobile == userDoc().mobileNumber) ||
-                       (userDoc().role in ['TEACHER', 'STAFF'] && resource.data.targetUserId == request.auth.uid) ||
-                       (userDoc().role == 'STUDENT' && 'studentOrStaffId' in userDoc() && resource.data.targetStudentId == userDoc().studentOrStaffId)
+                     (hasUserDoc() && userStatus() == 'APPROVED' && userRole() in resource.data.targetRoles && (
+                       (userRole() == 'GUARDIAN' && resource.data.guardianMobile == userDoc().mobileNumber) ||
+                       (userRole() in ['TEACHER', 'CLASS_TEACHER', 'SUBJECT_TEACHER', 'STAFF'] && resource.data.targetUserId == request.auth.uid) ||
+                       (userRole() == 'STUDENT' && 'studentOrStaffId' in userDoc() && resource.data.targetStudentId == userDoc().studentOrStaffId)
                      ));
       allow create: if isValidId(notificationId) &&
                        isValidAttendanceNotification(incoming()) &&
@@ -685,12 +732,18 @@ service cloud.firestore {
 
     // --- EXAMINATION & RESULT MANAGEMENT RULES (ZERO-TRUST) ---
 
+    function matchesTeacherExamAssignment(clsName, subjectCode, assignedTeacherId) {
+      return (clsName is string && clsName.size() >= 1 && ('assignedClassesList' in userDoc()) && userDoc().assignedClassesList is list && clsName in userDoc().assignedClassesList) ||
+             (assignedTeacherId is string && assignedTeacherId.size() >= 1 && ('studentOrStaffId' in userDoc()) && userDoc().studentOrStaffId is string && userDoc().studentOrStaffId == assignedTeacherId) ||
+             (subjectCode is string && subjectCode.size() >= 1 && ('assignedSubjectsList' in userDoc()) && userDoc().assignedSubjectsList is list && subjectCode in userDoc().assignedSubjectsList);
+    }
+
     function isTeacherAuthorizedForExamSubject(clsName, subjectCode, assignedTeacherId) {
-      return isApprovedRole(['TEACHER']) && (
-        (clsName is string && clsName.size() >= 1 && ('assignedClassesList' in userDoc()) && userDoc().assignedClassesList is list && clsName in userDoc().assignedClassesList) ||
-        (assignedTeacherId is string && assignedTeacherId.size() >= 1 && ('studentOrStaffId' in userDoc()) && userDoc().studentOrStaffId is string && userDoc().studentOrStaffId == assignedTeacherId) ||
-        (subjectCode is string && subjectCode.size() >= 1 && ('assignedSubjectsList' in userDoc()) && userDoc().assignedSubjectsList is list && subjectCode in userDoc().assignedSubjectsList)
-      );
+      return isApprovedTeacher() && matchesTeacherExamAssignment(clsName, subjectCode, assignedTeacherId);
+    }
+
+    function isExamMarksWriteTeacher(clsName, subjectCode, assignedTeacherId) {
+      return isApprovedRole(['SUBJECT_TEACHER', 'TEACHER']) && matchesTeacherExamAssignment(clsName, subjectCode, assignedTeacherId);
     }
 
     function isValidGradingPolicy(data) {
@@ -811,8 +864,8 @@ service cloud.firestore {
     }
 
     match /grading_policies/{policyId} {
-      allow get: if isSignedIn() && isValidId(policyId);
-      allow list: if isSignedIn();
+      allow get: if isValidId(policyId) && (isSchoolAdminUser() || isApprovedInternalRole());
+      allow list: if isSchoolAdminUser() || isApprovedInternalRole();
       allow create: if isSchoolAdminUser() && isValidId(policyId) && isValidGradingPolicy(incoming()) && incoming().createdBy == request.auth.uid;
       allow update: if isSchoolAdminUser() && isValidId(policyId) && isValidGradingPolicy(incoming()) && incoming().createdAt == existing().createdAt && incoming().createdBy == existing().createdBy;
       allow delete: if false;
@@ -821,12 +874,12 @@ service cloud.firestore {
     match /examinations/{examId} {
       allow get: if isSignedIn() && isValidId(examId) && (
         isSchoolAdminUser() ||
-        isApprovedRole(['TEACHER']) ||
-        (resource != null && hasUserDoc() && userDoc().accountStatus == 'APPROVED' && userDoc().role in ['STUDENT', 'GUARDIAN'] && (existing().routinePublished == true || existing().resultsPublished == true))
+        isApprovedTeacher() ||
+        (resource != null && hasUserDoc() && userStatus() == 'APPROVED' && userRole() in ['STUDENT', 'GUARDIAN'] && (existing().routinePublished == true || existing().resultsPublished == true))
       );
       allow list: if isSchoolAdminUser() ||
-                     isApprovedRole(['TEACHER']) ||
-                     (hasUserDoc() && userDoc().accountStatus == 'APPROVED' && userDoc().role in ['STUDENT', 'GUARDIAN'] && (resource.data.routinePublished == true || resource.data.resultsPublished == true));
+                     isApprovedTeacher() ||
+                     (hasUserDoc() && userStatus() == 'APPROVED' && userRole() in ['STUDENT', 'GUARDIAN'] && (resource.data.routinePublished == true || resource.data.resultsPublished == true));
       allow create: if isValidId(examId) && isSchoolAdminUser() && isValidExamination(incoming()) && incoming().createdBy == request.auth.uid && incoming().modifiedBy == request.auth.uid;
       allow update: if isValidId(examId) && isSchoolAdminUser() && isValidExamination(incoming()) && incoming().createdAt == existing().createdAt && incoming().createdBy == existing().createdBy && incoming().modifiedBy == request.auth.uid;
       allow delete: if false;
@@ -835,12 +888,12 @@ service cloud.firestore {
     match /exam_subject_schedules/{scheduleId} {
       allow get: if isSignedIn() && isValidId(scheduleId) && (
         isSchoolAdminUser() ||
-        isApprovedRole(['TEACHER']) ||
-        (resource != null && hasUserDoc() && userDoc().accountStatus == 'APPROVED' && userDoc().role in ['STUDENT', 'GUARDIAN'] && existing().routinePublished == true)
+        isApprovedTeacher() ||
+        (resource != null && hasUserDoc() && userStatus() == 'APPROVED' && userRole() in ['STUDENT', 'GUARDIAN'] && existing().routinePublished == true)
       );
       allow list: if isSchoolAdminUser() ||
-                     isApprovedRole(['TEACHER']) ||
-                     (hasUserDoc() && userDoc().accountStatus == 'APPROVED' && userDoc().role in ['STUDENT', 'GUARDIAN'] && resource.data.routinePublished == true);
+                     isApprovedTeacher() ||
+                     (hasUserDoc() && userStatus() == 'APPROVED' && userRole() in ['STUDENT', 'GUARDIAN'] && resource.data.routinePublished == true);
       allow create: if isValidId(scheduleId) && isSchoolAdminUser() && isValidExamSchedule(incoming()) && incoming().createdBy == request.auth.uid && incoming().modifiedBy == request.auth.uid;
       allow update: if isValidId(scheduleId) &&
                        isValidExamSchedule(incoming()) &&
@@ -850,7 +903,7 @@ service cloud.firestore {
                        (
                          isSchoolAdminUser() ||
                          (
-                           isTeacherAuthorizedForExamSubject(existing().className, existing().subjectCode, existing().assignedTeacherId) &&
+                           isExamMarksWriteTeacher(existing().className, existing().subjectCode, existing().assignedTeacherId) &&
                            existing().marksStatus in ['DRAFT', 'SUBMITTED'] &&
                            incoming().marksStatus in ['DRAFT', 'SUBMITTED'] &&
                            incoming().totalMaxMarks == existing().totalMaxMarks &&
@@ -863,7 +916,7 @@ service cloud.firestore {
     match /student_exam_marks/{markId} {
       allow get: if isSignedIn() && isValidId(markId) && (
         isSchoolAdminUser() ||
-        (isApprovedRole(['TEACHER']) && resource == null) ||
+        (isApprovedTeacher() && resource == null) ||
         (resource != null && (
           isTeacherAuthorizedForExamSubject(existing().className, existing().subjectCode, existing().assignedTeacherId) ||
           (isApprovedRole(['STUDENT']) && existing().submissionStatus == 'PUBLISHED' && 'studentOrStaffId' in userDoc() && userDoc().studentOrStaffId is string && userDoc().studentOrStaffId != '' && existing().studentId == userDoc().studentOrStaffId) ||
@@ -881,7 +934,7 @@ service cloud.firestore {
                        (
                          isSchoolAdminUser() ||
                          (
-                           isTeacherAuthorizedForExamSubject(incoming().className, incoming().subjectCode, incoming().assignedTeacherId) &&
+                           isExamMarksWriteTeacher(incoming().className, incoming().subjectCode, incoming().assignedTeacherId) &&
                            incoming().submissionStatus in ['DRAFT', 'SUBMITTED']
                          )
                        );
@@ -903,7 +956,7 @@ service cloud.firestore {
                            )
                          ) ||
                          (
-                           isTeacherAuthorizedForExamSubject(existing().className, existing().subjectCode, existing().assignedTeacherId) &&
+                           isExamMarksWriteTeacher(existing().className, existing().subjectCode, existing().assignedTeacherId) &&
                            existing().submissionStatus in ['DRAFT', 'SUBMITTED'] &&
                            incoming().submissionStatus in ['DRAFT', 'SUBMITTED']
                          )
@@ -962,17 +1015,17 @@ service cloud.firestore {
     match /exam_notifications/{notificationId} {
       allow get: if isSignedIn() && isValidId(notificationId) && (
         isSchoolAdminUser() ||
-        (resource != null && hasUserDoc() && userDoc().accountStatus == 'APPROVED' && userDoc().role in existing().targetRoles && (
+        (resource != null && hasUserDoc() && userStatus() == 'APPROVED' && userRole() in existing().targetRoles && (
           existing().notificationType == 'EXAM_ROUTINE' ||
-          (userDoc().role == 'GUARDIAN' && existing().guardianMobile == userDoc().mobileNumber) ||
-          (userDoc().role == 'STUDENT' && 'studentOrStaffId' in userDoc() && existing().targetStudentId == userDoc().studentOrStaffId)
+          (userRole() == 'GUARDIAN' && existing().guardianMobile == userDoc().mobileNumber) ||
+          (userRole() == 'STUDENT' && 'studentOrStaffId' in userDoc() && existing().targetStudentId == userDoc().studentOrStaffId)
         ))
       );
       allow list: if isSchoolAdminUser() ||
-                     (hasUserDoc() && userDoc().accountStatus == 'APPROVED' && userDoc().role in resource.data.targetRoles && (
+                     (hasUserDoc() && userStatus() == 'APPROVED' && userRole() in resource.data.targetRoles && (
                        resource.data.notificationType == 'EXAM_ROUTINE' ||
-                       (userDoc().role == 'GUARDIAN' && resource.data.guardianMobile == userDoc().mobileNumber) ||
-                       (userDoc().role == 'STUDENT' && 'studentOrStaffId' in userDoc() && resource.data.targetStudentId == userDoc().studentOrStaffId)
+                       (userRole() == 'GUARDIAN' && resource.data.guardianMobile == userDoc().mobileNumber) ||
+                       (userRole() == 'STUDENT' && 'studentOrStaffId' in userDoc() && resource.data.targetStudentId == userDoc().studentOrStaffId)
                      ));
       allow create: if isValidId(notificationId) &&
                        isSchoolAdminUser() &&
@@ -989,7 +1042,7 @@ service cloud.firestore {
     }
 
     function isTeacherScopeAuthorized(clsName, subjectCode, teacherId) {
-      return isApprovedRole(['TEACHER']) && (
+      return isApprovedTeacher() && (
         (clsName is string && clsName.size() >= 1 && ('assignedClassesList' in userDoc()) && userDoc().assignedClassesList is list && clsName in userDoc().assignedClassesList) ||
         (subjectCode is string && subjectCode.size() >= 1 && ('assignedSubjectsList' in userDoc()) && userDoc().assignedSubjectsList is list && subjectCode in userDoc().assignedSubjectsList) ||
         (!hasTeacherAssignmentLists() && teacherId is string && teacherId.size() >= 1 && ('studentOrStaffId' in userDoc()) && userDoc().studentOrStaffId is string && userDoc().studentOrStaffId == teacherId)
@@ -1080,15 +1133,15 @@ service cloud.firestore {
     match /homework_assignments/{homeworkId} {
       allow get: if isSignedIn() && isValidId(homeworkId) && (
         isSchoolAdminUser() ||
-        (isApprovedRole(['TEACHER']) && resource == null) ||
+        (isApprovedTeacher() && resource == null) ||
         (resource != null && (
           isTeacherScopeAuthorized(existing().className, existing().subjectCode, existing().teacherId) ||
-          (hasUserDoc() && userDoc().accountStatus == 'APPROVED' && userDoc().role in ['STUDENT', 'GUARDIAN'] && existing().isVisibleToStudents == true)
+          (hasUserDoc() && userStatus() == 'APPROVED' && userRole() in ['STUDENT', 'GUARDIAN'] && existing().isVisibleToStudents == true)
         ))
       );
       allow list: if isSchoolAdminUser() ||
                      isTeacherScopeAuthorized(resource.data.className, resource.data.subjectCode, resource.data.teacherId) ||
-                     (hasUserDoc() && userDoc().accountStatus == 'APPROVED' && userDoc().role in ['STUDENT', 'GUARDIAN'] && resource.data.isVisibleToStudents == true);
+                     (hasUserDoc() && userStatus() == 'APPROVED' && userRole() in ['STUDENT', 'GUARDIAN'] && resource.data.isVisibleToStudents == true);
       allow create: if isValidId(homeworkId) &&
                        isValidHomeworkAssignment(incoming()) &&
                        incoming().createdBy == request.auth.uid &&
@@ -1115,7 +1168,7 @@ service cloud.firestore {
     match /homework_submissions/{submissionId} {
       allow get: if isSignedIn() && isValidId(submissionId) && (
         isSchoolAdminUser() ||
-        (isApprovedRole(['TEACHER', 'STUDENT']) && resource == null) ||
+        ((isApprovedTeacher() || isApprovedRole(['STUDENT'])) && resource == null) ||
         (resource != null && (
           isTeacherScopeAuthorized(existing().className, existing().subjectCode, existing().teacherId) ||
           (isApprovedRole(['STUDENT']) && (
@@ -1180,15 +1233,15 @@ service cloud.firestore {
     match /digital_learning_materials/{materialId} {
       allow get: if isSignedIn() && isValidId(materialId) && (
         isSchoolAdminUser() ||
-        (isApprovedRole(['TEACHER']) && resource == null) ||
+        (isApprovedTeacher() && resource == null) ||
         (resource != null && (
           isTeacherScopeAuthorized(existing().className, existing().subjectCode, existing().teacherId) ||
-          (hasUserDoc() && userDoc().accountStatus == 'APPROVED' && userDoc().role in ['STUDENT', 'GUARDIAN'] && existing().isPublished == true)
+          (hasUserDoc() && userStatus() == 'APPROVED' && userRole() in ['STUDENT', 'GUARDIAN'] && existing().isPublished == true)
         ))
       );
       allow list: if isSchoolAdminUser() ||
                      isTeacherScopeAuthorized(resource.data.className, resource.data.subjectCode, resource.data.teacherId) ||
-                     (hasUserDoc() && userDoc().accountStatus == 'APPROVED' && userDoc().role in ['STUDENT', 'GUARDIAN'] && resource.data.isPublished == true);
+                     (hasUserDoc() && userStatus() == 'APPROVED' && userRole() in ['STUDENT', 'GUARDIAN'] && resource.data.isPublished == true);
       allow create: if isValidId(materialId) &&
                        isValidLearningMaterial(incoming()) &&
                        incoming().createdBy == request.auth.uid &&
@@ -1212,8 +1265,8 @@ service cloud.firestore {
                          ) ||
                          (
                            hasUserDoc() &&
-                           userDoc().accountStatus == 'APPROVED' &&
-                           userDoc().role in ['STUDENT', 'GUARDIAN', 'TEACHER'] &&
+                           userStatus() == 'APPROVED' &&
+                           userRole() in ['STUDENT', 'GUARDIAN', 'TEACHER', 'CLASS_TEACHER', 'SUBJECT_TEACHER'] &&
                            existing().isPublished == true &&
                            incoming().diff(existing()).affectedKeys().hasOnly(['downloadCount', 'updatedAt']) &&
                            incoming().downloadCount == existing().downloadCount + 1
@@ -1228,22 +1281,22 @@ service cloud.firestore {
     match /homework_notifications/{notificationId} {
       allow get: if isSignedIn() && isValidId(notificationId) && (
         isSchoolAdminUser() ||
-        (resource != null && hasUserDoc() && userDoc().accountStatus == 'APPROVED' && userDoc().role in existing().targetRoles && (
+        (resource != null && hasUserDoc() && userStatus() == 'APPROVED' && userRole() in existing().targetRoles && (
           existing().notificationType == 'NEW_HOMEWORK' ||
-          (userDoc().role == 'TEACHER' && existing().targetTeacherUid == request.auth.uid) ||
-          (userDoc().role == 'GUARDIAN' && userDoc().mobileNumber != '' && existing().guardianMobile == userDoc().mobileNumber) ||
-          (userDoc().role == 'STUDENT' && (
+          (userRole() in ['TEACHER', 'CLASS_TEACHER', 'SUBJECT_TEACHER'] && existing().targetTeacherUid == request.auth.uid) ||
+          (userRole() == 'GUARDIAN' && userDoc().mobileNumber != '' && existing().guardianMobile == userDoc().mobileNumber) ||
+          (userRole() == 'STUDENT' && (
             existing().targetStudentId == '' ||
             ('studentOrStaffId' in userDoc() && existing().targetStudentId == userDoc().studentOrStaffId)
           ))
         ))
       );
       allow list: if isSchoolAdminUser() ||
-                     (hasUserDoc() && userDoc().accountStatus == 'APPROVED' && userDoc().role in resource.data.targetRoles && (
+                     (hasUserDoc() && userStatus() == 'APPROVED' && userRole() in resource.data.targetRoles && (
                        resource.data.notificationType == 'NEW_HOMEWORK' ||
-                       (userDoc().role == 'TEACHER' && resource.data.targetTeacherUid == request.auth.uid) ||
-                       (userDoc().role == 'GUARDIAN' && userDoc().mobileNumber != '' && resource.data.guardianMobile == userDoc().mobileNumber) ||
-                       (userDoc().role == 'STUDENT' && (
+                       (userRole() in ['TEACHER', 'CLASS_TEACHER', 'SUBJECT_TEACHER'] && resource.data.targetTeacherUid == request.auth.uid) ||
+                       (userRole() == 'GUARDIAN' && userDoc().mobileNumber != '' && resource.data.guardianMobile == userDoc().mobileNumber) ||
+                       (userRole() == 'STUDENT' && (
                          resource.data.targetStudentId == '' ||
                          ('studentOrStaffId' in userDoc() && resource.data.targetStudentId == userDoc().studentOrStaffId)
                        ))
@@ -1266,11 +1319,23 @@ service cloud.firestore {
     // --- NOTICE BOARD & COMMUNICATION SYSTEM RULES (ZERO-TRUST) ---
 
     function isSuperAdminUser() {
-      return isAdmin() || isApprovedRole(['SUPER_ADMIN']);
+      return isAdmin() || isApprovedRole(['ADMIN', 'SUPER_ADMIN']);
     }
 
     function isRoleAdminName(roleName) {
-      return roleName is string && roleName in ['ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN'];
+      return roleName is string && roleName in ['ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN', 'HEAD_TEACHER'];
+    }
+
+    function isRoleTeacherName(roleName) {
+      return roleName is string && roleName in ['TEACHER', 'CLASS_TEACHER', 'SUBJECT_TEACHER'];
+    }
+
+    function isRoleStaffOrSmcName(roleName) {
+      return roleName is string && roleName in ['STAFF', 'SMC_MEMBER'];
+    }
+
+    function isApprovedSchoolNoticeManager() {
+      return isApprovedRole(['SCHOOL_ADMIN', 'ADMIN', 'HEAD_TEACHER']);
     }
 
     function isTeacherTargetRolesOnly(roles) {
@@ -1287,9 +1352,9 @@ service cloud.firestore {
       return classesList is list &&
              classesList.size() >= 1 &&
              classesList.size() <= 3 &&
-             isAssignedTeacherForClass(classesList[0]) &&
-             (classesList.size() < 2 || isAssignedTeacherForClass(classesList[1])) &&
-             (classesList.size() < 3 || isAssignedTeacherForClass(classesList[2]));
+             isClassTeacherForClass(classesList[0]) &&
+             (classesList.size() < 2 || isClassTeacherForClass(classesList[1])) &&
+             (classesList.size() < 3 || isClassTeacherForClass(classesList[2]));
     }
 
     function isValidSchoolNoticeBoard(data) {
@@ -1299,7 +1364,7 @@ service cloud.firestore {
              data.priority is string && data.priority in ['NORMAL', 'IMPORTANT', 'URGENT'] &&
              data.schoolCode is string && data.schoolCode.size() >= 2 && data.schoolCode.size() <= 40 &&
              data.isSystemWide is bool &&
-             data.targetRoles is list && data.targetRoles.size() >= 1 && data.targetRoles.size() <= 7 &&
+             data.targetRoles is list && data.targetRoles.size() >= 1 && data.targetRoles.size() <= 8 &&
              (!('targetClassNames' in data) || (data.targetClassNames is list && data.targetClassNames.size() <= 20)) &&
              (!('targetSectionNames' in data) || (data.targetSectionNames is list && data.targetSectionNames.size() <= 20)) &&
              data.publishedDate is string && data.publishedDate.size() >= 4 && data.publishedDate.size() <= 30 &&
@@ -1336,32 +1401,44 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/admins/$(uid));
     }
 
+    function peerUserDoc(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function peerUserRole(uid) {
+      return peerUserDoc(uid).get('role', '').trim().upper();
+    }
+
+    function peerUserStatus(uid) {
+      return peerUserDoc(uid).get('accountStatus', '').trim().upper();
+    }
+
     function peerUserApproved(uid) {
       return peerIsAdminDoc(uid) || (
         exists(/databases/$(database)/documents/users/$(uid)) &&
-        get(/databases/$(database)/documents/users/$(uid)).data.accountStatus == 'APPROVED'
+        peerUserStatus(uid) == 'APPROVED'
       );
     }
 
     function peerMatchesRole(uid, declaredRole) {
       return (peerIsAdminDoc(uid) && declaredRole in ['ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN']) ||
              (exists(/databases/$(database)/documents/users/$(uid)) &&
-              get(/databases/$(database)/documents/users/$(uid)).data.accountStatus == 'APPROVED' &&
-              get(/databases/$(database)/documents/users/$(uid)).data.role == declaredRole);
+              peerUserStatus(uid) == 'APPROVED' &&
+              peerUserRole(uid) == declaredRole);
     }
 
     function peerMatchesSchool(uid, threadSchool, declaredRole) {
       return peerIsAdminDoc(uid) ||
              (exists(/databases/$(database)/documents/users/$(uid)) &&
-              (get(/databases/$(database)/documents/users/$(uid)).data.role == 'SUPER_ADMIN' ||
-               declaredRole == 'SUPER_ADMIN' ||
-               get(/databases/$(database)/documents/users/$(uid)).data.schoolCode == threadSchool));
+              (peerUserRole(uid) in ['SUPER_ADMIN', 'ADMIN'] ||
+               declaredRole in ['SUPER_ADMIN', 'ADMIN'] ||
+               peerUserDoc(uid).schoolCode == threadSchool));
     }
 
     function isAllowedMessagingPair(roleA, roleB, pairType) {
-      return (pairType == 'TEACHER_GUARDIAN' && ((roleA == 'TEACHER' && roleB == 'GUARDIAN') || (roleA == 'GUARDIAN' && roleB == 'TEACHER'))) ||
-             (pairType == 'ADMIN_TEACHER' && ((isRoleAdminName(roleA) && roleB == 'TEACHER') || (roleA == 'TEACHER' && isRoleAdminName(roleB)))) ||
-             (pairType == 'ADMIN_STAFF' && ((isRoleAdminName(roleA) && roleB == 'STAFF') || (roleA == 'STAFF' && isRoleAdminName(roleB))));
+      return (pairType == 'TEACHER_GUARDIAN' && (((isRoleTeacherName(roleA) || isRoleAdminName(roleA)) && roleB == 'GUARDIAN') || (roleA == 'GUARDIAN' && (isRoleTeacherName(roleB) || isRoleAdminName(roleB))))) ||
+             (pairType == 'ADMIN_TEACHER' && ((isRoleAdminName(roleA) && (isRoleTeacherName(roleB) || isRoleAdminName(roleB))) || ((isRoleTeacherName(roleA) || isRoleAdminName(roleA)) && isRoleAdminName(roleB)))) ||
+             (pairType == 'ADMIN_STAFF' && ((isRoleAdminName(roleA) && isRoleStaffOrSmcName(roleB)) || (isRoleStaffOrSmcName(roleA) && isRoleAdminName(roleB))));
     }
 
     function isValidConversationDoc(data) {
@@ -1480,21 +1557,21 @@ service cloud.firestore {
     match /school_notices/{noticeId} {
       allow get: if isSignedIn() && isValidId(noticeId) && (
         isSuperAdminUser() ||
-        (resource == null && hasUserDoc() && userDoc().accountStatus == 'APPROVED') ||
-        (resource != null && hasUserDoc() && userDoc().accountStatus == 'APPROVED' &&
+        (resource == null && hasUserDoc() && userStatus() == 'APPROVED') ||
+        (resource != null && hasUserDoc() && userStatus() == 'APPROVED' &&
           (existing().isSystemWide == true || existing().schoolCode == userDoc().schoolCode) && (
-            isApprovedRole(['SCHOOL_ADMIN', 'ADMIN']) ||
+            isApprovedSchoolNoticeManager() ||
             existing().publisherUid == request.auth.uid ||
-            (existing().status == 'PUBLISHED' && userDoc().role in existing().targetRoles)
+            (existing().status == 'PUBLISHED' && userRole() in existing().targetRoles)
           )
         )
       );
       allow list: if isSuperAdminUser() || (
-        hasUserDoc() && userDoc().accountStatus == 'APPROVED' &&
+        hasUserDoc() && userStatus() == 'APPROVED' &&
         (resource.data.isSystemWide == true || resource.data.schoolCode == userDoc().schoolCode) && (
-          isApprovedRole(['SCHOOL_ADMIN', 'ADMIN']) ||
+          isApprovedSchoolNoticeManager() ||
           resource.data.publisherUid == request.auth.uid ||
-          (resource.data.status == 'PUBLISHED' && userDoc().role in resource.data.targetRoles)
+          (resource.data.status == 'PUBLISHED' && userRole() in resource.data.targetRoles)
         )
       );
       allow create: if isValidId(noticeId) &&
@@ -1509,12 +1586,12 @@ service cloud.firestore {
                             (incoming().isSystemWide == false && incoming().schoolCode.size() >= 2))
                          ) ||
                          (
-                           isApprovedRole(['SCHOOL_ADMIN', 'ADMIN']) &&
+                           isApprovedSchoolNoticeManager() &&
                            incoming().isSystemWide == false &&
                            incoming().schoolCode == userDoc().schoolCode
                          ) ||
                          (
-                           isApprovedRole(['TEACHER']) &&
+                           isApprovedRole(['CLASS_TEACHER', 'TEACHER']) &&
                            incoming().isSystemWide == false &&
                            incoming().schoolCode == userDoc().schoolCode &&
                            isTeacherTargetRolesOnly(incoming().targetRoles) &&
@@ -1530,14 +1607,14 @@ service cloud.firestore {
                        (
                          isSuperAdminUser() ||
                          (
-                           isApprovedRole(['SCHOOL_ADMIN', 'ADMIN']) &&
+                           isApprovedSchoolNoticeManager() &&
                            existing().isSystemWide == false &&
                            incoming().isSystemWide == false &&
                            existing().schoolCode == userDoc().schoolCode &&
                            incoming().schoolCode == existing().schoolCode
                          ) ||
                          (
-                           isApprovedRole(['TEACHER']) &&
+                           isApprovedRole(['CLASS_TEACHER', 'TEACHER']) &&
                            existing().publisherUid == request.auth.uid &&
                            existing().isSystemWide == false &&
                            incoming().isSystemWide == false &&
@@ -1549,8 +1626,8 @@ service cloud.firestore {
                        );
       allow delete: if isValidId(noticeId) && resource != null && (
         isSuperAdminUser() ||
-        (isApprovedRole(['SCHOOL_ADMIN', 'ADMIN']) && existing().isSystemWide == false && existing().schoolCode == userDoc().schoolCode) ||
-        (isApprovedRole(['TEACHER']) && existing().publisherUid == request.auth.uid && existing().schoolCode == userDoc().schoolCode)
+        (isApprovedSchoolNoticeManager() && existing().isSystemWide == false && existing().schoolCode == userDoc().schoolCode) ||
+        (isApprovedRole(['CLASS_TEACHER', 'TEACHER']) && existing().publisherUid == request.auth.uid && existing().schoolCode == userDoc().schoolCode)
       );
     }
 
@@ -1558,36 +1635,36 @@ service cloud.firestore {
       allow get: if isSignedIn() && isValidId(uid) && (
         isSuperAdminUser() ||
         request.auth.uid == uid ||
-        (hasUserDoc() && userDoc().accountStatus == 'APPROVED' && (resource == null || existing().schoolCode == userDoc().schoolCode))
+        (hasUserDoc() && userStatus() == 'APPROVED' && userRole() != 'EDUCATION_ENTHUSIAST' && (resource == null || existing().schoolCode == userDoc().schoolCode))
       );
       allow list: if isSuperAdminUser() ||
                      (isSignedIn() && resource.data.uid == request.auth.uid) ||
-                     (hasUserDoc() && userDoc().accountStatus == 'APPROVED' && resource.data.schoolCode == userDoc().schoolCode);
+                     (hasUserDoc() && userStatus() == 'APPROVED' && userRole() != 'EDUCATION_ENTHUSIAST' && resource.data.schoolCode == userDoc().schoolCode);
       allow create, update: if isValidId(uid) &&
                                isValidCommDirectory(incoming()) &&
                                incoming().uid == uid &&
                                (
                                  isSuperAdminUser() ||
-                                 (isApprovedRole(['SCHOOL_ADMIN', 'ADMIN']) && incoming().schoolCode == userDoc().schoolCode) ||
-                                 (hasUserDoc() && userDoc().accountStatus == 'APPROVED' && request.auth.uid == uid &&
-                                  incoming().role == userDoc().role && incoming().schoolCode == userDoc().schoolCode)
+                                 (isApprovedSchoolNoticeManager() && incoming().schoolCode == userDoc().schoolCode) ||
+                                 (hasUserDoc() && userStatus() == 'APPROVED' && userRole() != 'EDUCATION_ENTHUSIAST' && request.auth.uid == uid &&
+                                  incoming().role == userRole() && incoming().schoolCode == userDoc().schoolCode)
                                );
       allow delete: if isValidId(uid) && resource != null && (
         isSuperAdminUser() ||
-        (isApprovedRole(['SCHOOL_ADMIN', 'ADMIN']) && existing().schoolCode == userDoc().schoolCode)
+        (isApprovedSchoolNoticeManager() && existing().schoolCode == userDoc().schoolCode)
       );
     }
 
     match /conversations/{threadId} {
       allow get: if isSignedIn() && isValidId(threadId) && (
         isSuperAdminUser() ||
-        (resource == null && hasUserDoc() && userDoc().accountStatus == 'APPROVED' && userDoc().role != 'STUDENT') ||
+        (resource == null && hasUserDoc() && userStatus() == 'APPROVED' && !(userRole() in ['STUDENT', 'EDUCATION_ENTHUSIAST'])) ||
         (resource != null && request.auth.uid in existing().participantUids) ||
-        (resource != null && isApprovedRole(['SCHOOL_ADMIN', 'ADMIN']) && existing().schoolCode == userDoc().schoolCode && existing().moderationStatus != 'NONE')
+        (resource != null && isApprovedSchoolNoticeManager() && existing().schoolCode == userDoc().schoolCode && existing().moderationStatus != 'NONE')
       );
       allow list: if isSuperAdminUser() ||
                      (isSignedIn() && request.auth.uid in resource.data.participantUids) ||
-                     (isApprovedRole(['SCHOOL_ADMIN', 'ADMIN']) && resource.data.schoolCode == userDoc().schoolCode && resource.data.moderationStatus != 'NONE');
+                     (isApprovedSchoolNoticeManager() && resource.data.schoolCode == userDoc().schoolCode && resource.data.moderationStatus != 'NONE');
       allow create: if isValidId(threadId) &&
                        isValidConversationDoc(incoming()) &&
                        incoming().createdBy == request.auth.uid &&
@@ -1640,7 +1717,7 @@ service cloud.firestore {
                            incoming().reportedByUids.hasAll(existing().reportedByUids)
                          ) ||
                          (
-                           (isSuperAdminUser() || (isApprovedRole(['SCHOOL_ADMIN', 'ADMIN']) && existing().schoolCode == userDoc().schoolCode)) &&
+                           (isSuperAdminUser() || (isApprovedSchoolNoticeManager() && existing().schoolCode == userDoc().schoolCode)) &&
                            incoming().diff(existing()).affectedKeys().hasOnly(['moderationStatus', 'moderationNote', 'updatedAt']) &&
                            incoming().moderationStatus in ['NONE', 'REPORTED', 'RESOLVED', 'LOCKED']
                          )
@@ -1684,11 +1761,11 @@ service cloud.firestore {
     match /communication_reports/{reportId} {
       allow get: if isSignedIn() && isValidId(reportId) && (
         isSuperAdminUser() ||
-        (resource != null && (existing().reporterUid == request.auth.uid || (isApprovedRole(['SCHOOL_ADMIN', 'ADMIN']) && existing().schoolCode == userDoc().schoolCode)))
+        (resource != null && (existing().reporterUid == request.auth.uid || (isApprovedSchoolNoticeManager() && existing().schoolCode == userDoc().schoolCode)))
       );
       allow list: if isSuperAdminUser() ||
                      (isSignedIn() && resource.data.reporterUid == request.auth.uid) ||
-                     (isApprovedRole(['SCHOOL_ADMIN', 'ADMIN']) && resource.data.schoolCode == userDoc().schoolCode);
+                     (isApprovedSchoolNoticeManager() && resource.data.schoolCode == userDoc().schoolCode);
       allow create: if isValidId(reportId) &&
                        isValidModerationReport(incoming()) &&
                        incoming().reporterUid == request.auth.uid &&
@@ -1698,39 +1775,39 @@ service cloud.firestore {
                        isValidModerationReport(incoming()) &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().reporterUid == existing().reporterUid &&
-                       (isSuperAdminUser() || (isApprovedRole(['SCHOOL_ADMIN', 'ADMIN']) && existing().schoolCode == userDoc().schoolCode));
+                       (isSuperAdminUser() || (isApprovedSchoolNoticeManager() && existing().schoolCode == userDoc().schoolCode));
       allow delete: if false;
     }
 
     match /communication_audit_logs/{logId} {
-      allow get, list: if isSuperAdminUser() || (isApprovedRole(['SCHOOL_ADMIN', 'ADMIN']) && resource.data.schoolCode == userDoc().schoolCode);
+      allow get, list: if isSuperAdminUser() || (isApprovedSchoolNoticeManager() && resource.data.schoolCode == userDoc().schoolCode);
       allow create: if isValidId(logId) &&
                        isValidCommAuditLog(incoming()) &&
                        incoming().actorUid == request.auth.uid &&
-                       (isSuperAdminUser() || (hasUserDoc() && userDoc().accountStatus == 'APPROVED'));
+                       (isSuperAdminUser() || (hasUserDoc() && userStatus() == 'APPROVED'));
       allow update, delete: if false;
     }
 
     match /communication_notifications/{notificationId} {
       allow get: if isSignedIn() && isValidId(notificationId) && (
         isSuperAdminUser() ||
-        (resource == null && hasUserDoc() && userDoc().accountStatus == 'APPROVED') ||
-        (resource != null && hasUserDoc() && userDoc().accountStatus == 'APPROVED' &&
+        (resource == null && hasUserDoc() && userStatus() == 'APPROVED') ||
+        (resource != null && hasUserDoc() && userStatus() == 'APPROVED' &&
           (existing().schoolCode == 'SYSTEM_WIDE' || existing().schoolCode == userDoc().schoolCode) &&
-          (userDoc().role in existing().targetRoles || request.auth.uid in existing().targetUserIds) &&
+          (userRole() in existing().targetRoles || request.auth.uid in existing().targetUserIds) &&
           (existing().targetUserIds.size() == 0 || request.auth.uid in existing().targetUserIds)
         )
       );
       allow list: if isSuperAdminUser() || (
-        hasUserDoc() && userDoc().accountStatus == 'APPROVED' &&
+        hasUserDoc() && userStatus() == 'APPROVED' &&
         (resource.data.schoolCode == 'SYSTEM_WIDE' || resource.data.schoolCode == userDoc().schoolCode) &&
-        (userDoc().role in resource.data.targetRoles || request.auth.uid in resource.data.targetUserIds) &&
+        (userRole() in resource.data.targetRoles || request.auth.uid in resource.data.targetUserIds) &&
         (resource.data.targetUserIds.size() == 0 || request.auth.uid in resource.data.targetUserIds)
       );
       allow create: if isValidId(notificationId) &&
                        isValidCommNotification(incoming()) &&
                        incoming().createdBy == request.auth.uid &&
-                       (isSuperAdminUser() || (hasUserDoc() && userDoc().accountStatus == 'APPROVED'));
+                       (isSuperAdminUser() || (hasUserDoc() && userStatus() == 'APPROVED'));
       allow update, delete: if false;
     }
 
@@ -1743,19 +1820,19 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
-      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isSchoolAdminUser());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isSchoolAdminUser());
 
       allow create: if isSignedIn() &&
                        isValidId(userId) &&
                        request.auth.uid == userId &&
                        incoming().userId == request.auth.uid &&
                        incoming().keys().hasAll(['userId', 'fullName', 'schoolCode', 'mobileNumber', 'role', 'accountStatus', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['userId', 'fullName', 'schoolCode', 'studentOrStaffId', 'designation', 'staffCategory', 'department', 'assignedClasses', 'assignedClassesList', 'assignedSubjects', 'assignedSubjectsList', 'mobileNumber', 'role', 'accountStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'schoolCode', 'isActive', 'studentOrStaffId', 'designation', 'staffCategory', 'department', 'assignedClasses', 'assignedClassesList', 'assignedSubjects', 'assignedSubjectsList', 'mobileNumber', 'role', 'accountStatus', 'createdAt', 'updatedAt']) &&
                        isValidSchoolUser(incoming()) &&
                        (
-                         (isPublicRole(incoming().role) && incoming().accountStatus == 'PENDING') ||
-                         (isAdmin() && incoming().role in ['ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN'] && incoming().accountStatus == 'APPROVED')
+                         (isPublicRole(incoming().role) && incoming().accountStatus == 'PENDING' && (!('isActive' in incoming()) || incoming().isActive == true)) ||
+                         (isPlatformAdminUser() && incoming().role in ['ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN'] && incoming().accountStatus == 'APPROVED')
                        );
 
       allow update: if isSignedIn() &&
@@ -1764,50 +1841,60 @@ service cloud.firestore {
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
                        (
-                         isAdmin() ||
+                         isSuperAdminUser() ||
+                         (
+                           isApprovedRole(['SCHOOL_ADMIN', 'HEAD_TEACHER']) &&
+                           isPublicRole(existing().role) &&
+                           incoming().role == existing().role &&
+                           incoming().get('isActive', true) == existing().get('isActive', true) &&
+                           incoming().schoolCode == existing().schoolCode &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['accountStatus', 'studentOrStaffId', 'designation', 'staffCategory', 'department', 'assignedClasses', 'assignedClassesList', 'assignedSubjects', 'assignedSubjectsList', 'updatedAt'])
+                         ) ||
                          (
                            request.auth.uid == userId &&
                            incoming().role == existing().role &&
                            incoming().accountStatus == existing().accountStatus &&
+                           incoming().get('isActive', true) == existing().get('isActive', true) &&
                            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'mobileNumber', 'updatedAt'])
                          )
                        );
 
-      allow delete: if isSignedIn() && isValidId(userId) && isAdmin();
+      allow delete: if isSignedIn() && isValidId(userId) && isSuperAdminUser();
 
       // --- USER SUBCOLLECTIONS (Staff / Personal Work Records) ---
 
       match /attendance/{attendanceId} {
-        allow get, list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
-        allow create: if isSignedIn() && (request.auth.uid == userId || isAdmin()) && incoming().userId == userId && isValidAttendance(incoming());
-        allow update: if isSignedIn() && (request.auth.uid == userId || isAdmin()) && incoming().userId == userId && isValidAttendance(incoming());
-        allow delete: if isAdmin();
+        allow get, list: if isSignedIn() && (request.auth.uid == userId || isSchoolAdminUser());
+        allow create: if isSignedIn() && (request.auth.uid == userId || isSchoolAdminUser()) && incoming().userId == userId && isValidAttendance(incoming());
+        allow update: if isSignedIn() && (request.auth.uid == userId || isSchoolAdminUser()) && incoming().userId == userId && isValidAttendance(incoming());
+        allow delete: if isSchoolAdminUser();
       }
 
       match /leaveRequests/{leaveId} {
-        allow get, list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+        allow get, list: if isSignedIn() && (request.auth.uid == userId || isSchoolAdminUser());
         allow create: if isSignedIn() && request.auth.uid == userId && incoming().userId == userId && incoming().status == 'PENDING' && isValidLeaveRequest(incoming());
-        allow update: if isSignedIn() && ((isAdmin()) || (request.auth.uid == userId && existing().status == 'PENDING' && incoming().diff(existing()).affectedKeys().hasOnly(['leaveType', 'startDate', 'endDate', 'daysCount', 'reason', 'updatedAt']))) && isValidLeaveRequest(incoming());
-        allow delete: if isAdmin();
+        allow update: if isSignedIn() && ((isSchoolAdminUser()) || (request.auth.uid == userId && existing().status == 'PENDING' && incoming().diff(existing()).affectedKeys().hasOnly(['leaveType', 'startDate', 'endDate', 'daysCount', 'reason', 'updatedAt']))) && isValidLeaveRequest(incoming());
+        allow delete: if isSchoolAdminUser();
       }
 
       match /assignedDuties/{dutyId} {
-        allow get, list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
-        allow create: if isAdmin() && isValidDuty(incoming());
-        allow update: if isSignedIn() && (isAdmin() || (request.auth.uid == userId && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))) && isValidDuty(incoming());
-        allow delete: if isAdmin();
+        allow get, list: if isSignedIn() && (request.auth.uid == userId || isSchoolAdminUser());
+        allow create: if isSchoolAdminUser() && isValidDuty(incoming());
+        allow update: if isSignedIn() && (isSchoolAdminUser() || (request.auth.uid == userId && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))) && isValidDuty(incoming());
+        allow delete: if isSchoolAdminUser();
       }
 
       match /salaryRecords/{salaryId} {
-        allow get, list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
-        allow create, update, delete: if isAdmin() && isValidSalary(incoming());
+        allow get, list: if isSignedIn() && (request.auth.uid == userId || isSchoolAdminUser());
+        allow create, update: if isSchoolAdminUser() && isValidSalary(incoming());
+        allow delete: if isSchoolAdminUser();
       }
 
       match /adminMessages/{messageId} {
-        allow get, list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+        allow get, list: if isSignedIn() && (request.auth.uid == userId || isSchoolAdminUser());
         allow create: if isSignedIn() && request.auth.uid == userId && incoming().userId == userId && incoming().status == 'OPEN' && isValidAdminMessage(incoming());
-        allow update: if isSignedIn() && (isAdmin() || (request.auth.uid == userId && incoming().diff(existing()).affectedKeys().hasOnly(['message', 'updatedAt']))) && isValidAdminMessage(incoming());
-        allow delete: if isAdmin();
+        allow update: if isSignedIn() && (isSchoolAdminUser() || (request.auth.uid == userId && incoming().diff(existing()).affectedKeys().hasOnly(['message', 'updatedAt']))) && isValidAdminMessage(incoming());
+        allow delete: if isSchoolAdminUser();
       }
 
       match /notificationPrefs/{prefId} {
@@ -1830,8 +1917,8 @@ service cloud.firestore {
     }
 
     match /registrationRequests/{requestId} {
-      allow get: if isSignedIn() && isValidId(requestId) && (request.auth.uid == requestId || isAdmin());
-      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow get: if isSignedIn() && isValidId(requestId) && (request.auth.uid == requestId || isSchoolAdminUser());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isSchoolAdminUser());
 
       allow create: if isSignedIn() &&
                        isValidId(requestId) &&
@@ -1845,26 +1932,28 @@ service cloud.firestore {
       allow update: if isSignedIn() &&
                        isValidId(requestId) &&
                        isValidRegistrationRequest(incoming()) &&
-                       isAdmin() &&
+                       isSchoolAdminUser() &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
 
-      allow delete: if isSignedIn() && isValidId(requestId) && isAdmin();
+      allow delete: if isSignedIn() && isValidId(requestId) && isSuperAdminUser();
     }
 
     match /schoolNotices/{noticeId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if isAdmin() && isValidNotice(incoming());
+      allow get, list: if isSchoolAdminUser() || isApprovedInternalRole();
+      allow create, update: if isSchoolAdminUser() && isValidNotice(incoming());
+      allow delete: if isSchoolAdminUser();
     }
 
     match /officialDocuments/{docId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if isAdmin() && isValidOfficialDoc(incoming());
+      allow get, list: if isSchoolAdminUser() || isApprovedInternalRole();
+      allow create, update: if isSchoolAdminUser() && isValidOfficialDoc(incoming());
+      allow delete: if isSchoolAdminUser();
     }
 
     function isLibraryOperator() {
-      return isSchoolAdminUser() || isApprovedRole(['STAFF', 'TEACHER']);
+      return isPlatformAdminUser() || isApprovedRole(['STAFF']);
     }
 
     function isValidLibraryBook(data) {
@@ -2058,11 +2147,11 @@ service cloud.firestore {
     }
 
     match /library_books/{bookId} {
-      allow get: if isValidId(bookId) && (isSchoolAdminUser() || isApprovedAnyRole());
-      allow list: if isSchoolAdminUser() || isApprovedAnyRole();
+      allow get: if isValidId(bookId) && (isSchoolAdminUser() || isApprovedInternalRole());
+      allow list: if isSchoolAdminUser() || isApprovedInternalRole();
       allow create: if isLibraryOperator() && isValidId(bookId) && isValidLibraryBook(incoming());
       allow update: if isLibraryOperator() && isValidId(bookId) && isValidLibraryBook(incoming()) && incoming().createdAt == existing().createdAt;
-      allow delete: if isSchoolAdminUser() && isValidId(bookId);
+      allow delete: if isPlatformAdminUser() && isValidId(bookId);
     }
 
     match /library_issues/{issueId} {
@@ -2074,7 +2163,7 @@ service cloud.firestore {
         (isApprovedRole(['STUDENT']) && ('studentOrStaffId' in userDoc()) && resource.data.memberId == userDoc().studentOrStaffId);
       allow create: if isLibraryOperator() && isValidId(issueId) && isValidLibraryIssue(incoming());
       allow update: if isLibraryOperator() && isValidId(issueId) && isValidLibraryIssue(incoming()) && incoming().createdAt == existing().createdAt;
-      allow delete: if isSchoolAdminUser() && isValidId(issueId);
+      allow delete: if isPlatformAdminUser() && isValidId(issueId);
     }
 
     match /library_members/{memberId} {
@@ -2082,12 +2171,12 @@ service cloud.firestore {
       allow list: if isLibraryOperator();
       allow create: if isLibraryOperator() && isValidId(memberId) && isValidLibraryMember(incoming());
       allow update: if isLibraryOperator() && isValidId(memberId) && isValidLibraryMember(incoming()) && incoming().createdAt == existing().createdAt;
-      allow delete: if isSchoolAdminUser() && isValidId(memberId);
+      allow delete: if isPlatformAdminUser() && isValidId(memberId);
     }
 
     match /feeStructures/{structureId} {
-      allow get: if isValidId(structureId) && (isSchoolAdminUser() || isApprovedAnyRole());
-      allow list: if isSchoolAdminUser() || isApprovedAnyRole();
+      allow get: if isValidId(structureId) && (isSchoolAdminUser() || isApprovedInternalRole());
+      allow list: if isSchoolAdminUser() || isApprovedInternalRole();
       allow create: if isSchoolAdminUser() && isValidId(structureId) && isValidFeeStructure(incoming());
       allow update: if isSchoolAdminUser() && isValidId(structureId) && isValidFeeStructure(incoming()) && incoming().createdAt == existing().createdAt;
       allow delete: if isSchoolAdminUser() && isValidId(structureId);
@@ -2096,11 +2185,11 @@ service cloud.firestore {
     match /feeInvoices/{invoiceId} {
       allow get: if isValidId(invoiceId) && (
         isSchoolAdminUser() ||
-        isApprovedRole(['TEACHER']) ||
+        isApprovedRole(['STAFF']) ||
         (resource != null && (isOwnStudentFeeDoc(resource.data) || isOwnGuardianFeeDoc(resource.data)))
       );
       allow list: if isSchoolAdminUser() ||
-        isApprovedRole(['TEACHER']) ||
+        isApprovedRole(['STAFF']) ||
         isOwnStudentFeeDoc(resource.data) ||
         isOwnGuardianFeeDoc(resource.data);
       allow create: if isSchoolAdminUser() && isValidId(invoiceId) && isValidFeeInvoice(incoming());
@@ -2126,18 +2215,18 @@ service cloud.firestore {
     match /feeTransactions/{receiptId} {
       allow get: if isValidId(receiptId) && (
         isSchoolAdminUser() ||
-        isApprovedRole(['TEACHER']) ||
+        isApprovedRole(['STAFF']) ||
         (resource != null && (isOwnStudentFeeDoc(resource.data) || isOwnGuardianFeeDoc(resource.data)))
       );
       allow list: if isSchoolAdminUser() ||
-        isApprovedRole(['TEACHER']) ||
+        isApprovedRole(['STAFF']) ||
         isOwnStudentFeeDoc(resource.data) ||
         isOwnGuardianFeeDoc(resource.data);
       allow create: if isValidId(receiptId) &&
                        isValidFeeTransaction(incoming()) &&
                        (
                          isSchoolAdminUser() ||
-                         isApprovedRole(['TEACHER']) ||
+                         isApprovedRole(['STAFF']) ||
                          isOwnStudentFeeDoc(incoming()) ||
                          isOwnGuardianFeeDoc(incoming())
                        );
@@ -2145,16 +2234,16 @@ service cloud.firestore {
     }
 
     match /feeWaivers/{waiverId} {
-      allow get: if isValidId(waiverId) && (isSchoolAdminUser() || isApprovedRole(['TEACHER']));
-      allow list: if isSchoolAdminUser() || isApprovedRole(['TEACHER']);
+      allow get: if isValidId(waiverId) && (isSchoolAdminUser() || isApprovedRole(['STAFF']));
+      allow list: if isSchoolAdminUser() || isApprovedRole(['STAFF']);
       allow create: if isSchoolAdminUser() && isValidId(waiverId) && isValidFeeWaiver(incoming());
       allow update: if isSchoolAdminUser() && isValidId(waiverId) && isValidFeeWaiver(incoming()) && incoming().createdAt == existing().createdAt;
       allow delete: if isSchoolAdminUser() && isValidId(waiverId);
     }
 
     match /feeReminders/{reminderId} {
-      allow get: if isValidId(reminderId) && (isSchoolAdminUser() || isApprovedAnyRole());
-      allow list: if isSchoolAdminUser() || isApprovedAnyRole();
+      allow get: if isValidId(reminderId) && (isSchoolAdminUser() || isApprovedInternalRole());
+      allow list: if isSchoolAdminUser() || isApprovedInternalRole();
       allow create: if isSchoolAdminUser() && isValidId(reminderId) && isValidFeeReminder(incoming());
       allow update, delete: if false;
     }
@@ -2177,20 +2266,20 @@ service cloud.firestore {
     match /guardians/{guardianId} {
       allow get: if isValidId(guardianId) && (
         isSchoolAdminUser() ||
-        isApprovedRole(['TEACHER', 'STAFF']) ||
-        (isSignedIn() && (request.auth.uid == guardianId || (resource != null && 'userId' in resource.data && resource.data.userId == request.auth.uid)))
+        isApprovedTeacher() ||
+        (isApprovedRole(['GUARDIAN']) && (request.auth.uid == guardianId || (resource != null && 'userId' in resource.data && resource.data.userId == request.auth.uid)))
       );
-      allow list: if isSchoolAdminUser() || isApprovedRole(['TEACHER', 'STAFF']);
+      allow list: if isSchoolAdminUser() || isApprovedTeacher();
       allow create: if isSchoolAdminUser() && isValidId(guardianId) && isValidGuardianRecord(incoming());
       allow update: if isValidId(guardianId) && isValidGuardianRecord(incoming()) && incoming().createdAt == existing().createdAt && (
         isSchoolAdminUser() ||
-        (isSignedIn() && (request.auth.uid == guardianId || existing().userId == request.auth.uid) && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'mobileNumber', 'address', 'updatedAt']))
+        (isApprovedRole(['GUARDIAN']) && (request.auth.uid == guardianId || existing().userId == request.auth.uid) && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'mobileNumber', 'address', 'updatedAt']))
       );
       allow delete: if isSchoolAdminUser() && isValidId(guardianId);
     }
 
     // --- INSTITUTION & SYSTEM SETTINGS ---
-    function isValidSchoolSettings(data) {
+    function isValidLegacySchoolSettings(data) {
       return data.schoolCode is string && data.schoolCode.size() >= 2 && data.schoolCode.size() <= 40 &&
              data.institutionNameBn is string && data.institutionNameBn.size() >= 2 && data.institutionNameBn.size() <= 150 &&
              data.institutionNameEn is string && data.institutionNameEn.size() >= 2 && data.institutionNameEn.size() <= 150 &&
@@ -2204,11 +2293,32 @@ service cloud.firestore {
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
+    function isValidCanonicalSchoolSettings(data) {
+      return data.schoolNameBn is string && data.schoolNameBn.size() >= 2 && data.schoolNameBn.size() <= 150 &&
+             data.schoolNameEn is string && data.schoolNameEn.size() >= 2 && data.schoolNameEn.size() <= 150 &&
+             data.schoolCode is string && data.schoolCode.size() >= 2 && data.schoolCode.size() <= 40 &&
+             (!('eiin' in data) || data.eiin is string && data.eiin.size() <= 40) &&
+             (!('establishedYear' in data) || data.establishedYear is string && data.establishedYear.size() <= 20) &&
+             (!('activeSession' in data) || data.activeSession is string && data.activeSession.size() <= 30) &&
+             (!('address' in data) || data.address is string && data.address.size() <= 300) &&
+             (!('contactEmail' in data) || data.contactEmail is string && data.contactEmail.size() <= 100) &&
+             (!('contactPhone' in data) || data.contactPhone is string && data.contactPhone.size() <= 30) &&
+             (!('allowPublicFeedback' in data) || data.allowPublicFeedback is bool) &&
+             (!('autoBackupEnabled' in data) || data.autoBackupEnabled is bool) &&
+             (!('lastBackupNote' in data) || data.lastBackupNote is string && data.lastBackupNote.size() <= 300) &&
+             data.updatedByUid == request.auth.uid &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSchoolSettings(data) {
+      return isValidCanonicalSchoolSettings(data) || isValidLegacySchoolSettings(data);
+    }
+
     match /settings/{settingId} {
-      allow get, list: if isSignedIn();
-      allow create: if isSchoolAdminUser() && isValidId(settingId) && isValidSchoolSettings(incoming());
-      allow update: if isSchoolAdminUser() && isValidId(settingId) && isValidSchoolSettings(incoming()) && incoming().createdAt == existing().createdAt;
-      allow delete: if isSchoolAdminUser() && isValidId(settingId);
+      allow get, list: if isApprovedInternalRole();
+      allow create: if isPlatformAdminUser() && isValidId(settingId) && isValidSchoolSettings(incoming());
+      allow update: if isPlatformAdminUser() && isValidId(settingId) && isValidSchoolSettings(incoming()) && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt);
+      allow delete: if isPlatformAdminUser() && isValidId(settingId);
     }
 
     // --- CANONICAL ALIASES FOR DIRECT COLLECTIONS (attendance, results, exams, notices, homework, fees, staff) ---
@@ -2216,57 +2326,60 @@ service cloud.firestore {
     match /attendance/{attendanceId} {
       allow get: if isValidId(attendanceId) && (
         isSchoolAdminUser() ||
-        isApprovedRole(['TEACHER', 'STAFF']) ||
+        isApprovedTeacher() ||
+        isApprovedRole(['STAFF']) ||
         (resource != null && 'studentId' in resource.data && (resource.data.studentId == request.auth.uid || isOwnStudentFeeDoc(resource.data)))
       );
-      allow list: if isSchoolAdminUser() || isApprovedRole(['TEACHER', 'STAFF']) || (resource != null && 'studentId' in resource.data && resource.data.studentId == request.auth.uid);
-      allow create: if (isSchoolAdminUser() || isApprovedRole(['TEACHER'])) && isValidId(attendanceId) && incoming().createdAt <= request.time;
-      allow update: if (isSchoolAdminUser() || isApprovedRole(['TEACHER'])) && isValidId(attendanceId) && incoming().createdAt == existing().createdAt;
+      allow list: if isSchoolAdminUser() || isApprovedTeacher() || isApprovedRole(['STAFF']) || (resource != null && 'studentId' in resource.data && resource.data.studentId == request.auth.uid);
+      allow create: if (isSchoolAdminUser() || isApprovedTeacher()) && isValidId(attendanceId) && incoming().createdAt <= request.time;
+      allow update: if (isSchoolAdminUser() || isApprovedTeacher()) && isValidId(attendanceId) && incoming().createdAt == existing().createdAt;
       allow delete: if isSchoolAdminUser() && isValidId(attendanceId);
     }
 
     match /results/{resultId} {
       allow get: if isValidId(resultId) && (
         isSchoolAdminUser() ||
-        isApprovedRole(['TEACHER']) ||
+        isApprovedTeacher() ||
         (resource != null && 'studentId' in resource.data && resource.data.studentId == request.auth.uid && resource.data.status == 'PUBLISHED')
       );
-      allow list: if isSchoolAdminUser() || isApprovedRole(['TEACHER']) || (resource != null && 'studentId' in resource.data && resource.data.studentId == request.auth.uid && resource.data.status == 'PUBLISHED');
-      allow create: if (isSchoolAdminUser() || isApprovedRole(['TEACHER'])) && isValidId(resultId) && incoming().createdAt <= request.time;
-      allow update: if (isSchoolAdminUser() || isApprovedRole(['TEACHER'])) && isValidId(resultId) && incoming().createdAt == existing().createdAt;
+      allow list: if isSchoolAdminUser() || isApprovedTeacher() || (resource != null && 'studentId' in resource.data && resource.data.studentId == request.auth.uid && resource.data.status == 'PUBLISHED');
+      allow create: if (isSchoolAdminUser() || isApprovedTeacher()) && isValidId(resultId) && incoming().createdAt <= request.time;
+      allow update: if (isSchoolAdminUser() || isApprovedTeacher()) && isValidId(resultId) && incoming().createdAt == existing().createdAt;
       allow delete: if isSchoolAdminUser() && isValidId(resultId);
     }
 
     match /exams/{examId} {
-      allow get, list: if isSignedIn() && isValidId(examId);
+      allow get: if isValidId(examId) && (isSchoolAdminUser() || isApprovedInternalRole());
+      allow list: if isSchoolAdminUser() || isApprovedInternalRole();
       allow create: if isSchoolAdminUser() && isValidId(examId) && incoming().createdAt <= request.time;
       allow update: if isSchoolAdminUser() && isValidId(examId) && incoming().createdAt == existing().createdAt;
       allow delete: if isSchoolAdminUser() && isValidId(examId);
     }
 
     match /notices/{noticeId} {
-      allow get, list: if isSignedIn() && isValidId(noticeId);
+      allow get: if isValidId(noticeId) && (isSchoolAdminUser() || isApprovedInternalRole());
+      allow list: if isSchoolAdminUser() || isApprovedInternalRole();
       allow create: if isSchoolAdminUser() && isValidId(noticeId) && incoming().createdAt <= request.time;
       allow update: if isSchoolAdminUser() && isValidId(noticeId) && incoming().createdAt == existing().createdAt;
       allow delete: if isSchoolAdminUser() && isValidId(noticeId);
     }
 
     match /homework/{homeworkId} {
-      allow get, list: if isSignedIn() && isValidId(homeworkId) && (isSchoolAdminUser() || isApprovedAnyRole());
-      allow create: if (isSchoolAdminUser() || isApprovedRole(['TEACHER'])) && isValidId(homeworkId) && incoming().createdAt <= request.time;
-      allow update: if (isSchoolAdminUser() || isApprovedRole(['TEACHER'])) && isValidId(homeworkId) && incoming().createdAt == existing().createdAt;
+      allow get, list: if isSignedIn() && isValidId(homeworkId) && (isSchoolAdminUser() || isApprovedInternalRole());
+      allow create: if (isSchoolAdminUser() || isApprovedTeacher()) && isValidId(homeworkId) && incoming().createdAt <= request.time;
+      allow update: if (isSchoolAdminUser() || isApprovedTeacher()) && isValidId(homeworkId) && incoming().createdAt == existing().createdAt;
       allow delete: if isSchoolAdminUser() && isValidId(homeworkId);
 
       match /submissions/{subId} {
         allow get: if isSignedIn() && isValidId(subId) && (
           isSchoolAdminUser() ||
-          isApprovedRole(['TEACHER']) ||
+          isApprovedTeacher() ||
           (resource != null && 'studentUid' in resource.data && resource.data.studentUid == request.auth.uid)
         );
-        allow list: if isSchoolAdminUser() || isApprovedRole(['TEACHER']) || (resource != null && 'studentUid' in resource.data && resource.data.studentUid == request.auth.uid);
+        allow list: if isSchoolAdminUser() || isApprovedTeacher() || (resource != null && 'studentUid' in resource.data && resource.data.studentUid == request.auth.uid);
         allow create: if isSignedIn() && isValidId(subId) && isApprovedRole(['STUDENT']) && incoming().studentUid == request.auth.uid;
         allow update: if isSignedIn() && isValidId(subId) && (
-          (isSchoolAdminUser() || isApprovedRole(['TEACHER'])) ||
+          (isSchoolAdminUser() || isApprovedTeacher()) ||
           (isApprovedRole(['STUDENT']) && existing().studentUid == request.auth.uid && incoming().studentUid == existing().studentUid)
         );
         allow delete: if isSchoolAdminUser() && isValidId(subId);
@@ -2276,21 +2389,442 @@ service cloud.firestore {
     match /fees/{feeId} {
       allow get: if isValidId(feeId) && (
         isSchoolAdminUser() ||
-        isApprovedRole(['TEACHER', 'STAFF']) ||
+        isApprovedRole(['STAFF']) ||
         (resource != null && 'studentId' in resource.data && resource.data.studentId == request.auth.uid)
       );
-      allow list: if isSchoolAdminUser() || isApprovedRole(['TEACHER', 'STAFF']) || (resource != null && 'studentId' in resource.data && resource.data.studentId == request.auth.uid);
+      allow list: if isSchoolAdminUser() || isApprovedRole(['STAFF']) || (resource != null && 'studentId' in resource.data && resource.data.studentId == request.auth.uid);
       allow create: if (isSchoolAdminUser() || isApprovedRole(['STAFF'])) && isValidId(feeId) && incoming().createdAt <= request.time;
       allow update: if (isSchoolAdminUser() || isApprovedRole(['STAFF'])) && isValidId(feeId) && incoming().createdAt == existing().createdAt;
       allow delete: if isSchoolAdminUser() && isValidId(feeId);
     }
 
     match /staff/{staffId} {
-      allow get: if isValidId(staffId) && (isSchoolAdminUser() || isApprovedAnyRole());
-      allow list: if isSchoolAdminUser() || isApprovedAnyRole();
+      allow get: if isValidId(staffId) && (isSchoolAdminUser() || isApprovedRole(['STAFF']));
+      allow list: if isSchoolAdminUser() || isApprovedRole(['STAFF']);
       allow create: if isSchoolAdminUser() && isValidId(staffId) && isValidStaffRecord(incoming());
       allow update: if isSchoolAdminUser() && isValidId(staffId) && isValidStaffRecord(incoming()) && incoming().createdAt == existing().createdAt;
       allow delete: if isSchoolAdminUser() && isValidId(staffId);
+    }
+
+    // --- CLASS TEACHER & SUBJECT TEACHER ASSIGNMENT PANELS (ZERO-TRUST) ---
+
+    function isValidClassTeacherAssignment(data) {
+      return data.teacherId is string && data.teacherId.size() >= 1 && data.teacherId.size() <= 60 &&
+             data.teacherName is string && data.teacherName.size() >= 2 && data.teacherName.size() <= 120 &&
+             data.classId is string && data.classId.size() >= 1 && data.classId.size() <= 60 &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
+             data.section is string && data.section.size() >= 1 && data.section.size() <= 60 &&
+             data.status is string && data.status in ['ACTIVE', 'INACTIVE'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSubjectTeacherAssignment(data) {
+      return data.teacherId is string && data.teacherId.size() >= 1 && data.teacherId.size() <= 60 &&
+             data.teacherName is string && data.teacherName.size() >= 2 && data.teacherName.size() <= 120 &&
+             data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 60 &&
+             data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 120 &&
+             data.classIds is list && data.classIds.size() >= 1 && data.classIds.size() <= 20 &&
+             data.classIds[0] is string &&
+             data.section is string && data.section.size() <= 60 &&
+             data.status is string && data.status in ['ACTIVE', 'INACTIVE'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /class_teacher_assignments/{assignmentId} {
+      allow get: if isSignedIn() && isValidId(assignmentId) && (isPlatformAdminUser() || isApprovedAnyRole());
+      allow list: if isPlatformAdminUser() || isApprovedAnyRole();
+      allow create: if isPlatformAdminUser() &&
+                       isValidId(assignmentId) &&
+                       incoming().keys().hasAll(['teacherId', 'teacherName', 'classId', 'className', 'section', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['teacherId', 'teacherName', 'classId', 'className', 'section', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidClassTeacherAssignment(incoming());
+      allow update: if isPlatformAdminUser() &&
+                       isValidId(assignmentId) &&
+                       resource != null &&
+                       isValidClassTeacherAssignment(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['teacherId', 'teacherName', 'classId', 'className', 'section', 'status', 'updatedAt']);
+      allow delete: if isPlatformAdminUser() && isValidId(assignmentId);
+    }
+
+    match /subject_teacher_assignments/{assignmentId} {
+      allow get: if isSignedIn() && isValidId(assignmentId) && (isPlatformAdminUser() || isApprovedAnyRole());
+      allow list: if isPlatformAdminUser() || isApprovedAnyRole();
+      allow create: if isPlatformAdminUser() &&
+                       isValidId(assignmentId) &&
+                       incoming().keys().hasAll(['teacherId', 'teacherName', 'subjectId', 'subjectName', 'classIds', 'section', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['teacherId', 'teacherName', 'subjectId', 'subjectName', 'classIds', 'section', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidSubjectTeacherAssignment(incoming());
+      allow update: if isPlatformAdminUser() &&
+                       isValidId(assignmentId) &&
+                       resource != null &&
+                       isValidSubjectTeacherAssignment(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['teacherId', 'teacherName', 'subjectId', 'subjectName', 'classIds', 'section', 'status', 'updatedAt']);
+      allow delete: if isPlatformAdminUser() && isValidId(assignmentId);
+    }
+
+    // --- INSTITUTIONAL GOVERNANCE, LEAVE WORKFLOWS, SMC & PUBLIC PORTAL ---
+
+    match /{path=**}/leaveRequests/{leaveId} {
+      allow get, list: if isSchoolAdminUser();
+    }
+
+    function isValidSystemAuditLog(data) {
+      return data.actionType is string && data.actionType.size() >= 2 && data.actionType.size() <= 80 &&
+             data.targetCollection is string && data.targetCollection.size() >= 2 && data.targetCollection.size() <= 80 &&
+             data.targetEntityId is string && data.targetEntityId.size() >= 1 && data.targetEntityId.size() <= 128 &&
+             data.summary is string && data.summary.size() <= 400 &&
+             data.actorUid == request.auth.uid &&
+             data.actorName is string && data.actorName.size() <= 120 &&
+             data.actorRole is string && data.actorRole.size() <= 40 &&
+             data.schoolCode is string && data.schoolCode.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /audit_logs/{logId} {
+      allow get, list: if isPlatformAdminUser();
+      allow create: if isSchoolAdminUser() && isValidId(logId) && isValidSystemAuditLog(incoming());
+      allow update, delete: if false;
+    }
+
+    function isValidBehaviourProgressRecord(data) {
+      return data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 60 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+             data.className is string && data.className.size() <= 60 &&
+             data.sectionName is string && data.sectionName.size() <= 40 &&
+             data.subjectName is string && data.subjectName.size() <= 100 &&
+             data.recordType is string && data.recordType in ['BEHAVIOUR', 'PROGRESS', 'FEEDBACK'] &&
+             data.rating is string && data.rating in ['EXCELLENT', 'GOOD', 'NEEDS_ATTENTION'] &&
+             data.notes is string && data.notes.size() >= 2 && data.notes.size() <= 600 &&
+             data.schoolCode is string && data.schoolCode.size() <= 40 &&
+             data.recordedByUid == request.auth.uid &&
+             data.recordedByName is string && data.recordedByName.size() <= 120 &&
+             data.recordedByRole is string && data.recordedByRole.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /behaviour_progress_records/{recordId} {
+      allow get: if isValidId(recordId) && (
+        isSchoolAdminUser() ||
+        (resource != null && isApprovedRole(['CLASS_TEACHER', 'TEACHER']) && (
+          existing().recordedByUid == request.auth.uid ||
+          (existing().className != '' && isClassTeacherForClass(existing().className))
+        )) ||
+        (resource != null && isApprovedRole(['SUBJECT_TEACHER']) && existing().recordedByUid == request.auth.uid)
+      );
+      allow list: if isSchoolAdminUser() ||
+                     (isApprovedRole(['CLASS_TEACHER', 'TEACHER']) && (
+                       resource.data.recordedByUid == request.auth.uid ||
+                       (resource.data.className != '' && isClassTeacherForClass(resource.data.className))
+                     )) ||
+                     (isApprovedRole(['SUBJECT_TEACHER']) && resource.data.recordedByUid == request.auth.uid);
+      allow create: if isValidId(recordId) &&
+                       (isPlatformAdminUser() || isApprovedTeacher()) &&
+                       isValidBehaviourProgressRecord(incoming());
+      allow update, delete: if false;
+    }
+
+    function isValidTeacherSubmittedReport(data) {
+      return data.reportType is string && data.reportType in ['CLASS_REPORT', 'SUBJECT_REPORT'] &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+             data.className is string && data.className.size() <= 60 &&
+             data.sectionName is string && data.sectionName.size() <= 40 &&
+             data.subjectName is string && data.subjectName.size() <= 100 &&
+             data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 1000 &&
+             data.attendanceSummary is string && data.attendanceSummary.size() <= 240 &&
+             data.academicHighlights is string && data.academicHighlights.size() <= 500 &&
+             data.concerns is string && data.concerns.size() <= 500 &&
+             data.status is string && data.status in ['SUBMITTED', 'REVIEWED', 'ACKNOWLEDGED'] &&
+             data.headTeacherRemarks is string && data.headTeacherRemarks.size() <= 600 &&
+             data.schoolCode is string && data.schoolCode.size() <= 40 &&
+             data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.authorName is string && data.authorName.size() <= 120 &&
+             data.authorRole is string && data.authorRole.size() <= 40 &&
+             data.reviewedByUid is string && data.reviewedByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /class_reports/{reportId} {
+      allow get: if isValidId(reportId) && (
+        isSchoolAdminUser() ||
+        (resource != null && isApprovedRole(['CLASS_TEACHER', 'TEACHER']) && existing().authorUid == request.auth.uid)
+      );
+      allow list: if isSchoolAdminUser() ||
+                     (isApprovedRole(['CLASS_TEACHER', 'TEACHER']) && resource.data.authorUid == request.auth.uid);
+      allow create: if isValidId(reportId) &&
+                       (isSchoolAdminUser() || isApprovedRole(['CLASS_TEACHER', 'TEACHER'])) &&
+                       isValidTeacherSubmittedReport(incoming()) &&
+                       incoming().reportType == 'CLASS_REPORT' &&
+                       incoming().authorUid == request.auth.uid &&
+                       incoming().status == 'SUBMITTED' &&
+                       incoming().reviewedByUid == '';
+      allow update: if isValidId(reportId) &&
+                       isSchoolAdminUser() &&
+                       isValidTeacherSubmittedReport(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().authorUid == existing().authorUid &&
+                       incoming().reviewedByUid == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'headTeacherRemarks', 'reviewedByUid', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /subject_reports/{reportId} {
+      allow get: if isValidId(reportId) && (
+        isSchoolAdminUser() ||
+        (resource != null && isApprovedRole(['SUBJECT_TEACHER', 'TEACHER']) && existing().authorUid == request.auth.uid)
+      );
+      allow list: if isSchoolAdminUser() ||
+                     (isApprovedRole(['SUBJECT_TEACHER', 'TEACHER']) && resource.data.authorUid == request.auth.uid);
+      allow create: if isValidId(reportId) &&
+                       (isSchoolAdminUser() || isApprovedRole(['SUBJECT_TEACHER', 'TEACHER'])) &&
+                       isValidTeacherSubmittedReport(incoming()) &&
+                       incoming().reportType == 'SUBJECT_REPORT' &&
+                       incoming().authorUid == request.auth.uid &&
+                       incoming().status == 'SUBMITTED' &&
+                       incoming().reviewedByUid == '';
+      allow update: if isValidId(reportId) &&
+                       isSchoolAdminUser() &&
+                       isValidTeacherSubmittedReport(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().authorUid == existing().authorUid &&
+                       incoming().reviewedByUid == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'headTeacherRemarks', 'reviewedByUid', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    function isValidStudentLeaveRequest(data) {
+      return data.studentId is string && data.studentId.size() <= 60 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+             data.className is string && data.className.size() <= 60 &&
+             data.sectionName is string && data.sectionName.size() <= 40 &&
+             data.guardianUid is string && data.guardianUid.size() >= 1 && data.guardianUid.size() <= 128 &&
+             data.guardianName is string && data.guardianName.size() <= 120 &&
+             data.guardianMobile is string && data.guardianMobile.size() <= 20 &&
+             data.startDate is string && data.startDate.size() >= 4 && data.startDate.size() <= 30 &&
+             data.endDate is string && data.endDate.size() <= 30 &&
+             data.daysCount is int && data.daysCount >= 1 && data.daysCount <= 90 &&
+             data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 600 &&
+             data.status is string && data.status in ['PENDING', 'FORWARDED', 'APPROVED', 'REJECTED'] &&
+             data.forwardedByUid is string && data.forwardedByUid.size() <= 128 &&
+             data.forwardedNote is string && data.forwardedNote.size() <= 500 &&
+             data.decisionByUid is string && data.decisionByUid.size() <= 128 &&
+             data.decisionRemarks is string && data.decisionRemarks.size() <= 500 &&
+             data.schoolCode is string && data.schoolCode.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /student_leave_requests/{leaveId} {
+      allow get: if isValidId(leaveId) && (
+        isSchoolAdminUser() ||
+        (resource != null && isApprovedRole(['CLASS_TEACHER', 'TEACHER']) && isClassTeacherForClass(existing().className)) ||
+        (resource != null && isApprovedRole(['GUARDIAN']) && existing().guardianUid == request.auth.uid)
+      );
+      allow list: if isSchoolAdminUser() ||
+                     (isApprovedRole(['CLASS_TEACHER', 'TEACHER']) && isClassTeacherForClass(resource.data.className)) ||
+                     (isApprovedRole(['GUARDIAN']) && resource.data.guardianUid == request.auth.uid);
+      allow create: if isValidId(leaveId) &&
+                       isApprovedRole(['GUARDIAN']) &&
+                       isValidStudentLeaveRequest(incoming()) &&
+                       incoming().guardianUid == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().forwardedByUid == '' &&
+                       incoming().decisionByUid == '';
+      allow update: if isValidId(leaveId) &&
+                       resource != null &&
+                       isValidStudentLeaveRequest(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().guardianUid == existing().guardianUid &&
+                       (
+                         (
+                           isApprovedRole(['CLASS_TEACHER', 'TEACHER']) &&
+                           isClassTeacherForClass(existing().className) &&
+                           existing().status == 'PENDING' &&
+                           incoming().status == 'FORWARDED' &&
+                           incoming().forwardedByUid == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'forwardedByUid', 'forwardedNote', 'updatedAt'])
+                         ) ||
+                         (
+                           isSchoolAdminUser() &&
+                           incoming().status in ['FORWARDED', 'APPROVED', 'REJECTED'] &&
+                           incoming().decisionByUid == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'decisionByUid', 'decisionRemarks', 'updatedAt'])
+                         )
+                       );
+      allow delete: if false;
+    }
+
+    function isValidSmcReport(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 180 &&
+             data.category is string && data.category in ['INSTITUTIONAL', 'ACADEMIC', 'FINANCIAL_SUMMARY', 'INFRASTRUCTURE'] &&
+             data.sessionYear is string && data.sessionYear.size() <= 30 &&
+             data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 1500 &&
+             data.financialOverview is string && data.financialOverview.size() <= 600 &&
+             data.academicOverview is string && data.academicOverview.size() <= 600 &&
+             data.attendanceRateSummary is string && data.attendanceRateSummary.size() <= 200 &&
+             data.status is string && data.status in ['DRAFT', 'PUBLISHED', 'ARCHIVED'] &&
+             data.schoolCode is string && data.schoolCode.size() <= 40 &&
+             data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.authorName is string && data.authorName.size() <= 120 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /smc_reports/{reportId} {
+      allow get, list: if isSchoolAdminUser() || isApprovedRole(['SMC_MEMBER']);
+      allow create: if isValidId(reportId) &&
+                       isSchoolAdminUser() &&
+                       isValidSmcReport(incoming()) &&
+                       incoming().authorUid == request.auth.uid;
+      allow update: if isValidId(reportId) &&
+                       isSchoolAdminUser() &&
+                       isValidSmcReport(incoming()) &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(reportId) && isPlatformAdminUser();
+    }
+
+    function isValidSmcMeeting(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 180 &&
+             data.meetingDate is string && data.meetingDate.size() >= 4 && data.meetingDate.size() <= 30 &&
+             data.agenda is string && data.agenda.size() <= 1000 &&
+             data.decisionsSummary is string && data.decisionsSummary.size() <= 1000 &&
+             data.venue is string && data.venue.size() <= 160 &&
+             data.status is string && data.status in ['SCHEDULED', 'COMPLETED', 'CANCELLED'] &&
+             data.schoolCode is string && data.schoolCode.size() <= 40 &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /smc_meetings/{meetingId} {
+      allow get, list: if isSchoolAdminUser() || isApprovedRole(['SMC_MEMBER']);
+      allow create: if isValidId(meetingId) &&
+                       isSchoolAdminUser() &&
+                       isValidSmcMeeting(incoming()) &&
+                       incoming().createdBy == request.auth.uid;
+      allow update: if isValidId(meetingId) &&
+                       isSchoolAdminUser() &&
+                       isValidSmcMeeting(incoming()) &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(meetingId) && isPlatformAdminUser();
+    }
+
+    function isValidSmcSuggestion(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+             data.category is string && data.category in ['DEVELOPMENT', 'QUALITY', 'DISCIPLINE', 'INFRASTRUCTURE'] &&
+             data.suggestionText is string && data.suggestionText.size() >= 2 && data.suggestionText.size() <= 1200 &&
+             data.status is string && data.status in ['OPEN', 'UNDER_REVIEW', 'ADDRESSED'] &&
+             data.responseNote is string && data.responseNote.size() <= 1000 &&
+             data.respondedByUid is string && data.respondedByUid.size() <= 128 &&
+             data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.authorName is string && data.authorName.size() <= 120 &&
+             data.schoolCode is string && data.schoolCode.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /smc_suggestions/{suggestionId} {
+      allow get: if isValidId(suggestionId) && (
+        isSchoolAdminUser() ||
+        (resource != null && isApprovedRole(['SMC_MEMBER']) && existing().authorUid == request.auth.uid)
+      );
+      allow list: if isSchoolAdminUser() ||
+                     (isApprovedRole(['SMC_MEMBER']) && resource.data.authorUid == request.auth.uid);
+      allow create: if isValidId(suggestionId) &&
+                       isApprovedRole(['SMC_MEMBER']) &&
+                       isValidSmcSuggestion(incoming()) &&
+                       incoming().authorUid == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().respondedByUid == '';
+      allow update: if isValidId(suggestionId) &&
+                       isSchoolAdminUser() &&
+                       isValidSmcSuggestion(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().authorUid == existing().authorUid &&
+                       incoming().respondedByUid == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'responseNote', 'respondedByUid', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    function isValidPublicSchoolInfo(data) {
+      return data.schoolNameBn is string && data.schoolNameBn.size() <= 150 &&
+             data.schoolNameEn is string && data.schoolNameEn.size() <= 150 &&
+             data.eiin is string && data.eiin.size() <= 40 &&
+             data.establishedYear is string && data.establishedYear.size() <= 20 &&
+             data.aboutBn is string && data.aboutBn.size() <= 1500 &&
+             data.visionBn is string && data.visionBn.size() <= 1000 &&
+             data.headTeacherMessageBn is string && data.headTeacherMessageBn.size() <= 1200 &&
+             data.campusSummaryBn is string && data.campusSummaryBn.size() <= 1000 &&
+             data.addressBn is string && data.addressBn.size() <= 300 &&
+             data.contactEmail is string && data.contactEmail.size() <= 120 &&
+             data.updatedByUid == request.auth.uid &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /public_school_info/{docId} {
+      allow get, list: if isSchoolAdminUser() || isApprovedAnyRole();
+      allow create, update: if isValidId(docId) && isSchoolAdminUser() && isValidPublicSchoolInfo(incoming());
+      allow delete: if false;
+    }
+
+    function isValidPublicAchievement(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 180 &&
+             data.category is string && data.category in ['ACADEMIC', 'SPORTS', 'CO_CURRICULAR', 'DIGITAL'] &&
+             data.year is string && data.year.size() <= 20 &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.highlightMetric is string && data.highlightMetric.size() <= 80 &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /public_achievements/{achievementId} {
+      allow get, list: if isSchoolAdminUser() || isApprovedAnyRole();
+      allow create: if isValidId(achievementId) &&
+                       isSchoolAdminUser() &&
+                       isValidPublicAchievement(incoming()) &&
+                       incoming().createdBy == request.auth.uid;
+      allow update: if isValidId(achievementId) &&
+                       isSchoolAdminUser() &&
+                       isValidPublicAchievement(incoming()) &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(achievementId) && isSchoolAdminUser();
+    }
+
+    function isValidPublicFeedback(data) {
+      return data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.authorName is string && data.authorName.size() <= 120 &&
+             data.topic is string && data.topic.size() >= 2 && data.topic.size() <= 160 &&
+             data.message is string && data.message.size() >= 2 && data.message.size() <= 1000 &&
+             data.status is string && data.status in ['OPEN', 'REVIEWED'] &&
+             data.adminReply is string && data.adminReply.size() <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /public_feedback/{feedbackId} {
+      allow get: if isValidId(feedbackId) && (
+        isSchoolAdminUser() ||
+        (resource != null && isApprovedAnyRole() && existing().authorUid == request.auth.uid)
+      );
+      allow list: if isSchoolAdminUser() ||
+                     (isApprovedAnyRole() && resource.data.authorUid == request.auth.uid);
+      allow create: if isValidId(feedbackId) &&
+                       isApprovedAnyRole() &&
+                       isValidPublicFeedback(incoming()) &&
+                       incoming().authorUid == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().adminReply == '';
+      allow update: if isValidId(feedbackId) &&
+                       isSchoolAdminUser() &&
+                       isValidPublicFeedback(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().authorUid == existing().authorUid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt']);
+      allow delete: if false;
     }
   }
 }

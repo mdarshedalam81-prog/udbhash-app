@@ -8,6 +8,11 @@
     <string name="splash_brand_en">UDBHASH</string>
     <string name="splash_tagline">আলোর পথে, জ্ঞানের সাথে</string>
     <string name="splash_loading">উদ্ভাস • উজানগ্রাম মাধ্যমিক বিদ্যালয় চালু হচ্ছে...</string>
+    <string name="splash_welcome_speech">উদ্ভাস আমার নাম। উজানগ্রাম মাধ্যমিক বিদ্যালয়ে আপনাকে স্বাগতম।</string>
+    <string name="splash_sound_on">সাউন্ড চালু</string>
+    <string name="splash_sound_off">সাউন্ড বন্ধ</string>
+    <string name="splash_skip">এড়িয়ে যান</string>
+    <string name="splash_voice_badge">স্বাগত বার্তা</string>
 
     <!-- Onboarding Page 1 -->
     <string name="onboarding_page_1_tag">স্মার্ট লার্নিং</string>
@@ -40,13 +45,13 @@
 
     <!-- Login Screen -->
     <string name="login_welcome_title">পুনরায় স্বাগতম</string>
-    <string name="login_welcome_subtitle">উদ্ভাস-এ • আপনার আইডি বা মোবাইল নম্বর দিয়ে লগইন করুন</string>
+    <string name="login_welcome_subtitle">উদ্ভাস-এ • আপনার ইমেইল, স্কুল আইডি, মোবাইল নম্বর অথবা গুগল দিয়ে লগইন করুন</string>
     <string name="login_google_only_subtitle">উদ্ভাস স্মার্ট ক্যাম্পাসে প্রবেশ করতে আপনার গুগল অ্যাকাউন্ট ব্যবহার করুন</string>
     <string name="login_google_card_title">নিরাপদ গুগল প্রবেশ</string>
     <string name="login_google_card_desc">শিক্ষার্থী, শিক্ষক, অভিভাবক, কর্মী এবং বিদ্যালয় প্রশাসক সবাই নিচের বাটনে ট্যাপ করে নিজেদের জিমেইল অ্যাকাউন্ট দিয়ে নিরাপদে প্রবেশ ও নিবন্ধন করতে পারবেন।</string>
     <string name="login_google_tip">আলাদাভাবে ইমেইল বা পাসওয়ার্ড টাইপ করার প্রয়োজন নেই — সরাসরি নিচের গুগল বাটনে ট্যাপ করুন।</string>
-    <string name="login_identifier_label">স্কুল আইডি / শিক্ষার্থী আইডি / মোবাইল নম্বর</string>
-    <string name="login_identifier_hint">যেমন: STU-2026-01 বা 017XXXXXXXX</string>
+    <string name="login_identifier_label">ইমেইল / স্কুল আইডি / মোবাইল নম্বর</string>
+    <string name="login_identifier_hint">name@example.com অথবা STU-2026-01</string>
     <string name="login_password_label">পাসওয়ার্ড</string>
     <string name="login_remember_me">মনে রাখুন</string>
     <string name="login_forgot_password">পাসওয়ার্ড ভুলে গেছেন?</string>
@@ -57,15 +62,16 @@
 
     <!-- Signup Screen -->
     <string name="signup_title">নিবন্ধন অনুরোধ</string>
-    <string name="signup_subtitle">অ্যাকাউন্ট তৈরি করতে আপনার সঠিক তথ্য প্রদান করুন (প্রশাসনিক অনুমোদন প্রযোজ্য)</string>
+    <string name="signup_subtitle">অ্যাকাউন্ট তৈরি করতে আপনার সঠিক তথ্য ও ইমেইল প্রদান করুন (প্রশাসনিক অনুমোদন প্রযোজ্য)</string>
     <string name="signup_google_subtitle">নিরাপদ গুগল অ্যাকাউন্ট ব্যবহার করে আপনার বিদ্যালয় নিবন্ধন অনুরোধ জমা দিন</string>
     <string name="signup_full_name_label">পূর্ণ নাম</string>
     <string name="signup_school_code_label">স্কুল আইডি বা রেজিস্ট্রেশন কোড</string>
     <string name="signup_mobile_label">মোবাইল নম্বর</string>
+    <string name="signup_email_label">ইমেইল ঠিকানা</string>
     <string name="signup_password_label">পাসওয়ার্ড</string>
     <string name="signup_confirm_password_label">পাসওয়ার্ড নিশ্চিত করুন</string>
     <string name="signup_account_type_label">অ্যাকাউন্টের ধরন নির্বাচন করুন</string>
-    <string name="signup_admin_notice">নিরাপত্তার স্বার্থে নতুন অ্যাকাউন্ট বিদ্যালয় প্রশাসনের অনুমোদনের পর সক্রিয় হবে।</string>
+    <string name="signup_admin_notice">নিবন্ধনের পর আপনার ইমেইলে ভেরিফিকেশন লিংক পাঠানো হবে এবং বিদ্যালয় প্রশাসনের অনুমোদনের পর ড্যাশবোর্ড সক্রিয় হবে।</string>
     <string name="signup_google_notice">তথ্য যাচাইয়ের পর গুগল (Gmail) অ্যাকাউন্ট নির্বাচন করুন। প্রশাসনিক অনুমোদনের পর ড্যাশবোর্ড চালু হবে।</string>
     <string name="signup_submit_button">নিবন্ধন অনুরোধ জমা দিন</string>
     <string name="signup_google_submit_button">গুগল দিয়ে নিবন্ধন সম্পন্ন করুন</string>
@@ -74,8 +80,8 @@
 
     <!-- Forgot Password Screen -->
     <string name="forgot_title">পাসওয়ার্ড পুনরুদ্ধার</string>
-    <string name="forgot_subtitle">আপনার স্কুল বা শিক্ষার্থী আইডি ও নিবন্ধিত মোবাইল নম্বর দিয়ে রিসেট অনুরোধ পাঠান</string>
-    <string name="forgot_submit_button">রিসেট অনুরোধ পাঠান</string>
+    <string name="forgot_subtitle">আপনার নিবন্ধিত ইমেইল ঠিকানা দিন (স্কুল আইডি ব্যবহারকারীরা বিদ্যালয় অফিসের সহায়তা নিন)</string>
+    <string name="forgot_submit_button">রিসেট লিংক পাঠান</string>
 
     <!-- Session & Pending Approval -->
     <string name="pending_title">অনুমোদনের অপেক্ষায়</string>
@@ -84,7 +90,7 @@
     <string name="rejected_subtitle">বিস্তারিত জানতে অনুগ্রহ করে আপনার বিদ্যালয় অফিসের সাথে যোগাযোগ করুন।</string>
     <string name="sign_out_button">সাইন আউট</string>
     <string name="complete_profile_title">স্কুল প্রোফাইল সম্পূর্ণ করুন</string>
-    <string name="complete_profile_subtitle">গুগল অ্যাকাউন্টের সাথে আপনার বিদ্যালয়ের তথ্য ও ভূমিকা যুক্ত করুন</string>
+    <string name="complete_profile_subtitle">অ্যাকাউন্টের সাথে আপনার বিদ্যালয়ের তথ্য ও ভূমিকা যুক্ত করুন</string>
 
     <!-- Staff Dashboard Specific -->
     <string name="staff_dashboard_title">কর্মী ড্যাশবোর্ড</string>
@@ -155,6 +161,8 @@
     <!-- Role Nav: School Admin -->
     <string name="nav_adm_students">শিক্ষার্থীবৃন্দ</string>
     <string name="nav_adm_teachers">শিক্ষকমণ্ডলী</string>
+    <string name="nav_adm_class_teachers">শ্রেণি শিক্ষক প্যানেল</string>
+    <string name="nav_adm_subject_teachers">বিষয় শিক্ষক প্যানেল</string>
     <string name="nav_adm_staff">কর্মচারীবৃন্দ</string>
     <string name="nav_adm_admissions">ভর্তি ও নিবন্ধন</string>
     <string name="nav_adm_classes">শ্রেণি ও শাখা</string>

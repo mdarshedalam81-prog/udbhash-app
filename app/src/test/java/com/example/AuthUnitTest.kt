@@ -3,9 +3,10 @@ package com.example
 import androidx.credentials.CredentialManager
 import com.example.data.AuthPreferencesRepository
 import com.example.data.DuplicateRegistrationException
+import com.example.data.EmailRegistrationOutcome
 import com.example.data.InMemoryPendingRegistrationDraftStore
+import com.example.data.PendingRegistrationDraft
 import com.example.data.RememberedLoginState
-import com.example.data.RetrofitSchoolServerAuthClient
 import com.example.data.SchoolUserRepository
 import com.example.model.PublicAccountRole
 import com.example.model.SchoolUserProfile
@@ -13,11 +14,17 @@ import com.example.ui.auth.AuthRoute
 import com.example.ui.auth.AuthViewModel
 import com.example.ui.auth.SessionProfileUiState
 import com.example.ui.auth.SessionProfileViewModel
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -38,15 +45,19 @@ import org.junit.Test
 class AuthUnitTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    private lateinit var previousLocale: java.util.Locale
 
     @Before
     fun setUp() {
+        previousLocale = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.forLanguageTag("bn"))
         Dispatchers.setMain(testDispatcher)
     }
 
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+        java.util.Locale.setDefault(previousLocale)
     }
 
     private class FakeAuthPrefs : AuthPreferencesRepository {
@@ -61,18 +72,74 @@ class AuthUnitTest {
         private val bootstrapEligible: Boolean = false
     ) : SchoolUserRepository {
         val profileFlow = MutableStateFlow<SchoolUserProfile?>(null)
+        private val _isEmailRegistrationInFlight = MutableStateFlow(false)
+        override val isEmailRegistrationInFlight: StateFlow<Boolean> = _isEmailRegistrationInFlight
+
         var shouldBootstrapSucceed = true
         var lastSignedInIdToken: String? = null
+        var lastEmailLogin: Pair<String, String>? = null
+        var emailLoginCount = 0
+        var emailLoginGate: CompletableDeferred<Unit>? = null
+        var emailLoginResult: Result<Unit> = Result.success(Unit)
+        var googleSignInResult: Result<Unit> = Result.success(Unit)
+
+        var lastRegisteredEmail: String? = null
+        var lastRegisteredRole: PublicAccountRole? = null
+        var registerResult: Result<EmailRegistrationOutcome> = Result.success(
+            EmailRegistrationOutcome(
+                userId = "new_uid_1",
+                verificationEmailSent = true,
+                profilePersisted = true
+            )
+        )
+
+        var lastResetEmail: String? = null
+        var resetResult: Result<Unit> = Result.success(Unit)
+        var resendVerificationResult: Result<Unit> = Result.success(Unit)
+        var reloadResult: Result<Boolean> = Result.success(true)
+
         var submittedRegistration: Triple<String, String, String>? = null
         var submittedRole: PublicAccountRole? = null
         var registrationFailure: Throwable? = null
 
+        fun setRegistrationInFlight(inFlight: Boolean) {
+            _isEmailRegistrationInFlight.value = inFlight
+        }
+
         override fun authStateFlow(): Flow<FirebaseUser?> = flowOf(null)
         override fun currentFirebaseUser(): FirebaseUser? = null
 
+        override suspend fun signInWithEmailAndPassword(email: String, password: String): Result<Unit> {
+            emailLoginCount++
+            lastEmailLogin = email to password
+            emailLoginGate?.await()
+            return emailLoginResult
+        }
+
+        override suspend fun registerWithEmailAndPassword(
+            email: String,
+            password: String,
+            fullName: String,
+            schoolCode: String,
+            mobileNumber: String,
+            role: PublicAccountRole
+        ): Result<EmailRegistrationOutcome> {
+            lastRegisteredEmail = email
+            lastRegisteredRole = role
+            return registerResult
+        }
+
+        override suspend fun sendPasswordResetEmail(email: String): Result<Unit> {
+            lastResetEmail = email
+            return resetResult
+        }
+
+        override suspend fun sendCurrentUserEmailVerification(): Result<Unit> = resendVerificationResult
+        override suspend fun reloadCurrentUser(): Result<Boolean> = reloadResult
+
         override suspend fun signInWithGoogleIdToken(idToken: String): Result<Unit> {
             lastSignedInIdToken = idToken
-            return Result.success(Unit)
+            return googleSignInResult
         }
 
         override suspend fun signInWithCustomToken(customToken: String): Result<Unit> = Result.success(Unit)
@@ -109,67 +176,219 @@ class AuthUnitTest {
     }
 
     @Test
-    fun `auth viewModel routes gmail submitLogin to google sign-in when server url is empty and signs in via token`() = runTest {
+    fun `login validates email and password locally and blocks invalid input`() = runTest {
         val repo = FakeRepo()
-        val serverClient = RetrofitSchoolServerAuthClient(baseUrl = "")
-        val vm = AuthViewModel(repo, serverClient, FakeAuthPrefs(), InMemoryPendingRegistrationDraftStore())
-        val googleRequests = mutableListOf<Unit>()
-        val collectJob = launch { vm.googleSignInRequests.collect { googleRequests.add(it) } }
+        val vm = AuthViewModel(repo, null, FakeAuthPrefs(), InMemoryPendingRegistrationDraftStore())
         advanceUntilIdle()
 
-        assertFalse(vm.uiState.value.login.isServerAuthConfigured)
-
-        vm.onLoginIdentifierChange("buddhirbari.7@gmail.com")
         vm.submitLogin()
-        advanceUntilIdle()
+        assertNotNull(vm.uiState.value.login.identifierError)
+        assertNotNull(vm.uiState.value.login.passwordError)
+        assertEquals(0, repo.emailLoginCount)
 
-        assertEquals(1, googleRequests.size)
-        assertTrue(vm.uiState.value.login.isGoogleLoading)
-
-        vm.signInWithGoogleIdToken("google_token_abc")
-        advanceUntilIdle()
-
-        assertEquals("google_token_abc", repo.lastSignedInIdToken)
-        assertFalse(vm.uiState.value.login.isGoogleLoading)
-        assertNull(vm.uiState.value.login.errorMessage)
-        collectJob.cancel()
+        vm.onLoginIdentifierChange("not-an-email")
+        vm.onLoginPasswordChange("123")
+        vm.submitLogin()
+        assertNotNull(vm.uiState.value.login.identifierError)
+        assertNotNull(vm.uiState.value.login.passwordError)
+        assertEquals(0, repo.emailLoginCount)
     }
 
     @Test
-    fun `signup stores pending draft and triggers google sign-in without requiring server passwords`() = runTest {
+    fun `email login signs in with Firebase, prevents duplicate submits, and remembers identifier only`() = runTest {
         val repo = FakeRepo()
-        val serverClient = RetrofitSchoolServerAuthClient(baseUrl = "")
+        val prefs = FakeAuthPrefs()
+        val gate = CompletableDeferred<Unit>()
+        repo.emailLoginGate = gate
+        val vm = AuthViewModel(repo, null, prefs, InMemoryPendingRegistrationDraftStore())
+        advanceUntilIdle()
+
+        vm.onLoginIdentifierChange("teacher@udbhash.edu")
+        vm.onLoginPasswordChange("StrongPass1")
+        vm.onRememberMeChange(true)
+        vm.submitLogin()
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.login.isLoading)
+        assertEquals(1, repo.emailLoginCount)
+
+        // Second click while loading must be ignored
+        vm.submitLogin()
+        advanceUntilIdle()
+        assertEquals(1, repo.emailLoginCount)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.login.isLoading)
+        assertNull(vm.uiState.value.login.errorMessage)
+        assertEquals("teacher@udbhash.edu" to "StrongPass1", repo.lastEmailLogin)
+        val saved = prefs.rememberedLoginState.first()
+        assertTrue(saved.rememberMe)
+        assertEquals("teacher@udbhash.edu", saved.rememberedIdentifier)
+    }
+
+    @Test
+    fun `firebase auth errors map to clear Bengali messages for login and google sign in`() = runTest {
+        val repo = FakeRepo()
+        val vm = AuthViewModel(repo, null, FakeAuthPrefs(), InMemoryPendingRegistrationDraftStore())
+        advanceUntilIdle()
+
+        repo.emailLoginResult = Result.failure(FirebaseAuthException("ERROR_WRONG_PASSWORD", "Invalid password"))
+        vm.onLoginIdentifierChange("student@udbhash.edu")
+        vm.onLoginPasswordChange("WrongPass1")
+        vm.submitLogin()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.login.errorMessage?.contains("ইমেইল অথবা পাসওয়ার্ড সঠিক নয়") == true)
+
+        repo.emailLoginResult = Result.failure(FirebaseAuthException("ERROR_USER_DISABLED", "Disabled"))
+        vm.submitLogin()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.login.errorMessage?.contains("নিষ্ক্রিয়") == true)
+
+        repo.emailLoginResult = Result.failure(FirebaseNetworkException("Network down"))
+        vm.submitLogin()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.login.errorMessage?.contains("ইন্টারনেট সংযোগ") == true)
+
+        repo.emailLoginResult = Result.failure(FirebaseTooManyRequestsException("Throttled"))
+        vm.submitLogin()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.login.errorMessage?.contains("অনেকবার ভুল চেষ্টা") == true)
+
+        repo.googleSignInResult = Result.failure(FirebaseAuthException("ERROR_OPERATION_NOT_ALLOWED", "Disabled"))
+        vm.onGoogleSignInStarted()
+        vm.signInWithGoogleIdToken("tok_123")
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.login.errorMessage?.contains("সক্রিয় করা নেই") == true)
+        assertFalse(vm.uiState.value.login.isGoogleLoading)
+    }
+
+    @Test
+    fun `signup validates fields and submits email registration with pending approval and verification`() = runTest {
+        val repo = FakeRepo()
         val draftStore = InMemoryPendingRegistrationDraftStore()
-        val vm = AuthViewModel(repo, serverClient, FakeAuthPrefs(), draftStore)
-        val googleRequests = mutableListOf<Unit>()
-        val collectJob = launch { vm.googleSignInRequests.collect { googleRequests.add(it) } }
+        val vm = AuthViewModel(repo, null, FakeAuthPrefs(), draftStore)
         advanceUntilIdle()
 
         vm.navigateTo(AuthRoute.SIGNUP)
-        assertFalse(vm.uiState.value.signup.isServerAuthConfigured)
-
+        vm.onSignupRoleSelected(PublicAccountRole.CLASS_TEACHER)
         vm.onSignupFullNameChange("রহিম উদ্দিন")
         vm.onSignupSchoolCodeChange("SCH-101")
         vm.onSignupMobileChange("01712345678")
-        vm.onSignupRoleSelected(PublicAccountRole.TEACHER)
+        vm.onSignupEmailChange("rahim@udbhash.edu")
+        vm.onSignupPasswordChange("Pass1234")
+        vm.onSignupConfirmPasswordChange("Mismatch1")
+        vm.submitSignup()
+        assertNotNull(vm.uiState.value.signup.confirmPasswordError)
+        assertNull(repo.lastRegisteredEmail)
+
+        vm.onSignupConfirmPasswordChange("Pass1234")
         vm.submitSignup()
         advanceUntilIdle()
 
-        assertEquals(1, googleRequests.size)
-        assertTrue(vm.uiState.value.signup.isLoading)
-
-        val draft = draftStore.consumeDraft()
-        assertNotNull(draft)
-        assertEquals("রহিম উদ্দিন", draft?.fullName)
-        assertEquals("SCH-101", draft?.schoolCode)
-        assertEquals("01712345678", draft?.mobileNumber)
-        assertEquals(PublicAccountRole.TEACHER, draft?.role)
-
-        vm.onGoogleSignInCancelled()
+        assertEquals("rahim@udbhash.edu", repo.lastRegisteredEmail)
+        assertEquals(PublicAccountRole.CLASS_TEACHER, repo.lastRegisteredRole)
         assertFalse(vm.uiState.value.signup.isLoading)
-        assertTrue(!vm.uiState.value.signup.infoMessage.isNullOrBlank())
+        assertNotNull(vm.uiState.value.signup.successMessage)
+        assertNull(vm.uiState.value.signup.errorMessage)
+        assertNull(draftStore.consumeDraft())
+    }
 
-        collectJob.cancel()
+    @Test
+    fun `signup saves pending draft if profile write fails after Firebase user creation and maps email collision`() = runTest {
+        val repo = FakeRepo()
+        val draftStore = InMemoryPendingRegistrationDraftStore()
+        val vm = AuthViewModel(repo, null, FakeAuthPrefs(), draftStore)
+        advanceUntilIdle()
+
+        vm.navigateTo(AuthRoute.SIGNUP)
+        vm.onSignupFullNameChange("নাদিয়া ইসলাম")
+        vm.onSignupSchoolCodeChange("UDB-202")
+        vm.onSignupMobileChange("01812345678")
+        vm.onSignupEmailChange("nadia@udbhash.edu")
+        vm.onSignupPasswordChange("Secure99")
+        vm.onSignupConfirmPasswordChange("Secure99")
+
+        repo.registerResult = Result.success(
+            EmailRegistrationOutcome(
+                userId = "uid_fallback",
+                verificationEmailSent = false,
+                profilePersisted = false,
+                profilePersistenceError = IllegalStateException("Firestore offline")
+            )
+        )
+        vm.submitSignup()
+        advanceUntilIdle()
+
+        val savedDraft = draftStore.consumeDraft()
+        assertNotNull(savedDraft)
+        assertEquals("নাদিয়া ইসলাম", savedDraft?.fullName)
+        assertTrue(!vm.uiState.value.signup.errorMessage.isNullOrBlank())
+
+        // Duplicate email collision maps clearly
+        vm.onSignupPasswordChange("Secure99")
+        vm.onSignupConfirmPasswordChange("Secure99")
+        repo.registerResult = Result.failure(FirebaseAuthException("ERROR_EMAIL_ALREADY_IN_USE", "Exists"))
+        vm.submitSignup()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.signup.errorMessage?.contains("ইতিমধ্যে একটি অ্যাকাউন্ট রয়েছে") == true)
+    }
+
+    @Test
+    fun `forgot password validates email and reports success only when Firebase reset succeeds`() = runTest {
+        val repo = FakeRepo()
+        val vm = AuthViewModel(repo, null, FakeAuthPrefs(), InMemoryPendingRegistrationDraftStore())
+        advanceUntilIdle()
+
+        vm.navigateTo(AuthRoute.FORGOT_PASSWORD)
+        vm.submitForgotPassword()
+        assertNotNull(vm.uiState.value.forgotPassword.emailError)
+        assertNull(repo.lastResetEmail)
+
+        vm.onForgotEmailChange("student@udbhash.edu")
+        repo.resetResult = Result.failure(FirebaseAuthException("ERROR_USER_NOT_FOUND", "Missing"))
+        vm.submitForgotPassword()
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.forgotPassword.successMessage)
+        assertNotNull(vm.uiState.value.forgotPassword.errorMessage)
+
+        repo.resetResult = Result.success(Unit)
+        vm.submitForgotPassword()
+        advanceUntilIdle()
+        assertEquals("student@udbhash.edu", repo.lastResetEmail)
+        assertNotNull(vm.uiState.value.forgotPassword.successMessage)
+        assertNull(vm.uiState.value.forgotPassword.errorMessage)
+    }
+
+    @Test
+    fun `session profile holds loading while email registration is in flight instead of hitting ProfileRequired`() = runTest {
+        val repo = FakeRepo()
+        repo.setRegistrationInFlight(true)
+        val vm = SessionProfileViewModel(
+            userRepository = repo,
+            currentUserId = "uid_signup_1",
+            initialDisplayName = "Rahim",
+            pendingDraftStore = InMemoryPendingRegistrationDraftStore()
+        )
+
+        val job = launch { vm.profileState.collect {} }
+        advanceUntilIdle()
+        assertTrue(vm.profileState.value is SessionProfileUiState.Loading)
+
+        repo.profileFlow.value = SchoolUserProfile(
+            userId = "uid_signup_1",
+            fullName = "Rahim",
+            schoolCode = "SCH-101",
+            role = "STUDENT",
+            accountStatus = "PENDING"
+        )
+        repo.setRegistrationInFlight(false)
+        advanceUntilIdle()
+
+        val loaded = vm.profileState.value as? SessionProfileUiState.Loaded
+        assertEquals("PENDING", loaded?.profile?.accountStatus)
+        job.cancel()
     }
 
     @Test
@@ -177,7 +396,7 @@ class AuthUnitTest {
         val repo = FakeRepo()
         val draftStore = InMemoryPendingRegistrationDraftStore()
         draftStore.setDraft(
-            com.example.data.PendingRegistrationDraft(
+            PendingRegistrationDraft(
                 fullName = "সাবিনা ইয়াসমিন",
                 schoolCode = "SCH-202",
                 mobileNumber = "01812345678",
@@ -198,17 +417,16 @@ class AuthUnitTest {
         assertEquals(PublicAccountRole.GUARDIAN, repo.submittedRole)
         assertTrue(vm.profileState.value is SessionProfileUiState.Loading)
 
-        // Verify duplicate registration surfaces Error cleanly
         val dupRepo = FakeRepo().apply {
             registrationFailure = DuplicateRegistrationException("Already registered")
         }
         val dupDraftStore = InMemoryPendingRegistrationDraftStore().apply {
             setDraft(
-                com.example.data.PendingRegistrationDraft(
+                PendingRegistrationDraft(
                     fullName = "সাবিনা ইয়াসমিন",
                     schoolCode = "SCH-202",
                     mobileNumber = "01812345678",
-                    role = PublicAccountRole.STUDENT
+                    role = PublicAccountRole.EDUCATION_ENTHUSIAST
                 )
             )
         }
@@ -224,13 +442,12 @@ class AuthUnitTest {
         val errorState = dupVm.profileState.value as? SessionProfileUiState.Error
         assertEquals("Already registered", errorState?.message)
 
-        // Verify transient failure falls back to ProfileRequired with prefilled form
         val transientRepo = FakeRepo().apply {
             registrationFailure = IllegalStateException("Network issue")
         }
         val transientDraftStore = InMemoryPendingRegistrationDraftStore().apply {
             setDraft(
-                com.example.data.PendingRegistrationDraft(
+                PendingRegistrationDraft(
                     fullName = "তারেক হাসান",
                     schoolCode = "SCH-303",
                     mobileNumber = "01912345678",
@@ -260,7 +477,7 @@ class AuthUnitTest {
     }
 
     @Test
-    fun `session profile viewModel bootstraps eligible admin and offers retry instead of registration on transient error`() = runTest {
+    fun `session profile viewModel bootstraps eligible admin and handles email verification actions`() = runTest {
         val repo = FakeRepo(bootstrapEligible = true)
         repo.shouldBootstrapSucceed = false
         val vm = SessionProfileViewModel(
@@ -270,10 +487,8 @@ class AuthUnitTest {
             pendingDraftStore = InMemoryPendingRegistrationDraftStore()
         )
 
-        val collected = mutableListOf<SessionProfileUiState>()
-        val job = launch { vm.profileState.collect { collected.add(it) } }
+        val job = launch { vm.profileState.collect {} }
         advanceUntilIdle()
-
         assertTrue(vm.profileState.value is SessionProfileUiState.Error)
 
         repo.shouldBootstrapSucceed = true
@@ -284,14 +499,23 @@ class AuthUnitTest {
         assertEquals("SCHOOL_ADMIN", loaded?.profile?.role)
         assertEquals("APPROVED", loaded?.profile?.accountStatus)
 
+        vm.resendVerificationEmail()
+        advanceUntilIdle()
+        assertFalse(vm.emailVerificationState.value.isFeedbackError)
+        assertNotNull(vm.emailVerificationState.value.feedbackMessage)
+
+        vm.refreshEmailVerificationStatus()
+        advanceUntilIdle()
+        assertTrue(vm.emailVerificationState.value.isEmailVerified)
+        assertFalse(vm.emailVerificationState.value.showBanner)
+
         job.cancel()
     }
 
     @Test
     fun `google sign in cancellation clears spinner and shows helpful info message`() = runTest {
         val repo = FakeRepo()
-        val serverClient = RetrofitSchoolServerAuthClient(baseUrl = "")
-        val vm = AuthViewModel(repo, serverClient, FakeAuthPrefs(), InMemoryPendingRegistrationDraftStore())
+        val vm = AuthViewModel(repo, null, FakeAuthPrefs(), InMemoryPendingRegistrationDraftStore())
         advanceUntilIdle()
 
         vm.onGoogleSignInStarted()

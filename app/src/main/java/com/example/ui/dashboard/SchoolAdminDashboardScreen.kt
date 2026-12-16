@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +52,7 @@ import com.example.R
 import com.example.model.SchoolUserProfile
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashAmber
 import com.example.ui.theme.UdbhashBrandDark
 import com.example.ui.theme.UdbhashBrandDarkLight
@@ -59,6 +62,7 @@ import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashCyanBright
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -78,78 +82,98 @@ fun SchoolAdminDashboardScreen(
     onOpenFees: () -> Unit = {},
     onOpenLibrary: () -> Unit = {},
     onOpenAiHub: () -> Unit = {},
+    onOpenAdmissions: () -> Unit = {},
+    activeNoticesCount: Int? = null,
+    activeExamsCount: Int? = null,
+    activeRoutineSlotsCount: Int? = null,
+    showTopBar: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    val isHeadTeacher = profile.resolvedRole == com.example.model.UserRole.HEAD_TEACHER
     Scaffold(
         modifier = modifier
             .fillMaxSize()
             .testTag("school_admin_dashboard_screen"),
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Surface(
-                            modifier = Modifier.size(36.dp),
-                            shape = RoundedCornerShape(10.dp),
-                            color = UdbhashPureWhite,
-                            border = BorderStroke(1.dp, UdbhashCardBorder)
+            if (showTopBar) {
+                TopAppBar(
+                    title = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.udbhash_app_icon_1796696575306),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(2.dp)
-                                    .clip(RoundedCornerShape(8.dp)),
-                                contentScale = ContentScale.Fit
-                            )
+                            Surface(
+                                modifier = Modifier.size(36.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                color = UdbhashPureWhite,
+                                border = BorderStroke(1.dp, UdbhashCardBorder)
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.udbhash_app_icon_1796696575306),
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(2.dp)
+                                        .clip(RoundedCornerShape(8.dp)),
+                                    contentScale = ContentScale.Fit
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = if (isHeadTeacher) {
+                                        tr("উদ্ভাস — প্রধান শিক্ষক ড্যাশবোর্ড", "UDBHASH — Head Teacher Dashboard")
+                                    } else {
+                                        tr("উদ্ভাস — স্কুল অ্যাডমিন ড্যাশবোর্ড", "UDBHASH — School Admin Dashboard")
+                                    },
+                                    fontFamily = BengaliFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = UdbhashNavy
+                                )
+                                Text(
+                                    text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয় • কোড: ${profile.schoolCode}", "Ujangram Secondary School • Code: ${profile.schoolCode}"),
+                                    fontFamily = BengaliFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    color = UdbhashAccentInk
+                                )
+                            }
                         }
-                        Column {
-                            Text(
-                                text = tr("উদ্ভাস — স্কুল অ্যাডমিন ড্যাশবোর্ড", "UDBHASH — School Admin Dashboard"),
-                                fontFamily = BengaliFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                color = UdbhashNavy
-                            )
-                            Text(
-                                text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয় • কোড: ${profile.schoolCode}", "Ujangram Secondary School • Code: ${profile.schoolCode}"),
-                                fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
-                                color = UdbhashRoyalBlue
-                            )
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = onSignOutClick,
+                            modifier = Modifier.testTag("school_admin_sign_out_button")
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = localizedString(id = R.string.sign_out_button), tint = UdbhashNavy)
                         }
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = onSignOutClick,
-                        modifier = Modifier.testTag("school_admin_sign_out_button")
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = localizedString(id = R.string.sign_out_button), tint = UdbhashNavy)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = UdbhashPureWhite)
-            )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = UdbhashPureWhite)
+                )
+            }
         },
         containerColor = UdbhashCanvas
     ) { innerPadding ->
-        LazyColumn(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(14.dp),
+            contentAlignment = Alignment.TopCenter
+        ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 720.dp),
+            contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = UdbhashBrandDark,
-                    border = BorderStroke(1.dp, UdbhashBrandDivider)
+                    shape = RoundedCornerShape(26.dp),
+                    color = UdbhashPureWhite,
+                    border = BorderStroke(1.dp, UdbhashCardBorder),
+                    shadowElevation = 2.dp
                 ) {
                     Box(
                         modifier = Modifier.padding(18.dp)
@@ -161,19 +185,20 @@ fun SchoolAdminDashboardScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(
+                                    modifier = Modifier.weight(1f),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     Surface(
                                         modifier = Modifier.size(46.dp),
-                                        shape = CircleShape,
-                                        color = UdbhashCyanBright.copy(alpha = 0.2f)
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = com.example.ui.theme.IconOrange.copy(alpha = 0.12f)
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 imageVector = Icons.Rounded.SupervisorAccount,
                                                 contentDescription = null,
-                                                tint = UdbhashCyanBright,
+                                                tint = com.example.ui.theme.IconOrange,
                                                 modifier = Modifier.size(26.dp)
                                             )
                                         }
@@ -184,31 +209,39 @@ fun SchoolAdminDashboardScreen(
                                             fontFamily = BengaliFontFamily,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = UdbhashCyanBright
+                                            color = com.example.ui.theme.IconOrange
                                         )
                                         Text(
                                             text = profile.fullName,
                                             fontFamily = BengaliFontFamily,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 18.sp,
-                                            color = UdbhashWhiteText
+                                            color = UdbhashNavy
                                         )
                                         Text(
                                             text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School"),
                                             fontFamily = BengaliFontFamily,
-                                            fontSize = 11.sp,
-                                            color = UdbhashWhiteText.copy(alpha = 0.88f)
+                                            fontSize = 12.sp,
+                                            color = UdbhashSlateText
                                         )
                                     }
                                 }
-                                Surface(shape = RoundedCornerShape(8.dp), color = UdbhashRoyalBlue) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = com.example.ui.theme.UdbhashRolePillBg,
+                                    border = BorderStroke(1.dp, com.example.ui.theme.UdbhashRolePillBorder)
+                                ) {
                                     Text(
-                                        text = tr("অ্যাডমিন পোর্টাল", "ADMIN PORTAL"),
+                                        text = if (isHeadTeacher) {
+                                            tr("প্রধান শিক্ষক", "HEAD TEACHER")
+                                        } else {
+                                            tr("অ্যাডমিন পোর্টাল", "ADMIN PORTAL")
+                                        },
                                         fontFamily = BengaliFontFamily,
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = UdbhashWhiteText,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        color = UdbhashRoyalBlue,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                     )
                                 }
                             }
@@ -219,7 +252,7 @@ fun SchoolAdminDashboardScreen(
 
             item {
                 Text(
-                    text = tr("বিদ্যালয় পরিসংখ্যান ও ইউজার সংক্ষিপ্ত বিবরণ", "School Statistics & User Summary"),
+                    text = tr("বিদ্যালয় কার্যক্রম ও লাইভ সংক্ষিপ্ত বিবরণ", "School Operations & Live Summary"),
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
@@ -233,24 +266,24 @@ fun SchoolAdminDashboardScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     AdminMetricCard(
-                        title = tr("মোট শিক্ষার্থী", "Total Students"),
-                        value = tr("৮৫০ জন", "850"),
+                        title = tr("ক্লাস রুটিন", "Routine Slots"),
+                        value = activeRoutineSlotsCount?.toString() ?: "—",
                         icon = Icons.Rounded.School,
-                        color = UdbhashRoyalBlue,
+                        color = com.example.ui.theme.IconBlue,
                         modifier = Modifier.weight(1f)
                     )
                     AdminMetricCard(
-                        title = tr("মোট শিক্ষক", "Total Teachers"),
-                        value = tr("৪২ জন", "42"),
+                        title = tr("চলমান পরীক্ষা", "Active Exams"),
+                        value = activeExamsCount?.toString() ?: "—",
                         icon = Icons.Rounded.Badge,
-                        color = UdbhashCyan,
+                        color = com.example.ui.theme.IconPurple,
                         modifier = Modifier.weight(1f)
                     )
                     AdminMetricCard(
-                        title = tr("মোট স্টাফ", "Total Staff"),
-                        value = tr("১৮ জন", "18"),
-                        icon = Icons.Rounded.Group,
-                        color = UdbhashAmber,
+                        title = tr("সক্রিয় নোটিশ", "Active Notices"),
+                        value = activeNoticesCount?.toString() ?: "—",
+                        icon = Icons.Rounded.Campaign,
+                        color = com.example.ui.theme.IconTeal,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -259,31 +292,61 @@ fun SchoolAdminDashboardScreen(
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(26.dp),
                     color = UdbhashPureWhite,
                     border = BorderStroke(1.dp, UdbhashCardBorder),
                     shadowElevation = 2.dp
                 ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = UdbhashSuccessGreen)
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Surface(
+                                modifier = Modifier.size(38.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                color = com.example.ui.theme.IconGreen.copy(alpha = 0.12f)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        Icons.Rounded.CheckCircle,
+                                        contentDescription = null,
+                                        tint = com.example.ui.theme.IconGreen,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
                             Text(
-                                text = tr("স্টাফ পদবী ও অনুমোদন নিয়ন্ত্রণ", "Staff Roles & Approval Control"),
+                                text = tr("নিবন্ধন ও অনুমোদন নিয়ন্ত্রণ", "Registration & Approval Control"),
                                 fontFamily = BengaliFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.5.sp,
                                 color = UdbhashNavy
                             )
                         }
                         Text(
                             text = tr(
-                                "সকল স্টাফ রেজিস্ট্রেশন আবেদন ও পদবী (অফিস সহকারী, হিসাবরক্ষক, লাইব্রেরিয়ান ইত্যাদি) এই প্যানেল থেকে অনুমোদিত ও পরিচালিত হয়।",
-                                "All staff registration requests and designations (Office Assistant, Accountant, Librarian, etc.) are approved and managed from this panel."
+                                "নতুন শিক্ষক, স্টাফ, অভিভাবক ও শিক্ষার্থীদের নিবন্ধন আবেদন যাচাই ও অনুমোদন করতে নিচের বাটনে ট্যাপ করুন।",
+                                "Review and approve new Teacher, Staff, Guardian, and Student registration requests."
                             ),
                             fontFamily = BengaliFontFamily,
-                            fontSize = 12.sp,
+                            fontSize = 12.5.sp,
                             color = UdbhashSlateText
                         )
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = onOpenAdmissions,
+                            border = BorderStroke(1.dp, UdbhashCardBorder),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("admin_dashboard_open_admissions_button")
+                        ) {
+                            Text(
+                                text = tr("নিবন্ধন আবেদন পর্যালোচনা করুন", "Review Registration Requests"),
+                                fontFamily = BengaliFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = UdbhashNavy
+                            )
+                        }
                     }
                 }
             }
@@ -291,18 +354,22 @@ fun SchoolAdminDashboardScreen(
             item {
                 androidx.compose.material3.Button(
                     onClick = onOpenRoutineCalendar,
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
-                    shape = RoundedCornerShape(12.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = UdbhashRoyalBlue,
+                        contentColor = UdbhashOnPrimary
+                    ),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("admin_dashboard_open_routine_button")
                 ) {
                     Text(
                         text = tr("ক্লাস রুটিন ও একাডেমিক ক্যালেন্ডার পরিচালনা করুন", "Manage Class Routine & Academic Calendar"),
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
+                        fontSize = 13.sp,
+                        color = UdbhashOnPrimary
                     )
                 }
             }
@@ -310,12 +377,12 @@ fun SchoolAdminDashboardScreen(
             item {
                 androidx.compose.material3.OutlinedButton(
                     onClick = onOpenAttendance,
-                    border = BorderStroke(1.dp, UdbhashRoyalBlue),
+                    border = BorderStroke(1.dp, UdbhashCardBorder),
                     colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = UdbhashPureWhite),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("admin_dashboard_open_attendance_button")
                 ) {
                     Text(
@@ -323,7 +390,7 @@ fun SchoolAdminDashboardScreen(
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
-                        color = UdbhashRoyalBlue
+                        color = UdbhashNavy
                     )
                 }
             }
@@ -333,10 +400,10 @@ fun SchoolAdminDashboardScreen(
                     onClick = onOpenExamsResults,
                     border = BorderStroke(1.dp, UdbhashCardBorder),
                     colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = UdbhashPureWhite),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("admin_dashboard_open_exams_button")
                 ) {
                     Text(
@@ -352,11 +419,14 @@ fun SchoolAdminDashboardScreen(
             item {
                 androidx.compose.material3.Button(
                     onClick = onOpenFees,
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
-                    shape = RoundedCornerShape(12.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = UdbhashRoyalBlue,
+                        contentColor = UdbhashOnPrimary
+                    ),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("admin_dashboard_open_fees_button")
                 ) {
                     Text(
@@ -364,19 +434,20 @@ fun SchoolAdminDashboardScreen(
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
-                        color = UdbhashWhiteText
+                        color = UdbhashOnPrimary
                     )
                 }
             }
 
             item {
-                androidx.compose.material3.Button(
+                androidx.compose.material3.OutlinedButton(
                     onClick = onOpenLibrary,
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = UdbhashCyan),
-                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, UdbhashCardBorder),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = UdbhashPureWhite),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("admin_dashboard_open_library_button")
                 ) {
                     Text(
@@ -384,19 +455,20 @@ fun SchoolAdminDashboardScreen(
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
-                        color = UdbhashWhiteText
+                        color = UdbhashNavy
                     )
                 }
             }
 
             item {
-                androidx.compose.material3.Button(
+                androidx.compose.material3.OutlinedButton(
                     onClick = onOpenAiHub,
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = UdbhashBrandDark),
-                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, UdbhashCardBorder),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = UdbhashPureWhite),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("admin_dashboard_open_ai_hub_button")
                 ) {
                     Text(
@@ -404,10 +476,11 @@ fun SchoolAdminDashboardScreen(
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
-                        color = UdbhashWhiteText
+                        color = UdbhashNavy
                     )
                 }
             }
+        }
         }
     }
 }
@@ -422,23 +495,23 @@ private fun AdminMetricCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(26.dp),
         color = UdbhashPureWhite,
         border = BorderStroke(1.dp, UdbhashCardBorder),
         shadowElevation = 2.dp
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(
-                modifier = Modifier.size(36.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = color.copy(alpha = 0.12f)
+                modifier = Modifier.size(42.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = color.copy(alpha = 0.10f)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+                    Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
                 }
             }
-            Text(text = value, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = UdbhashNavy)
-            Text(text = title, fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashSlateText)
+            Text(text = value, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = UdbhashNavy)
+            Text(text = title, fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
         }
     }
 }

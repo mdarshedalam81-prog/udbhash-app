@@ -24,6 +24,7 @@ import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
@@ -38,6 +39,7 @@ interface RoutineCalendarRepository {
     fun getSubjectsFlow(): Flow<List<SubjectRecord>>
     fun getTeachersFlow(): Flow<List<TeacherRecord>>
     fun getStudentsFlow(): Flow<List<StudentRecord>>
+    fun getStudentsForGuardianFlow(guardianMobile: String): Flow<List<StudentRecord>> = getStudentsFlow()
 
     suspend fun addRoutineSlot(slot: RoutineSlotRecord): Result<String>
     suspend fun updateRoutineSlot(slot: RoutineSlotRecord): Result<Unit>
@@ -221,6 +223,24 @@ class FirebaseRoutineCalendarRepository(
                 unwrapFirestoreFailure(error, "students")
                 emit(emptyList())
             }
+
+    override fun getStudentsForGuardianFlow(guardianMobile: String): Flow<List<StudentRecord>> {
+        val cleanMobile = guardianMobile.trim()
+        if (cleanMobile.length < 6) return flowOf(emptyList())
+        return db.collection("students")
+            .whereEqualTo("guardianMobile", cleanMobile)
+            .snapshots()
+            .map { snapshot ->
+                snapshot.toObjects(
+                    StudentRecord::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                )
+            }
+            .catch { error ->
+                unwrapFirestoreFailure(error, "students")
+                emit(emptyList())
+            }
+    }
 
     override suspend fun addRoutineSlot(slot: RoutineSlotRecord): Result<String> {
         val docRef = if (slot.id.isNotBlank()) {

@@ -8,23 +8,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,22 +36,27 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.model.StaffRecord
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
-import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.isBengali
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 
 @Composable
 fun StaffDirectoryScreen(
@@ -68,7 +76,7 @@ fun StaffDirectoryScreen(
             FloatingActionButton(
                 onClick = onNavigateToAdmission,
                 containerColor = UdbhashRoyalBlue,
-                contentColor = UdbhashWhiteText,
+                contentColor = UdbhashOnPrimary,
                 modifier = Modifier.testTag("fab_new_staff")
             ) {
                 Row(
@@ -91,89 +99,103 @@ fun StaffDirectoryScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 720.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Column {
-                    Text(
-                        text = tr("স্টাফ ও কর্মচারী ডিরেক্টরি", "Staff & Employee Directory"),
-                        fontFamily = BengaliFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        color = UdbhashNavy
-                    )
-                    Text(
-                        text = tr(
-                            "সর্বমোট ${staffList.size} জন কর্মকর্তা ও স্টাফ কর্মরত আছেন",
-                            "Total ${staffList.size} active staff members"
-                        ),
-                        fontFamily = BengaliFontFamily,
-                        fontSize = 13.sp,
-                        color = UdbhashSlateText
-                    )
-                }
-            }
-
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = viewModel::setSearchQuery,
-                modifier = Modifier.fillMaxWidth().testTag("staff_search_input"),
-                placeholder = {
-                    Text(
-                        tr(
-                            "নাম, স্টাফ আইডি বা বিভাগ দিয়ে খুঁজুন...",
-                            "Search by name, staff ID, or department..."
-                        ),
-                        fontFamily = BengaliFontFamily
-                    )
-                },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = UdbhashRoyalBlue) },
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = UdbhashRoyalBlue,
-                    unfocusedBorderColor = UdbhashCardBorder,
-                    focusedContainerColor = UdbhashPureWhite,
-                    unfocusedContainerColor = UdbhashPureWhite,
-                    focusedTextColor = UdbhashNavy,
-                    unfocusedTextColor = UdbhashNavy
-                ),
-                singleLine = true
-            )
-
-            if (!feedback.isNullOrBlank()) {
-                Surface(
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
-                    color = UdbhashCyan.copy(alpha = 0.2f),
-                    border = BorderStroke(1.dp, UdbhashCyan)
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(text = feedback!!, fontFamily = BengaliFontFamily, fontSize = 13.sp, color = UdbhashNavy)
+                    Column {
                         Text(
-                            text = "✕",
-                            modifier = Modifier.clickable { viewModel.clearFeedback() },
+                            text = tr("স্টাফ ও কর্মচারী ডিরেক্টরি", "Staff & Employee Directory"),
+                            fontFamily = BengaliFontFamily,
                             fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
                             color = UdbhashNavy
+                        )
+                        Text(
+                            text = tr(
+                                "সর্বমোট ${staffList.size} জন কর্মকর্তা ও স্টাফ কর্মরত আছেন",
+                                "Total ${staffList.size} active staff members"
+                            ),
+                            fontFamily = BengaliFontFamily,
+                            fontSize = 13.5.sp,
+                            color = UdbhashSlateText
                         )
                     }
                 }
-            }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 80.dp)
-            ) {
-                items(staffList) { staff ->
-                    StaffCard(staff = staff, onClick = { onNavigateToProfile(staff) })
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = viewModel::setSearchQuery,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
+                        .testTag("staff_search_input"),
+                    textStyle = udbhashInputTextStyle(),
+                    placeholder = {
+                        Text(
+                            tr(
+                                "নাম, স্টাফ আইডি বা বিভাগ দিয়ে খুঁজুন...",
+                                "Search by name, staff ID, or department..."
+                            ),
+                            fontFamily = BengaliFontFamily,
+                            fontSize = 14.sp,
+                            color = UdbhashSlateText
+                        )
+                    },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = UdbhashAccentInk) },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = udbhashInputColors(),
+                    singleLine = true
+                )
+
+                if (!feedback.isNullOrBlank()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = UdbhashCyan.copy(alpha = 0.18f),
+                        border = BorderStroke(1.dp, UdbhashCyan)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = feedback!!,
+                                fontFamily = BengaliFontFamily,
+                                fontSize = 13.5.sp,
+                                color = UdbhashNavy,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = { viewModel.clearFeedback() }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = tr("বন্ধ করুন", "Dismiss"),
+                                    tint = UdbhashNavy
+                                )
+                            }
+                        }
+                    }
+                }
+
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 80.dp)
+                ) {
+                    items(staffList) { staff ->
+                        StaffCard(staff = staff, onClick = { onNavigateToProfile(staff) })
+                    }
                 }
             }
         }
@@ -200,15 +222,24 @@ fun StaffCard(staff: StaffRecord, onClick: () -> Unit) {
             Surface(
                 modifier = Modifier.size(50.dp),
                 shape = CircleShape,
-                color = UdbhashRoyalBlue.copy(alpha = 0.15f)
+                color = UdbhashAccentInk.copy(alpha = 0.15f)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Group,
-                        contentDescription = null,
-                        tint = UdbhashRoyalBlue,
-                        modifier = Modifier.size(28.dp)
+                if (!staff.photoUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = staff.photoUrl,
+                        contentDescription = staff.fullName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
                     )
+                } else {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Group,
+                            contentDescription = null,
+                            tint = UdbhashAccentInk,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
                 }
             }
 
@@ -224,7 +255,7 @@ fun StaffCard(staff: StaffRecord, onClick: () -> Unit) {
                 Text(
                     text = "${staff.localizedDesignation(isBn)} • ${staff.localizedDepartment(isBn)}",
                     fontFamily = BengaliFontFamily,
-                    fontSize = 12.sp,
+                    fontSize = 12.5.sp,
                     color = UdbhashSlateText
                 )
                 Spacer(modifier = Modifier.height(2.dp))
@@ -232,20 +263,20 @@ fun StaffCard(staff: StaffRecord, onClick: () -> Unit) {
                     text = tr("দায়িত্ব: ${staff.localizedDuty(true)}", "Duty: ${staff.localizedDuty(false)}"),
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
-                    color = UdbhashRoyalBlue
+                    fontSize = 12.5.sp,
+                    color = UdbhashAccentInk
                 )
             }
 
             Surface(
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = UdbhashCyan.copy(alpha = 0.2f)
             ) {
                 Text(
                     text = tr("উপস্থিতি ${staff.attendanceRate}", "Attendance ${staff.attendanceRate}"),
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = UdbhashNavy,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 )

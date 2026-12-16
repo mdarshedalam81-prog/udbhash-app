@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.ExamResultCalculator
@@ -46,7 +49,9 @@ import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashDangerRed
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -58,6 +63,8 @@ import com.example.ui.theme.isBengali
 import com.example.ui.theme.localizeClass
 import com.example.ui.theme.localizeSection
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 
 @Composable
 fun MarksEntryTab(
@@ -182,7 +189,8 @@ fun MarksEntryTab(
                                     "Policy: ${policy.localizedPolicyName(false)} • Written ${selectedSch.maxWritten.toInt()} • MCQ ${selectedSch.maxMcq.toInt()} • Pract. ${selectedSch.maxPractical.toInt()} • Other ${selectedSch.maxOther.toInt()}"
                                 ),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp,
                                 color = UdbhashSlateText
                             )
                         }
@@ -237,7 +245,7 @@ fun MarksEntryTab(
                                                 "ID: ${student.studentId} • ${localizeSection(student.section)}"
                                             ),
                                             fontFamily = BrandDisplayFontFamily,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = UdbhashSlateText
                                         )
                                     }
@@ -249,7 +257,7 @@ fun MarksEntryTab(
                                             text = "${formatScoreUi(liveScore.totalMarks)} | ${liveScore.letterGrade} (${liveScore.gradePoint})",
                                             fontFamily = BrandDisplayFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = if (liveScore.isPassed) UdbhashSuccessGreen else UdbhashDangerRed,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                         )
@@ -262,9 +270,13 @@ fun MarksEntryTab(
                                             value = draft.written,
                                             onValueChange = { onUpdateDraft(student.studentId, it, draft.mcq, draft.practical, draft.other, draft.remarks) },
                                             enabled = !isLockedPublished,
-                                            label = { Text(tr("লিখিত (${selectedSch.maxWritten.toInt()})", "Written (${selectedSch.maxWritten.toInt()})"), fontSize = 10.sp) },
+                                            singleLine = true,
+                                            textStyle = udbhashInputTextStyle().copy(fontSize = 14.5.sp),
+                                            colors = udbhashInputColors(),
+                                            shape = RoundedCornerShape(12.dp),
+                                            label = { Text(tr("লিখিত (${selectedSch.maxWritten.toInt()})", "Written (${selectedSch.maxWritten.toInt()})"), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                            modifier = Modifier.weight(1f).testTag("mark_written_${student.studentId}")
+                                            modifier = Modifier.weight(1f).defaultMinSize(minHeight = 56.dp).testTag("mark_written_${student.studentId}")
                                         )
                                     }
                                     if (selectedSch.maxMcq > 0) {
@@ -272,9 +284,13 @@ fun MarksEntryTab(
                                             value = draft.mcq,
                                             onValueChange = { onUpdateDraft(student.studentId, draft.written, it, draft.practical, draft.other, draft.remarks) },
                                             enabled = !isLockedPublished,
-                                            label = { Text(tr("নৈর্ব্যক্তিক (${selectedSch.maxMcq.toInt()})", "MCQ (${selectedSch.maxMcq.toInt()})"), fontSize = 10.sp) },
+                                            singleLine = true,
+                                            textStyle = udbhashInputTextStyle().copy(fontSize = 14.5.sp),
+                                            colors = udbhashInputColors(),
+                                            shape = RoundedCornerShape(12.dp),
+                                            label = { Text(tr("নৈর্ব্য. (${selectedSch.maxMcq.toInt()})", "MCQ (${selectedSch.maxMcq.toInt()})"), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                            modifier = Modifier.weight(1f).testTag("mark_mcq_${student.studentId}")
+                                            modifier = Modifier.weight(1f).defaultMinSize(minHeight = 56.dp).testTag("mark_mcq_${student.studentId}")
                                         )
                                     }
                                     if (selectedSch.maxPractical > 0) {
@@ -282,9 +298,13 @@ fun MarksEntryTab(
                                             value = draft.practical,
                                             onValueChange = { onUpdateDraft(student.studentId, draft.written, draft.mcq, it, draft.other, draft.remarks) },
                                             enabled = !isLockedPublished,
-                                            label = { Text(tr("ব্যব. (${selectedSch.maxPractical.toInt()})", "Pract. (${selectedSch.maxPractical.toInt()})"), fontSize = 10.sp) },
+                                            singleLine = true,
+                                            textStyle = udbhashInputTextStyle().copy(fontSize = 14.5.sp),
+                                            colors = udbhashInputColors(),
+                                            shape = RoundedCornerShape(12.dp),
+                                            label = { Text(tr("ব্যব. (${selectedSch.maxPractical.toInt()})", "Pract. (${selectedSch.maxPractical.toInt()})"), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                            modifier = Modifier.weight(1f).testTag("mark_practical_${student.studentId}")
+                                            modifier = Modifier.weight(1f).defaultMinSize(minHeight = 56.dp).testTag("mark_practical_${student.studentId}")
                                         )
                                     }
                                     if (selectedSch.maxOther > 0) {
@@ -292,15 +312,19 @@ fun MarksEntryTab(
                                             value = draft.other,
                                             onValueChange = { onUpdateDraft(student.studentId, draft.written, draft.mcq, draft.practical, it, draft.remarks) },
                                             enabled = !isLockedPublished,
-                                            label = { Text(tr("অন্য (${selectedSch.maxOther.toInt()})", "Other (${selectedSch.maxOther.toInt()})"), fontSize = 10.sp) },
+                                            singleLine = true,
+                                            textStyle = udbhashInputTextStyle().copy(fontSize = 14.5.sp),
+                                            colors = udbhashInputColors(),
+                                            shape = RoundedCornerShape(12.dp),
+                                            label = { Text(tr("অন্য (${selectedSch.maxOther.toInt()})", "Other (${selectedSch.maxOther.toInt()})"), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                            modifier = Modifier.weight(1f).testTag("mark_other_${student.studentId}")
+                                            modifier = Modifier.weight(1f).defaultMinSize(minHeight = 56.dp).testTag("mark_other_${student.studentId}")
                                         )
                                     }
                                 }
 
                                 if (validationError != null) {
-                                    Text(validationError, fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashDangerRed)
+                                    Text(validationError, fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashDangerRed)
                                 }
                             }
                         }
@@ -315,31 +339,34 @@ fun MarksEntryTab(
                                 OutlinedButton(
                                     onClick = onSaveDraft,
                                     enabled = !uiState.isSubmitting,
-                                    border = BorderStroke(1.dp, UdbhashRoyalBlue),
+                                    border = BorderStroke(1.dp, UdbhashAccentInk),
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("marks_save_draft_button")
                                 ) {
-                                    Icon(Icons.Rounded.Save, contentDescription = null, tint = UdbhashRoyalBlue, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.Save, contentDescription = null, tint = UdbhashAccentInk, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(tr("খসড়া সংরক্ষণ", "Save Draft"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, color = UdbhashRoyalBlue)
+                                    Text(tr("খসড়া সংরক্ষণ", "Save Draft"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = UdbhashAccentInk)
                                 }
 
                                 Button(
                                     onClick = onSubmitMarks,
                                     enabled = !uiState.isSubmitting,
-                                    colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = UdbhashRoyalBlue,
+                                        contentColor = UdbhashOnPrimary
+                                    ),
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("marks_submit_approval_button")
                                 ) {
                                     Icon(Icons.Rounded.Send, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(tr("অনুমোদনের জন্য জমা", "Submit for Approval"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold)
+                                    Text(tr("অনুমোদনের জন্য জমা", "Submit for Approval"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                 }
                             }
                         }
@@ -388,8 +415,8 @@ fun MarksEntryTab(
                                 fontSize = 12.sp,
                                 color = UdbhashNavy
                             )
-                            Text(tr("কারণ: ${log.reason}", "Reason: ${log.reason}"), fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashSlateText)
-                            Text(tr("পরিবর্তনকারী: ${log.changedByName} (${log.changedByRole})", "Modified By: ${log.changedByName} (${log.changedByRole})"), fontFamily = BengaliFontFamily, fontSize = 10.sp, color = UdbhashRoyalBlue)
+                            Text(tr("কারণ: ${log.reason}", "Reason: ${log.reason}"), fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
+                            Text(tr("পরিবর্তনকারী: ${log.changedByName} (${log.changedByRole})", "Modified By: ${log.changedByName} (${log.changedByRole})"), fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashAccentInk)
                         }
                     }
                 }

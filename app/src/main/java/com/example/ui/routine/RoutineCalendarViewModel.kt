@@ -32,11 +32,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class RoutineCalendarUiState(
-    val userRole: UserRole = UserRole.STUDENT,
+    val userRole: UserRole = UserRole.GUARDIAN,
     val profile: SchoolUserProfile = SchoolUserProfile(),
     val isLoading: Boolean = true,
     val isSubmitting: Boolean = false,
@@ -86,7 +87,7 @@ data class RoutineCalendarUiState(
     val liveConflictCheck: RoutineConflictResult = RoutineConflictResult()
 ) {
     val isAdmin: Boolean
-        get() = userRole == UserRole.SCHOOL_ADMIN || userRole == UserRole.SUPER_ADMIN
+        get() = userRole == UserRole.ADMIN || userRole == UserRole.HEAD_TEACHER
 
     val canManageRoutines: Boolean
         get() = isAdmin
@@ -95,7 +96,11 @@ data class RoutineCalendarUiState(
         get() = isAdmin
 
     val canViewRoutines: Boolean
-        get() = userRole != UserRole.STAFF
+        get() = userRole !in listOf(
+            UserRole.STAFF,
+            UserRole.SMC_MEMBER,
+            UserRole.EDUCATION_ENTHUSIAST
+        )
 
     val selectedChild: StudentRecord?
         get() = linkedChildren.getOrNull(selectedChildIndex) ?: linkedChildren.firstOrNull()
@@ -117,7 +122,7 @@ class RoutineCalendarViewModel(
     private val currentTimeMillisProvider: () -> Long = { System.currentTimeMillis() }
 ) : ViewModel() {
 
-    private val isAdminViewer = userRole == UserRole.SCHOOL_ADMIN || userRole == UserRole.SUPER_ADMIN
+    private val isAdminViewer = userRole == UserRole.ADMIN || userRole == UserRole.HEAD_TEACHER
 
     private val _selectedAcademicYear = MutableStateFlow("2026")
     private val _selectedClassName = MutableStateFlow("শ্রেণি ১০")
@@ -173,12 +178,36 @@ class RoutineCalendarViewModel(
 
     private fun observeAllStreams() {
         viewModelScope.launch {
+            val isEnthusiast = userRole == UserRole.EDUCATION_ENTHUSIAST
+            val routinesFlow = if (isEnthusiast) {
+                flowOf(emptyList())
+            } else {
+                repository.getRoutinesFlow(includeDrafts = isAdminViewer)
+            }
+            val yearsFlow = if (isEnthusiast) flowOf(emptyList()) else repository.getAcademicYearsFlow()
+            val classesFlow = if (isEnthusiast) flowOf(emptyList()) else repository.getClassesFlow()
+            val sectionsFlow = if (isEnthusiast) flowOf(emptyList()) else repository.getSectionsFlow()
+            val subjectsFlow = if (isEnthusiast) flowOf(emptyList()) else repository.getSubjectsFlow()
+            val teachersFlow = if (userRole == UserRole.ADMIN || userRole == UserRole.HEAD_TEACHER || userRole == UserRole.CLASS_TEACHER || userRole == UserRole.SUBJECT_TEACHER) {
+                repository.getTeachersFlow()
+            } else {
+                flowOf(emptyList())
+            }
+            val studentsFlow = when (userRole) {
+                UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER ->
+                    repository.getStudentsFlow()
+                UserRole.GUARDIAN ->
+                    repository.getStudentsForGuardianFlow(profile.mobileNumber)
+                UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST ->
+                    flowOf(emptyList())
+            }
+
             val coreFlow = combine(
-                repository.getRoutinesFlow(includeDrafts = isAdminViewer),
+                routinesFlow,
                 repository.getCalendarEventsFlow(),
                 repository.getNotificationsFlow(userRole.name, isAdminViewer),
-                repository.getAcademicYearsFlow(),
-                repository.getClassesFlow()
+                yearsFlow,
+                classesFlow
             ) { routines, events, notifications, years, classes ->
                 CoreStreams(routines, events, notifications, years, classes)
             }.catch { error ->
@@ -194,10 +223,10 @@ class RoutineCalendarViewModel(
             }
 
             val secondaryFlow = combine(
-                repository.getSectionsFlow(),
-                repository.getSubjectsFlow(),
-                repository.getTeachersFlow(),
-                repository.getStudentsFlow()
+                sectionsFlow,
+                subjectsFlow,
+                teachersFlow,
+                studentsFlow
             ) { sections, subjects, teachers, students ->
                 SecondaryStreams(sections, subjects, teachers, students)
             }
@@ -244,15 +273,7 @@ class RoutineCalendarViewModel(
             filters.academicYear
         }
 
-        // Resolve Student enrollment & Guardian linked children
-        val enrolledStudent = if (userRole == UserRole.STUDENT) {
-            sec.students.firstOrNull { st ->
-                (profile.studentOrStaffId?.isNotBlank() == true &&
-                    st.studentId.equals(profile.studentOrStaffId, ignoreCase = true)) ||
-                    (profile.fullName.isNotBlank() &&
-                        st.fullName.equals(profile.fullName, ignoreCase = true))
-            }
-        } else null
+        val enrolledStudent: StudentRecord? = null
 
         val linkedChildren = if (userRole == UserRole.GUARDIAN) {
             sec.students.filter { st ->
@@ -268,7 +289,7 @@ class RoutineCalendarViewModel(
 
         // Role-based routine scoping
         val roleBaseRoutines: List<RoutineSlotRecord> = when (userRole) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER -> {
                 core.routines.filter { rt ->
                     rt.academicYear.equals(effectiveYear, ignoreCase = true) &&
                         (filters.className == "ALL" || rt.className.equals(filters.className, ignoreCase = true)) &&
@@ -276,7 +297,7 @@ class RoutineCalendarViewModel(
                 }
             }
 
-            UserRole.TEACHER -> {
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                 core.routines.filter { rt ->
                     rt.resolvedStatus == RoutineStatus.PUBLISHED &&
                         !rt.isBreakPeriod &&
@@ -288,20 +309,6 @@ class RoutineCalendarViewModel(
                                 (profile.fullName.isNotBlank() &&
                                     rt.teacherName.equals(profile.fullName, ignoreCase = true))
                             )
-                }
-            }
-
-            UserRole.STUDENT -> {
-                if (enrolledStudent == null) {
-                    emptyList()
-                } else {
-                    core.routines.filter { rt ->
-                        rt.resolvedStatus == RoutineStatus.PUBLISHED &&
-                            rt.className.equals(enrolledStudent.className, ignoreCase = true) &&
-                            rt.sectionName.equals(enrolledStudent.section, ignoreCase = true) &&
-                            (enrolledStudent.academicYear.isBlank() ||
-                                rt.academicYear.equals(enrolledStudent.academicYear, ignoreCase = true))
-                    }
                 }
             }
 
@@ -319,7 +326,7 @@ class RoutineCalendarViewModel(
                 }
             }
 
-            UserRole.STAFF -> emptyList()
+            UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> emptyList()
         }
 
         val sortedScopedRoutines = roleBaseRoutines.sortedWith(
@@ -369,20 +376,17 @@ class RoutineCalendarViewModel(
         }
 
         // Role-scoped notifications
+        val calendarOnlyRole = userRole in listOf(
+            UserRole.STAFF,
+            UserRole.SMC_MEMBER,
+            UserRole.EDUCATION_ENTHUSIAST
+        )
         val scopedNotifications = core.notifications.filter { notif ->
             val roleMatch = isAdminViewer || notif.targetRoles.any { it.equals(userRole.name, ignoreCase = true) }
-            val staffCalendarOnly = userRole != UserRole.STAFF ||
+            val calendarOnlyMatch = !calendarOnlyRole ||
                 notif.resolvedType == RoutineNotificationType.CALENDAR_EVENT
 
             val classSectionMatch = when (userRole) {
-                UserRole.STUDENT -> {
-                    notif.targetClassName.isBlank() || (
-                        enrolledStudent != null &&
-                            notif.targetClassName.equals(enrolledStudent.className, ignoreCase = true) &&
-                            (notif.targetSectionName.isBlank() ||
-                                notif.targetSectionName.equals(enrolledStudent.section, ignoreCase = true))
-                        )
-                }
                 UserRole.GUARDIAN -> {
                     notif.targetClassName.isBlank() || linkedChildren.any { child ->
                         notif.targetClassName.equals(child.className, ignoreCase = true) &&
@@ -392,7 +396,7 @@ class RoutineCalendarViewModel(
                 }
                 else -> true
             }
-            roleMatch && staffCalendarOnly && classSectionMatch
+            roleMatch && calendarOnlyMatch && classSectionMatch
         }
 
         return transient.copy(
@@ -757,7 +761,7 @@ class RoutineCalendarViewModel(
                                     "${normalizedEvent.resolvedCategory.titleEn} • Date: ${normalizedEvent.eventDate}. ${normalizedEvent.description}"
                                 ).trim(),
                                 notificationType = RoutineNotificationType.CALENDAR_EVENT.name,
-                                targetRoles = listOf("TEACHER", "STUDENT", "GUARDIAN", "STAFF"),
+                                targetRoles = listOf("HEAD_TEACHER", "CLASS_TEACHER", "SUBJECT_TEACHER", "GUARDIAN", "STAFF", "SMC_MEMBER", "EDUCATION_ENTHUSIAST"),
                                 relatedEventDate = normalizedEvent.eventDate
                             )
                         )
@@ -843,7 +847,7 @@ class RoutineCalendarViewModel(
                             "Date: ${ev.eventDate} (${ev.resolvedCategory.titleEn}). ${ev.description}"
                         ).trim(),
                         notificationType = RoutineNotificationType.CALENDAR_EVENT.name,
-                        targetRoles = listOf("TEACHER", "STUDENT", "GUARDIAN", "STAFF"),
+                        targetRoles = listOf("HEAD_TEACHER", "CLASS_TEACHER", "SUBJECT_TEACHER", "GUARDIAN", "STAFF", "SMC_MEMBER", "EDUCATION_ENTHUSIAST"),
                         relatedEventDate = ev.eventDate
                     )
                 )
@@ -893,12 +897,7 @@ class RoutineCalendarViewModel(
         }
 
         val title = when (userRole) {
-            UserRole.TEACHER -> trStatic("শিক্ষক রুটিন — ${profile.fullName}", "Teacher Routine — ${profile.fullName}")
-            UserRole.STUDENT -> {
-                val cls = localizeClassStatic(state.enrolledStudent?.className ?: "")
-                val sec = localizeSectionStatic(state.enrolledStudent?.section ?: "")
-                trStatic("ক্লাস রুটিন — $cls $sec", "Class Routine — $cls $sec").trim()
-            }
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> trStatic("শিক্ষক রুটিন — ${profile.fullName}", "Teacher Routine — ${profile.fullName}")
             UserRole.GUARDIAN -> trStatic("সন্তানের রুটিন — ${state.selectedChild?.fullName ?: ""}", "Child's Routine — ${state.selectedChild?.fullName ?: ""}")
             else -> "${localizeClassStatic(state.selectedClassName)} (${localizeSectionStatic(state.selectedSectionName)}) • ${state.selectedAcademicYear}"
         }
@@ -956,7 +955,7 @@ class RoutineCalendarViewModel(
                 title = trStatic("ক্লাস রুটিন আপডেট", "Class Routine Update"),
                 message = summary,
                 notificationType = RoutineNotificationType.ROUTINE_UPDATE.name,
-                targetRoles = listOf("TEACHER", "STUDENT", "GUARDIAN"),
+                targetRoles = listOf("HEAD_TEACHER", "CLASS_TEACHER", "SUBJECT_TEACHER", "GUARDIAN"),
                 targetClassName = className,
                 targetSectionName = sectionName
             )

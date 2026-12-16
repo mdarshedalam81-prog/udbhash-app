@@ -42,7 +42,7 @@ import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.tr
@@ -97,19 +97,7 @@ fun GuaChildrenScreen(
                 )
             }
         } else {
-            val children = listOf(
-                Triple(
-                    tr("আরিয়ান আহমেদ", "Arian Ahmed"),
-                    tr("শ্রেণি ৯ • শাখা ক • রোল ০৪", "Class 9 • Section A • Roll 04"),
-                    tr("ক্লাস টিচার: মোঃ মামুন (০১৭XXXXXXXX)", "Class Teacher: Md. Mamun (017XXXXXXXX)")
-                ),
-                Triple(
-                    tr("আফরিন আহমেদ", "Afrin Ahmed"),
-                    tr("শ্রেণি ৬ • শাখা খ • রোল ১২", "Class 6 • Section B • Roll 12"),
-                    tr("ক্লাস টিচার: নাজমুন নাহার (০১৮XXXXXXXX)", "Class Teacher: Nazmun Nahar (018XXXXXXXX)")
-                )
-            )
-
+            val linkedClasses = profile.resolvedAssignedClasses
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),
@@ -117,27 +105,60 @@ fun GuaChildrenScreen(
             ) {
                 item {
                     Text(
-                        text = tr("আমার সন্তানের প্রোফাইল ও তথ্য", "My Child's Profile & Details"),
+                        text = tr("অভিভাবকের সংযুক্ত শিক্ষার্থী ও শ্রেণি তথ্য", "Guardian Linked Student & Class Info"),
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp,
                         color = UdbhashNavy
                     )
                 }
-                items(children) { (name, info, teacher) ->
+                item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = UdbhashPureWhite,
                         border = BorderStroke(1.dp, UdbhashCardBorder),
                         shadowElevation = 2.dp
                     ) {
-                        Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Icon(Icons.Rounded.FamilyRestroom, contentDescription = null, tint = UdbhashRoyalBlue)
-                            Column {
-                                Text(text = name, fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = UdbhashNavy)
-                                Text(text = info, fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
-                                Text(text = teacher, fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashCyan)
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(Icons.Rounded.FamilyRestroom, contentDescription = null, tint = UdbhashAccentInk)
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = profile.fullName.ifBlank { tr("নিবন্ধিত অভিভাবক", "Registered Guardian") },
+                                    fontFamily = BengaliFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = UdbhashNavy
+                                )
+                                Text(
+                                    text = tr(
+                                        "নিবন্ধিত মোবাইল: ${profile.mobileNumber.ifBlank { "প্রদত্ত নয়" }}",
+                                        "Registered Mobile: ${profile.mobileNumber.ifBlank { "Not provided" }}"
+                                    ),
+                                    fontFamily = BengaliFontFamily,
+                                    fontSize = 12.sp,
+                                    color = UdbhashSlateText
+                                )
+                                Text(
+                                    text = if (linkedClasses.isNotEmpty()) {
+                                        tr(
+                                            "সংযুক্ত শ্রেণি: ${linkedClasses.joinToString(", ")}",
+                                            "Linked Classes: ${linkedClasses.joinToString(", ")}"
+                                        )
+                                    } else {
+                                        tr(
+                                            "সংযুক্ত শ্রেণি: বিদ্যালয় অফিস থেকে শিক্ষার্থী আইডি সংযুক্ত হলে এখানে প্রদর্শিত হবে।",
+                                            "Linked Classes: Will appear here once student ID is linked by the school office."
+                                        )
+                                    },
+                                    fontFamily = BengaliFontFamily,
+                                    fontSize = 12.sp,
+                                    color = UdbhashCyan
+                                )
                             }
                         }
                     }

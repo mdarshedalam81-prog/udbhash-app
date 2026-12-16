@@ -68,12 +68,14 @@ import com.example.messaging.UdbhashNotificationManager
 import com.example.model.NoticePriority
 import com.example.model.NotificationCenterFilter
 import com.example.model.UnifiedNotificationItem
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashMutedText
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -166,7 +168,7 @@ fun NotificationCenterScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(Icons.Filled.NotificationsActive, contentDescription = null, tint = UdbhashWarningAmber)
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                 Text(
                                     text = tr("পুশ নোটিফিকেশন অনুমতি প্রয়োজন", "Push Notification Permission Required"),
                                     style = MaterialTheme.typography.titleSmall,
@@ -189,7 +191,7 @@ fun NotificationCenterScreen(
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
                                     .testTag("grant_notifications_permission_button"),
-                                colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue)
+                                colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue, contentColor = UdbhashOnPrimary)
                             ) {
                                 Text(tr("চালু করুন", "Enable"))
                             }
@@ -222,7 +224,7 @@ fun NotificationCenterScreen(
                     ) {
                         Icon(Icons.Filled.DoneAll, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
-                        Text(tr("সব পঠিত হিসেবে চিহ্নিত করুন", "Mark All Read"))
+                        Text(tr("সব পঠিত হিসেবে চিহ্নিত করুন", "Mark All Read"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     OutlinedButton(
                         onClick = { showPrefsSheet = true },
@@ -232,7 +234,7 @@ fun NotificationCenterScreen(
                     ) {
                         Icon(Icons.Filled.Settings, contentDescription = tr("পছন্দসমূহ", "Preferences"))
                         Spacer(Modifier.size(4.dp))
-                        Text(tr("সেটিংস", "Settings"))
+                        Text(tr("সেটিংস", "Settings"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -248,7 +250,7 @@ fun NotificationCenterScreen(
                         FilterChip(
                             selected = state.notificationFilter == filter,
                             onClick = { viewModel.setNotificationFilter(filter) },
-                            label = { Text(tr(filter.titleBn, filter.titleEn)) },
+                            label = { Text(tr(filter.titleBn, filter.titleEn), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
                                 .testTag("ntf_filter_${filter.name}")
@@ -330,7 +332,7 @@ private fun UnifiedNotificationCard(
         ),
         border = BorderStroke(
             1.dp,
-            if (!item.isRead) UdbhashRoyalBlue.copy(alpha = 0.4f) else UdbhashCardBorder
+            if (!item.isRead) UdbhashAccentInk.copy(alpha = 0.4f) else UdbhashCardBorder
         )
     ) {
         Row(
@@ -349,7 +351,7 @@ private fun UnifiedNotificationCard(
                         when {
                             item.isRead -> UdbhashCardBorder
                             item.priority == NoticePriority.URGENT -> UdbhashDangerRed
-                            else -> UdbhashRoyalBlue
+                            else -> UdbhashAccentInk
                         }
                     )
             )
@@ -362,7 +364,11 @@ private fun UnifiedNotificationCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.weight(1f).padding(end = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         NoticePriorityBadge(item.priority)
                         Surface(
                             color = UdbhashCyan.copy(alpha = 0.14f),
@@ -372,6 +378,8 @@ private fun UnifiedNotificationCard(
                                 text = tr(item.sourceTagBn, item.sourceTagEn.ifBlank { item.eventType.titleEn }),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = UdbhashNavy,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
@@ -405,7 +413,7 @@ private fun UnifiedNotificationCard(
                 Icon(
                     imageVector = if (item.isRead) Icons.Filled.MarkEmailUnread else Icons.Filled.MarkEmailRead,
                     contentDescription = if (item.isRead) tr("অপঠিত করুন", "Mark unread") else tr("পঠিত করুন", "Mark read"),
-                    tint = if (item.isRead) UdbhashMutedText else UdbhashRoyalBlue
+                    tint = if (item.isRead) UdbhashMutedText else UdbhashAccentInk
                 )
             }
         }

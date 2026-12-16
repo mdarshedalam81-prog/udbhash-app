@@ -83,21 +83,18 @@ import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.LanguageTogglePill
 import com.example.ui.theme.ThemeTogglePill
-import com.example.ui.theme.UdbhashBrandDark
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashCardBorder
-import com.example.ui.theme.UdbhashCyan
-import com.example.ui.theme.UdbhashCyanBright
 import com.example.ui.theme.UdbhashIndicatorInactive
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
-import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.localizedString
 import com.example.ui.theme.tr
-import com.example.ui.theme.udbhashIsDarkMode
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
@@ -255,9 +252,9 @@ private fun OnboardingTopBar(
                         text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School"),
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        letterSpacing = 0.4.sp,
-                        color = if (udbhashIsDarkMode) UdbhashCyanBright else UdbhashRoyalBlue,
+                        fontSize = 12.5.sp,
+                        letterSpacing = 0.2.sp,
+                        color = UdbhashAccentInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -405,15 +402,15 @@ private fun OnboardingPageContent(
             Surface(
                 shape = CircleShape,
                 color = UdbhashSoftSurface,
-                border = BorderStroke(1.dp, if (udbhashIsDarkMode) UdbhashCyanBright.copy(alpha = 0.4f) else UdbhashRoyalBlue.copy(alpha = 0.24f))
+                border = BorderStroke(1.dp, UdbhashAccentInk.copy(alpha = 0.30f))
             ) {
                 Text(
                     text = tagText,
                     fontFamily = BrandDisplayFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    letterSpacing = 1.4.sp,
-                    color = if (udbhashIsDarkMode) UdbhashCyanBright else UdbhashRoyalBlue,
+                    fontSize = 12.sp,
+                    letterSpacing = 1.2.sp,
+                    color = UdbhashAccentInk,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = if (isUltraCompactHeight) 4.dp else 6.dp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -498,7 +495,7 @@ private fun OnboardingBottomControls(
 
                 Box(
                     modifier = Modifier
-                        .sizeIn(minWidth = 32.dp, minHeight = 48.dp)
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(CircleShape)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
@@ -541,7 +538,7 @@ private fun OnboardingBottomControls(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = UdbhashRoyalBlue,
-                        contentColor = UdbhashWhiteText
+                        contentColor = UdbhashOnPrimary
                     ),
                     elevation = ButtonDefaults.buttonElevation(
                         defaultElevation = 2.dp,
@@ -552,13 +549,14 @@ private fun OnboardingBottomControls(
                         text = localizedString(id = R.string.onboarding_get_started),
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
+                        fontSize = 16.sp,
+                        color = UdbhashOnPrimary
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = null,
-                        tint = UdbhashCyanBright,
+                        tint = UdbhashOnPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -572,7 +570,7 @@ private fun OnboardingBottomControls(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = UdbhashRoyalBlue,
-                        contentColor = UdbhashWhiteText
+                        contentColor = UdbhashOnPrimary
                     ),
                     elevation = ButtonDefaults.buttonElevation(
                         defaultElevation = 2.dp,
@@ -582,13 +580,15 @@ private fun OnboardingBottomControls(
                     Text(
                         text = localizedString(id = R.string.onboarding_next),
                         fontFamily = BengaliFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = UdbhashOnPrimary
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = null,
+                        tint = UdbhashOnPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                 }

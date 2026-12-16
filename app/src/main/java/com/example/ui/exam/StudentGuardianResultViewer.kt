@@ -34,7 +34,7 @@ import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashWarningAmber
@@ -75,7 +75,7 @@ fun StudentGuardianResultViewer(
                 } else {
                     tr("আনুষ্ঠানিকভাবে প্রকাশিত ফলাফল ও PDF ডাউনলোড", "Officially published results & PDF download")
                 },
-                badgeLabel = if (isGuardian) tr("অভিভাবক", "GUARDIAN") else tr("শিক্ষার্থী", "STUDENT")
+                badgeLabel = tr("অভিভাবক", "GUARDIAN")
             )
         }
 
@@ -84,7 +84,7 @@ fun StudentGuardianResultViewer(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Rounded.FamilyRestroom, contentDescription = null, tint = UdbhashRoyalBlue)
+                        Icon(Icons.Rounded.FamilyRestroom, contentDescription = null, tint = UdbhashAccentInk)
                         Text(tr("সন্তান নির্বাচন করুন:", "Select Child:"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = UdbhashNavy)
                     }
                     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -161,7 +161,7 @@ fun StudentGuardianResultViewer(
         if (publishedRoutines.isNotEmpty()) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Rounded.CalendarToday, contentDescription = null, tint = UdbhashRoyalBlue)
+                    Icon(Icons.Rounded.CalendarToday, contentDescription = null, tint = UdbhashAccentInk)
                     Text(
                         tr("প্রকাশিত পরীক্ষার সময়সূচি (${publishedRoutines.size})", "Published Exam Routines (${publishedRoutines.size})"),
                         fontFamily = BengaliFontFamily,

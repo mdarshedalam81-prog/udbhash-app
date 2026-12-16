@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,7 +56,9 @@ import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerRed
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -80,7 +83,7 @@ fun ResultProcessingApprovalTab(
     modifier: Modifier = Modifier
 ) {
     val isBn = isBengali()
-    val isAdmin = uiState.userRole == UserRole.SCHOOL_ADMIN || uiState.userRole == UserRole.SUPER_ADMIN
+    val isAdmin = uiState.userRole == UserRole.ADMIN || uiState.userRole == UserRole.HEAD_TEACHER
     val selectedExam = uiState.selectedExam
     val perf = uiState.selectedClassPerformance
     val examResults = uiState.visibleResultsForRole
@@ -149,7 +152,7 @@ fun ResultProcessingApprovalTab(
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(Icons.Rounded.Assessment, contentDescription = null, tint = UdbhashRoyalBlue)
+                                Icon(Icons.Rounded.Assessment, contentDescription = null, tint = UdbhashAccentInk)
                                 Text(
                                     tr("শ্রেণিভিত্তিক ফলাফল বিশ্লেষণ (${localizeClass(perf.className)})", "Class Performance Analysis (${localizeClass(perf.className)})"),
                                     fontFamily = BengaliFontFamily,
@@ -163,7 +166,7 @@ fun ResultProcessingApprovalTab(
                                     label = tr("মূল্যায়িত", "Evaluated"),
                                     value = perf.totalEvaluatedStudents.toString(),
                                     icon = Icons.Rounded.Verified,
-                                    tint = UdbhashRoyalBlue,
+                                    tint = UdbhashAccentInk,
                                     modifier = Modifier.weight(1f)
                                 )
                                 ExamStatCard(
@@ -226,26 +229,29 @@ fun ResultProcessingApprovalTab(
                             OutlinedButton(
                                 onClick = { onProcessResults(false) },
                                 enabled = !uiState.isSubmitting && examMarks.isNotEmpty(),
-                                border = BorderStroke(1.dp, UdbhashRoyalBlue),
+                                border = BorderStroke(1.dp, UdbhashAccentInk),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("admin_process_results_button")
                             ) {
-                                Text(tr("ফলাফল হিসাব করুন", "Calculate Results"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = UdbhashRoyalBlue)
+                                Text(tr("ফলাফল হিসাব করুন", "Calculate Results"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = UdbhashAccentInk)
                             }
                             Button(
                                 onClick = { onProcessResults(true) },
                                 enabled = !uiState.isSubmitting && examMarks.isNotEmpty(),
-                                colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = UdbhashRoyalBlue,
+                                    contentColor = UdbhashOnPrimary
+                                ),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("admin_approve_results_button")
                             ) {
-                                Text(tr("অনুমোদন করুন", "Approve Results"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(tr("অনুমোদন করুন", "Approve Results"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                             }
                         }
 
@@ -253,16 +259,19 @@ fun ResultProcessingApprovalTab(
                             Button(
                                 onClick = { showPublishConfirm = true },
                                 enabled = !uiState.isSubmitting && examMarks.isNotEmpty(),
-                                colors = ButtonDefaults.buttonColors(containerColor = UdbhashSuccessGreen),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = UdbhashSuccessGreen,
+                                    contentColor = UdbhashOnPrimary
+                                ),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("admin_publish_results_button")
                             ) {
                                 Icon(Icons.Rounded.Publish, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(tr("ফলাফল আনুষ্ঠানিকভাবে প্রকাশ করুন", "Publish Official Results"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text(tr("ফলাফল আনুষ্ঠানিকভাবে প্রকাশ করুন", "Publish Official Results"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
                             }
                         } else {
                             Surface(
@@ -327,14 +336,17 @@ fun ResultProcessingApprovalTab(
                                             onClick = { correctingMark = m },
                                             border = BorderStroke(1.dp, UdbhashWarningAmber.copy(alpha = 0.6f)),
                                             shape = RoundedCornerShape(10.dp),
-                                            modifier = Modifier.testTag("correct_mark_button_${m.studentId}_${m.subjectCode}")
+                                            modifier = Modifier
+                                                .heightIn(min = 48.dp)
+                                                .testTag("correct_mark_button_${m.studentId}_${m.subjectCode}")
                                         ) {
-                                            Icon(Icons.Rounded.Edit, contentDescription = null, tint = UdbhashWarningAmber, modifier = Modifier.size(14.dp))
-                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Icon(Icons.Rounded.Edit, contentDescription = null, tint = UdbhashWarningAmber, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(6.dp))
                                             Text(
                                                 text = tr("সংশোধন: ${m.localizedSubjectName(true)}", "Edit: ${m.localizedSubjectName(false)}"),
                                                 fontFamily = BengaliFontFamily,
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Medium,
                                                 color = UdbhashWarningAmber
                                             )
                                         }
@@ -351,7 +363,9 @@ fun ResultProcessingApprovalTab(
     if (showPublishConfirm && selectedExam != null) {
         AlertDialog(
             onDismissRequest = { showPublishConfirm = false },
-            title = { Text(tr("ফলাফল প্রকাশ নিশ্চিতকরণ", "Confirm Result Publication"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, color = UdbhashNavy) },
+            containerColor = UdbhashPureWhite,
+            shape = RoundedCornerShape(24.dp),
+            title = { Text(tr("ফলাফল প্রকাশ নিশ্চিতকরণ", "Confirm Result Publication"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = UdbhashNavy) },
             text = {
                 Text(
                     text = tr(
@@ -359,7 +373,8 @@ fun ResultProcessingApprovalTab(
                         "Publishing results for ${selectedExam.examName} will make marksheets visible to students & guardians and send notifications. Continue?"
                     ),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 13.sp,
+                    fontSize = 13.5.sp,
+                    lineHeight = 20.sp,
                     color = UdbhashSlateText
                 )
             },
@@ -369,15 +384,24 @@ fun ResultProcessingApprovalTab(
                         showPublishConfirm = false
                         onPublishResults()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = UdbhashSuccessGreen),
-                    modifier = Modifier.testTag("confirm_publish_results_button")
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = UdbhashSuccessGreen,
+                        contentColor = UdbhashOnPrimary
+                    ),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("confirm_publish_results_button")
                 ) {
-                    Text(tr("প্রকাশ করুন", "Publish"), fontFamily = BengaliFontFamily)
+                    Text(tr("প্রকাশ করুন", "Publish"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showPublishConfirm = false }) {
-                    Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily)
+                TextButton(
+                    onClick = { showPublishConfirm = false },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold)
                 }
             }
         )

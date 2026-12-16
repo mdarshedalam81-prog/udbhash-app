@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,12 +46,13 @@ import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerRed
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
-import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.localizeClass
 import com.example.ui.theme.tr
 import java.util.Locale
@@ -78,7 +80,7 @@ fun FeeStructureScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
                         text = tr("ফি কাঠামো ও ফি হেড তালিকা", "Fee Structure & Heads"),
                         fontFamily = BengaliFontFamily,
@@ -103,14 +105,16 @@ fun FeeStructureScreen(
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = UdbhashRoyalBlue,
-                        contentColor = UdbhashWhiteText
+                        contentColor = UdbhashOnPrimary
                     ),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.testTag("btn_add_fee_structure")
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("btn_add_fee_structure")
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, tint = UdbhashWhiteText, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.Add, contentDescription = null, tint = UdbhashOnPrimary, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(tr("নতুন ফি হেড", "Add Fee Head"), fontFamily = BengaliFontFamily, color = UdbhashWhiteText, fontSize = 12.sp)
+                    Text(tr("নতুন ফি হেড", "Add Fee Head"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, color = UdbhashOnPrimary, fontSize = 12.5.sp)
                 }
             }
         }
@@ -128,7 +132,7 @@ fun FeeStructureScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(Icons.Rounded.Category, contentDescription = null, tint = UdbhashRoyalBlue)
+                    Icon(Icons.Rounded.Category, contentDescription = null, tint = UdbhashAccentInk)
                     Text(
                         text = tr(
                             "এখানে নির্ধারিত ফি কাঠামোর ওপর ভিত্তি করে প্রতি মাসের নির্ধারিত তারিখে শিক্ষার্থীদের ইনভয়েস স্বয়ংক্রিয়ভাবে তৈরি হবে।",
@@ -172,8 +176,8 @@ fun FeeStructureScreen(
                             Text(
                                 text = "${tr(head.category.titleBn, head.category.titleEn)} (${tr(head.frequency.titleBn, head.frequency.titleEn)})",
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
-                                color = UdbhashRoyalBlue
+                                fontSize = 12.sp,
+                                color = UdbhashAccentInk
                             )
                         }
                         Text(
@@ -192,14 +196,14 @@ fun FeeStructureScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
                                 text = tr(
                                     "প্রযোজ্য শ্রেণি: ${if (head.className == "ALL") "সকল শ্রেণি" else localizeClass(head.className)}",
                                     "Applicable Class: ${localizeClass(head.className)}"
                                 ),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = UdbhashSlateText
                             )
                             Text(
@@ -208,7 +212,7 @@ fun FeeStructureScreen(
                                     "Due Day: ${head.dueDayOfMonth}th of month • Late Fine: ৳${head.lateFineDaily}/day"
                                 ),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = UdbhashSlateText
                             )
                         }
@@ -221,7 +225,7 @@ fun FeeStructureScreen(
                                 },
                                 modifier = Modifier.testTag("btn_edit_head_${head.id}")
                             ) {
-                                Icon(Icons.Rounded.Edit, contentDescription = tr("সম্পাদনা", "Edit"), tint = UdbhashRoyalBlue, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Edit, contentDescription = tr("সম্পাদনা", "Edit"), tint = UdbhashAccentInk, modifier = Modifier.size(18.dp))
                             }
                             IconButton(
                                 onClick = { viewModel.deleteFeeStructure(head.id) },

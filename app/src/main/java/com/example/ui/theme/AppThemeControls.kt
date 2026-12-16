@@ -94,9 +94,9 @@ fun ThemeTogglePill(
                 )
                 val chipFg by animateColorAsState(
                     targetValue = when {
-                        selected -> UdbhashWhiteText
+                        selected -> UdbhashOnPrimary
                         darkSurface -> UdbhashWhiteText.copy(alpha = 0.88f)
-                        else -> UdbhashSlateText
+                        else -> UdbhashNavy
                     },
                     animationSpec = tween(180),
                     label = "theme_pill_fg_${mode.code}"
@@ -106,7 +106,7 @@ fun ThemeTogglePill(
                     shape = CircleShape,
                     color = chipBg,
                     modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 38.dp)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(CircleShape)
                         .clickable(role = Role.RadioButton) {
                             if (!selected) onThemeModeChange(mode)
@@ -123,19 +123,19 @@ fun ThemeTogglePill(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                     ) {
                         Icon(
                             imageVector = if (isDarkOption) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
                             contentDescription = null,
                             tint = chipFg,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                         Text(
                             text = tr(mode.shortBn, mode.shortEn),
                             fontFamily = BengaliFontFamily,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = chipFg
                         )
                         if (selected) {
@@ -143,7 +143,7 @@ fun ThemeTogglePill(
                                 modifier = Modifier
                                     .size(6.dp)
                                     .clip(CircleShape)
-                                    .background(UdbhashCyanBright)
+                                    .background(UdbhashOnPrimary)
                             )
                         }
                     }
@@ -173,14 +173,14 @@ fun ActiveThemeStatusBadge(
     val borderColor = when {
         onDarkSurface && isDark -> UdbhashCyanBright.copy(alpha = 0.55f)
         onDarkSurface -> UdbhashWhiteText.copy(alpha = 0.28f)
-        isDark -> UdbhashRoyalBlue.copy(alpha = 0.6f)
-        else -> UdbhashRoyalBlue.copy(alpha = 0.3f)
+        isDark -> UdbhashCyanBright.copy(alpha = 0.45f)
+        else -> UdbhashAccentInk.copy(alpha = 0.30f)
     }
     val textColor = when {
         onDarkSurface && isDark -> UdbhashCyanBright
         onDarkSurface -> UdbhashWhiteText
         isDark -> UdbhashCyanBright
-        else -> UdbhashRoyalBlue
+        else -> UdbhashAccentInk
     }
 
     Surface(
@@ -214,7 +214,7 @@ fun ActiveThemeStatusBadge(
                 },
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 color = textColor
             )
         }
@@ -258,13 +258,13 @@ fun SettingsThemeSelectorCard(
                     Surface(
                         modifier = Modifier.size(40.dp),
                         shape = RoundedCornerShape(12.dp),
-                        color = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                        color = UdbhashAccentInk.copy(alpha = 0.12f)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.Palette,
                                 contentDescription = null,
-                                tint = UdbhashRoyalBlue,
+                                tint = UdbhashAccentInk,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
@@ -375,15 +375,15 @@ private fun ThemeOptionTile(
                         Icon(
                             imageVector = if (mode == AppThemeMode.DARK) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
                             contentDescription = null,
-                            tint = if (isSelected) UdbhashWhiteText else UdbhashNavy,
+                            tint = if (isSelected) UdbhashOnPrimary else UdbhashNavy,
                             modifier = Modifier.size(12.dp)
                         )
                         Text(
                             text = if (isSelected) tr("সক্রিয়", "ON") else tr(mode.shortBn, mode.shortEn),
                             fontFamily = BengaliFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            color = if (isSelected) UdbhashWhiteText else UdbhashNavy
+                            fontSize = 12.sp,
+                            color = if (isSelected) UdbhashOnPrimary else UdbhashNavy
                         )
                     }
                 }
@@ -391,7 +391,7 @@ private fun ThemeOptionTile(
                     Icon(
                         imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = null,
-                        tint = UdbhashRoyalBlue,
+                        tint = UdbhashAccentInk,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -444,14 +444,14 @@ private fun ThemeOptionTile(
                 text = title,
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
+                fontSize = 14.sp,
                 color = UdbhashNavy
             )
             Text(
                 text = subtitle,
                 fontFamily = BengaliFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 15.sp,
+                fontSize = 12.5.sp,
+                lineHeight = 17.sp,
                 color = UdbhashSlateText
             )
         }

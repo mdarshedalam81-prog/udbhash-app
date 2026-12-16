@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.ExamLifecycleStatus
@@ -63,7 +67,9 @@ import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerRed
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -74,6 +80,8 @@ import com.example.ui.theme.isBengali
 import com.example.ui.theme.localizeClass
 import com.example.ui.theme.localizeSection
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 
 @Composable
 fun AdminExamManagementTab(
@@ -120,7 +128,7 @@ fun AdminExamManagementTab(
                     label = tr("মোট পরীক্ষা", "Total Exams"),
                     value = overview.totalExams.toString(),
                     icon = Icons.Rounded.Assignment,
-                    tint = UdbhashRoyalBlue,
+                    tint = UdbhashAccentInk,
                     modifier = Modifier.weight(1f)
                 )
                 ExamStatCard(
@@ -148,16 +156,19 @@ fun AdminExamManagementTab(
                         editingExam = null
                         showCreateExamDialog = true
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = UdbhashRoyalBlue,
+                        contentColor = UdbhashOnPrimary
+                    ),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("admin_create_exam_button")
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(tr("নতুন পরীক্ষা", "New Exam"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(tr("নতুন পরীক্ষা", "New Exam"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
                 }
 
                 OutlinedButton(
@@ -165,16 +176,16 @@ fun AdminExamManagementTab(
                         editingPolicy = uiState.defaultPolicy
                         showPolicyDialog = true
                     },
-                    border = BorderStroke(1.dp, UdbhashRoyalBlue),
+                    border = BorderStroke(1.dp, UdbhashAccentInk),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("admin_config_policy_button")
                 ) {
-                    Icon(Icons.Rounded.Tune, contentDescription = null, tint = UdbhashRoyalBlue, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Tune, contentDescription = null, tint = UdbhashAccentInk, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(tr("গ্রেডিং নীতিমালা", "Grading Policy"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = UdbhashRoyalBlue)
+                    Text(tr("গ্রেডিং নীতিমালা", "Grading Policy"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = UdbhashAccentInk)
                 }
             }
         }
@@ -194,7 +205,7 @@ fun AdminExamManagementTab(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Rounded.Rule, contentDescription = null, tint = UdbhashRoyalBlue, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Rule, contentDescription = null, tint = UdbhashAccentInk, modifier = Modifier.size(18.dp))
                             Text(
                                 tr("সক্রিয় গ্রেডিং স্কেল সমূহ (${uiState.gradingPolicies.size})", "Active Grading Scales (${uiState.gradingPolicies.size})"),
                                 fontFamily = BengaliFontFamily,
@@ -203,11 +214,14 @@ fun AdminExamManagementTab(
                                 color = UdbhashNavy
                             )
                         }
-                        TextButton(onClick = {
-                            editingPolicy = GradingPolicyRecord.nctbFivePointTemplate().copy(id = "")
-                            showPolicyDialog = true
-                        }) {
-                            Text(tr("+ নতুন স্কেল", "+ New Scale"), fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                        TextButton(
+                            onClick = {
+                                editingPolicy = GradingPolicyRecord.nctbFivePointTemplate().copy(id = "")
+                                showPolicyDialog = true
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text(tr("+ নতুন স্কেল", "+ New Scale"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     if (uiState.gradingPolicies.isEmpty()) {
@@ -217,7 +231,8 @@ fun AdminExamManagementTab(
                                 "No custom policy saved yet. Tap 'Grading Policy' to configure and save a template."
                             ),
                             fontFamily = BengaliFontFamily,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
                             color = UdbhashSlateText
                         )
                     } else {
@@ -233,7 +248,7 @@ fun AdminExamManagementTab(
                                         Text(
                                             text = "${policy.localizedPolicyName(isBn)} (${policy.scaleMaxGpa})",
                                             fontFamily = BengaliFontFamily,
-                                            fontSize = 11.sp
+                                            fontSize = 12.sp
                                         )
                                     }
                                 )
@@ -274,7 +289,7 @@ fun AdminExamManagementTab(
                         .testTag("exam_card_${exam.id}"),
                     shape = RoundedCornerShape(14.dp),
                     color = if (isSelected) UdbhashSoftSurface else UdbhashPureWhite,
-                    border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, if (isSelected) UdbhashRoyalBlue else UdbhashCardBorder)
+                    border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, if (isSelected) UdbhashAccentInk else UdbhashCardBorder)
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
@@ -302,19 +317,26 @@ fun AdminExamManagementTab(
                             Text(
                                 text = tr("তারিখ: ${exam.startDate} — ${exam.endDate.ifBlank { exam.startDate }}", "Dates: ${exam.startDate} — ${exam.endDate.ifBlank { exam.startDate }}"),
                                 fontFamily = BrandDisplayFontFamily,
-                                fontSize = 11.sp,
-                                color = UdbhashSlateText
+                                fontSize = 12.sp,
+                                color = UdbhashSlateText,
+                                modifier = Modifier.weight(1f)
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 if (exam.resolvedStatus != ExamLifecycleStatus.CANCELLED) {
-                                    TextButton(onClick = {
-                                        editingExam = exam
-                                        showCreateExamDialog = true
-                                    }) {
-                                        Text(tr("সম্পাদনা", "Edit"), fontFamily = BengaliFontFamily, fontSize = 11.sp)
+                                    TextButton(
+                                        onClick = {
+                                            editingExam = exam
+                                            showCreateExamDialog = true
+                                        },
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    ) {
+                                        Text(tr("সম্পাদনা", "Edit"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                                     }
-                                    TextButton(onClick = { cancellingExam = exam }) {
-                                        Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashDangerRed)
+                                    TextButton(
+                                        onClick = { cancellingExam = exam },
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    ) {
+                                        Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = UdbhashDangerRed)
                                     }
                                 }
                             }
@@ -344,24 +366,27 @@ fun AdminExamManagementTab(
                                     text = tr("${selectedExam.examName} — বিষয়সমূহ ও সময়সূচি", "${selectedExam.examName} — Subjects & Schedule"),
                                     fontFamily = BengaliFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
+                                    fontSize = 14.5.sp,
                                     color = UdbhashNavy
                                 )
                                 Text(
                                     text = tr("মোট নির্ধারিত বিষয়: ${examSchedules.size} টি", "Assigned Subjects: ${examSchedules.size}"),
                                     fontFamily = BengaliFontFamily,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = UdbhashSlateText
                                 )
                             }
                             if (selectedExam.resolvedStatus != ExamLifecycleStatus.CANCELLED) {
                                 OutlinedButton(
                                     onClick = { showScheduleDialog = true },
-                                    modifier = Modifier.testTag("admin_add_subject_schedule_button")
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("admin_add_subject_schedule_button")
                                 ) {
-                                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(tr("বিষয় যোগ", "Add Subject"), fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                                    Text(tr("বিষয় যোগ", "Add Subject"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
@@ -403,7 +428,7 @@ fun AdminExamManagementTab(
                                                     "${sch.examDate} • ${sch.startTime} - ${sch.endTime} • Room: ${sch.roomNumber.ifBlank { "—" }}"
                                                 ),
                                                 fontFamily = BengaliFontFamily,
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 color = UdbhashSlateText
                                             )
                                             Text(
@@ -412,10 +437,12 @@ fun AdminExamManagementTab(
                                                     "Written ${sch.maxWritten.toInt()} + MCQ ${sch.maxMcq.toInt()} + Pract. ${sch.maxPractical.toInt()} = ${sch.totalMaxMarks.toInt()} (Pass ${sch.passMarks.toInt()}) • Teacher: ${sch.assignedTeacherName.ifBlank { "All Class Teachers" }}"
                                                 ),
                                                 fontFamily = BengaliFontFamily,
-                                                fontSize = 10.sp,
-                                                color = UdbhashRoyalBlue
+                                                fontSize = 12.sp,
+                                                lineHeight = 16.sp,
+                                                color = UdbhashAccentInk
                                             )
                                         }
+                                        Spacer(modifier = Modifier.width(6.dp))
                                         MarksStatusPill(sch.resolvedMarksStatus)
                                     }
                                 }
@@ -425,16 +452,19 @@ fun AdminExamManagementTab(
                                 Button(
                                     onClick = { onPublishRoutine(selectedExam) },
                                     enabled = !uiState.isSubmitting,
-                                    colors = ButtonDefaults.buttonColors(containerColor = UdbhashSuccessGreen),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = UdbhashSuccessGreen,
+                                        contentColor = UdbhashOnPrimary
+                                    ),
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("admin_publish_routine_button")
                                 ) {
                                     Icon(Icons.Rounded.Publish, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(tr("পরীক্ষার রুটিন প্রকাশ করুন", "Publish Exam Routine"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold)
+                                    Text(tr("পরীক্ষার রুটিন প্রকাশ করুন", "Publish Exam Routine"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
                                 }
                             }
                         }
@@ -483,29 +513,44 @@ fun AdminExamManagementTab(
         var reason by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { cancellingExam = null },
+            containerColor = UdbhashPureWhite,
+            shape = RoundedCornerShape(24.dp),
             title = {
                 Text(
                     tr("পরীক্ষা বাতিল নিশ্চিতকরণ", "Confirm Exam Cancellation"),
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
                     color = UdbhashDangerRed
                 )
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .imePadding(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Text(
                         tr(
                             "${cancellingExam!!.examName} পরীক্ষাটি বাতিল করতে কারণ উল্লেখ করুন:",
                             "Specify reason to cancel ${cancellingExam!!.examName}:"
                         ),
                         fontFamily = BengaliFontFamily,
-                        fontSize = 13.sp
+                        fontSize = 13.5.sp,
+                        color = UdbhashSlateText
                     )
                     OutlinedTextField(
                         value = reason,
                         onValueChange = { reason = it },
-                        label = { Text(tr("বাতিলের কারণ *", "Cancellation Reason *"), fontFamily = BengaliFontFamily) },
-                        modifier = Modifier.fillMaxWidth()
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        label = { Text(tr("বাতিলের কারণ *", "Cancellation Reason *"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 56.dp)
                     )
                 }
             },
@@ -516,14 +561,22 @@ fun AdminExamManagementTab(
                         cancellingExam = null
                         onCancelExam(targetId, reason)
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = UdbhashDangerRed)
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = UdbhashDangerRed,
+                        contentColor = UdbhashOnPrimary
+                    ),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text(tr("বাতিল করুন", "Cancel Exam"), fontFamily = BengaliFontFamily)
+                    Text(tr("বাতিল করুন", "Cancel Exam"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { cancellingExam = null }) {
-                    Text(tr("ফিরে যান", "Go Back"), fontFamily = BengaliFontFamily)
+                TextButton(
+                    onClick = { cancellingExam = null },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(tr("ফিরে যান", "Go Back"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold)
                 }
             }
         )
@@ -554,12 +607,14 @@ private fun CreateOrEditExamDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Text(
                 text = if (initial == null) tr("নতুন পরীক্ষা তৈরি করুন", "Create New Examination") else tr("পরীক্ষা সম্পাদনা", "Edit Examination"),
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
+                fontSize = 17.sp,
                 color = UdbhashNavy
             )
         },
@@ -567,23 +622,31 @@ private fun CreateOrEditExamDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .verticalScroll(rememberScrollState())
+                    .imePadding(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedTextField(
                     value = examName,
                     onValueChange = { examName = it },
-                    label = { Text(tr("পরীক্ষার নাম *", "Exam Name *"), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
-                    modifier = Modifier.fillMaxWidth().testTag("exam_name_input")
+                    singleLine = true,
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    label = { Text(tr("পরীক্ষার নাম *", "Exam Name *"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
+                        .testTag("exam_name_input")
                 )
 
-                Text(tr("পরীক্ষার ধরন:", "Exam Type:"), fontFamily = BengaliFontFamily, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("পরীক্ষার ধরন:", "Exam Type:"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = UdbhashNavy)
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ExamType.entries.forEach { t ->
                         FilterChip(
                             selected = examType == t,
                             onClick = { examType = t },
-                            label = { Text(tr(t.titleBn, t.titleEn), fontFamily = BengaliFontFamily, fontSize = 11.sp) }
+                            label = { Text(tr(t.titleBn, t.titleEn), fontFamily = BengaliFontFamily, fontSize = 12.sp) }
                         )
                     }
                 }
@@ -591,19 +654,25 @@ private fun CreateOrEditExamDialog(
                     OutlinedTextField(
                         value = customTypeName,
                         onValueChange = { customTypeName = it },
-                        label = { Text(tr("কাস্টম পরীক্ষার ধরন লিখুন", "Enter Custom Exam Type"), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
-                        modifier = Modifier.fillMaxWidth()
+                        singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        label = { Text(tr("কাস্টম পরীক্ষার ধরন লিখুন", "Enter Custom Exam Type"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 56.dp)
                     )
                 }
 
                 if (uiState.classes.isNotEmpty()) {
-                    Text(tr("শ্রেণি নির্বাচন করুন:", "Select Class:"), fontFamily = BengaliFontFamily, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("শ্রেণি নির্বাচন করুন:", "Select Class:"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = UdbhashNavy)
                     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         uiState.classes.forEach { cls ->
                             FilterChip(
                                 selected = className == cls.className,
                                 onClick = { className = cls.className },
-                                label = { Text(localizeClass(cls.className), fontFamily = BengaliFontFamily, fontSize = 11.sp) }
+                                label = { Text(localizeClass(cls.className), fontFamily = BengaliFontFamily, fontSize = 12.sp) }
                             )
                         }
                     }
@@ -611,8 +680,14 @@ private fun CreateOrEditExamDialog(
                     OutlinedTextField(
                         value = localizeClass(className),
                         onValueChange = { className = it },
-                        label = { Text(tr("শ্রেণি *", "Class *"), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
-                        modifier = Modifier.fillMaxWidth()
+                        singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        label = { Text(tr("শ্রেণি *", "Class *"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 56.dp)
                     )
                 }
 
@@ -620,14 +695,26 @@ private fun CreateOrEditExamDialog(
                     OutlinedTextField(
                         value = academicYear,
                         onValueChange = { academicYear = it },
-                        label = { Text(tr("শিক্ষাবর্ষ", "Session"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
-                        modifier = Modifier.weight(1f)
+                        singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        label = { Text(tr("শিক্ষাবর্ষ", "Session"), fontFamily = BengaliFontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 56.dp)
                     )
                     OutlinedTextField(
                         value = localizeSection(sectionName),
                         onValueChange = { sectionName = it },
-                        label = { Text(tr("শাখা", "Section"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
-                        modifier = Modifier.weight(1f)
+                        singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        label = { Text(tr("শাখা", "Section"), fontFamily = BengaliFontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 56.dp)
                     )
                 }
 
@@ -635,25 +722,37 @@ private fun CreateOrEditExamDialog(
                     OutlinedTextField(
                         value = startDate,
                         onValueChange = { startDate = it },
-                        label = { Text(tr("শুরুর তারিখ", "Start Date"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
-                        modifier = Modifier.weight(1f)
+                        singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        label = { Text(tr("শুরুর তারিখ", "Start Date"), fontFamily = BengaliFontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 56.dp)
                     )
                     OutlinedTextField(
                         value = endDate,
                         onValueChange = { endDate = it },
-                        label = { Text(tr("শেষ তারিখ", "End Date"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
-                        modifier = Modifier.weight(1f)
+                        singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        label = { Text(tr("শেষ তারিখ", "End Date"), fontFamily = BengaliFontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 56.dp)
                     )
                 }
 
                 if (uiState.gradingPolicies.isNotEmpty()) {
-                    Text(tr("গ্রেডিং নীতিমালা:", "Grading Policy:"), fontFamily = BengaliFontFamily, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("গ্রেডিং নীতিমালা:", "Grading Policy:"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = UdbhashNavy)
                     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         uiState.gradingPolicies.forEach { p ->
                             FilterChip(
                                 selected = selectedPolicy.id == p.id,
                                 onClick = { selectedPolicy = p },
-                                label = { Text(p.localizedPolicyName(isBn), fontFamily = BengaliFontFamily, fontSize = 11.sp) }
+                                label = { Text(p.localizedPolicyName(isBn), fontFamily = BengaliFontFamily, fontSize = 12.sp) }
                             )
                         }
                     }
@@ -684,15 +783,24 @@ private fun CreateOrEditExamDialog(
                         )
                     )
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
-                modifier = Modifier.testTag("confirm_save_exam_button")
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = UdbhashRoyalBlue,
+                    contentColor = UdbhashOnPrimary
+                ),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("confirm_save_exam_button")
             ) {
-                Text(tr("সংরক্ষণ করুন", "Save"), fontFamily = BengaliFontFamily)
+                Text(tr("সংরক্ষণ করুন", "Save"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily)
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold)
             }
         }
     )
@@ -725,12 +833,14 @@ private fun AddExamScheduleDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Text(
                 tr("বিষয়ের সময়সূচি ও নম্বর বণ্টন", "Subject Schedule & Mark Distribution"),
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 color = UdbhashNavy
             )
         },
@@ -738,11 +848,12 @@ private fun AddExamScheduleDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .verticalScroll(rememberScrollState())
+                    .imePadding(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (classSubjects.isNotEmpty()) {
-                    Text(tr("নিবন্ধিত বিষয় নির্বাচন:", "Select Registered Subject:"), fontFamily = BengaliFontFamily, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("নিবন্ধিত বিষয় নির্বাচন:", "Select Registered Subject:"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = UdbhashNavy)
                     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         classSubjects.forEach { sub ->
                             val subTitle = if (isBn) sub.subjectNameBn.ifBlank { sub.subjectNameEn } else sub.subjectNameEn.ifBlank { sub.subjectNameBn }
@@ -754,7 +865,7 @@ private fun AddExamScheduleDialog(
                                     subjectNameEn = sub.subjectNameEn
                                     isOptional = !sub.isCompulsory
                                 },
-                                label = { Text("$subTitle (${sub.subjectCode})", fontFamily = BengaliFontFamily, fontSize = 11.sp) }
+                                label = { Text("$subTitle (${sub.subjectCode})", fontFamily = BengaliFontFamily, fontSize = 12.sp) }
                             )
                         }
                     }
@@ -764,16 +875,30 @@ private fun AddExamScheduleDialog(
                     OutlinedTextField(
                         value = subjectCode,
                         onValueChange = { subjectCode = it },
-                        label = { Text(tr("কোড *", "Code *"), fontSize = 11.sp) },
-                        modifier = Modifier.weight(0.9f).testTag("schedule_subject_code_input")
+                        singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        label = { Text(tr("কোড *", "Code *"), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier
+                            .weight(0.9f)
+                            .defaultMinSize(minHeight = 56.dp)
+                            .testTag("schedule_subject_code_input")
                     )
                     OutlinedTextField(
                         value = if (isBn) subjectNameBn else subjectNameEn,
                         onValueChange = {
                             if (isBn) subjectNameBn = it else subjectNameEn = it
                         },
-                        label = { Text(tr("বিষয়ের নাম *", "Subject Name *"), fontSize = 11.sp) },
-                        modifier = Modifier.weight(1.4f).testTag("schedule_subject_name_input")
+                        singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        label = { Text(tr("বিষয়ের নাম *", "Subject Name *"), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier
+                            .weight(1.4f)
+                            .defaultMinSize(minHeight = 56.dp)
+                            .testTag("schedule_subject_name_input")
                     )
                 }
 
@@ -781,14 +906,26 @@ private fun AddExamScheduleDialog(
                     OutlinedTextField(
                         value = examDate,
                         onValueChange = { examDate = it },
-                        label = { Text(tr("তারিখ", "Date"), fontSize = 11.sp) },
-                        modifier = Modifier.weight(1f)
+                        singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        label = { Text(tr("তারিখ", "Date"), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 56.dp)
                     )
                     OutlinedTextField(
                         value = roomNumber,
                         onValueChange = { roomNumber = it },
-                        label = { Text(tr("কক্ষ", "Room"), fontSize = 11.sp) },
-                        modifier = Modifier.weight(1f)
+                        singleLine = true,
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        label = { Text(tr("কক্ষ", "Room"), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 56.dp)
                     )
                 }
 
@@ -796,54 +933,84 @@ private fun AddExamScheduleDialog(
                     OutlinedTextField(
                         value = maxWritten,
                         onValueChange = { maxWritten = it },
-                        label = { Text(tr("লিখিত", "Written"), fontSize = 10.sp) },
+                        singleLine = true,
+                        textStyle = udbhashInputTextStyle().copy(fontSize = 14.sp),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        label = { Text(tr("লিখিত", "Written"), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 54.dp)
                     )
                     OutlinedTextField(
                         value = maxMcq,
                         onValueChange = { maxMcq = it },
-                        label = { Text(tr("নৈর্ব্যক্তিক", "MCQ"), fontSize = 10.sp) },
+                        singleLine = true,
+                        textStyle = udbhashInputTextStyle().copy(fontSize = 14.sp),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        label = { Text(tr("নৈর্ব্য.", "MCQ"), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 54.dp)
                     )
                     OutlinedTextField(
                         value = maxPractical,
                         onValueChange = { maxPractical = it },
-                        label = { Text(tr("ব্যব.", "Pract."), fontSize = 10.sp) },
+                        singleLine = true,
+                        textStyle = udbhashInputTextStyle().copy(fontSize = 14.sp),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        label = { Text(tr("ব্যব.", "Pract."), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 54.dp)
                     )
                     OutlinedTextField(
                         value = maxOther,
                         onValueChange = { maxOther = it },
-                        label = { Text(tr("অন্য", "Other"), fontSize = 10.sp) },
+                        singleLine = true,
+                        textStyle = udbhashInputTextStyle().copy(fontSize = 14.sp),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        label = { Text(tr("অন্য", "Other"), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 54.dp)
                     )
                 }
 
                 OutlinedTextField(
                     value = passMarks,
                     onValueChange = { passMarks = it },
-                    label = { Text(tr("পাস নম্বর", "Pass Marks"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
+                    singleLine = true,
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    label = { Text(tr("পাস নম্বর", "Pass Marks"), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                 )
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = isOptional, onCheckedChange = { isOptional = it })
-                    Text(tr("ঐচ্ছিক বা ৪র্থ বিষয়", "Optional / 4th Subject"), fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                    Text(tr("ঐচ্ছিক বা ৪র্থ বিষয়", "Optional / 4th Subject"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp, color = UdbhashNavy)
                 }
 
                 if (uiState.teachers.isNotEmpty()) {
-                    Text(tr("দায়িত্বপ্রাপ্ত শিক্ষক:", "Assigned Teacher:"), fontFamily = BengaliFontFamily, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("দায়িত্বপ্রাপ্ত শিক্ষক:", "Assigned Teacher:"), fontFamily = BengaliFontFamily, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = UdbhashNavy)
                     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         uiState.teachers.forEach { t ->
                             FilterChip(
                                 selected = selectedTeacher?.teacherId == t.teacherId,
                                 onClick = { selectedTeacher = t },
-                                label = { Text(t.fullName, fontFamily = BengaliFontFamily, fontSize = 11.sp) }
+                                label = { Text(t.fullName, fontFamily = BengaliFontFamily, fontSize = 12.sp) }
                             )
                         }
                     }
@@ -884,15 +1051,24 @@ private fun AddExamScheduleDialog(
                         )
                     )
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
-                modifier = Modifier.testTag("confirm_save_schedule_button")
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = UdbhashRoyalBlue,
+                    contentColor = UdbhashOnPrimary
+                ),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("confirm_save_schedule_button")
             ) {
-                Text(tr("যোগ করুন", "Add"), fontFamily = BengaliFontFamily)
+                Text(tr("যোগ করুন", "Add"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily)
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold)
             }
         }
     )

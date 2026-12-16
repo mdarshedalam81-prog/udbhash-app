@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -35,7 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,10 +58,10 @@ import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.LanguageTogglePill
 import com.example.ui.theme.ThemeTogglePill
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashBlue
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashCardBorder
-import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashCyanBright
 import com.example.ui.theme.UdbhashDangerBg
 import com.example.ui.theme.UdbhashDangerBorder
@@ -68,7 +69,6 @@ import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashMutedText
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashSuccessBg
@@ -77,11 +77,14 @@ import com.example.ui.theme.UdbhashSuccessGreen
 import com.example.ui.theme.isBengali
 import com.example.ui.theme.localizedString
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 import com.example.ui.theme.udbhashIsDarkMode
 
 @Composable
 fun UdbhashAuthScaffold(
     modifier: Modifier = Modifier,
+    scrollState: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit
 ) {
     Box(
@@ -96,7 +99,7 @@ fun UdbhashAuthScaffold(
                 .fillMaxSize()
                 .widthIn(max = 520.dp)
                 .align(Alignment.TopCenter)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -216,21 +219,17 @@ fun UdbhashTextField(
             onValueChange = onValueChange,
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = 56.dp)
                 .testTag(testTag),
             enabled = enabled,
             singleLine = true,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                fontFamily = BengaliFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
-                color = UdbhashNavy
-            ),
+            textStyle = udbhashInputTextStyle(),
             label = {
                 Text(
                     text = label,
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
+                    fontSize = 13.5.sp
                 )
             },
             placeholder = placeholder?.let {
@@ -238,8 +237,8 @@ fun UdbhashTextField(
                     Text(
                         text = it,
                         fontFamily = BengaliFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 14.sp,
                         color = UdbhashMutedText
                     )
                 }
@@ -248,7 +247,7 @@ fun UdbhashTextField(
                 Icon(
                     imageVector = leadingIcon,
                     contentDescription = null,
-                    tint = if (errorText != null) MaterialTheme.colorScheme.error else UdbhashRoyalBlue
+                    tint = if (errorText != null) MaterialTheme.colorScheme.error else UdbhashAccentInk
                 )
             },
             trailingIcon = if (isPassword && onTogglePasswordVisibility != null) {
@@ -278,25 +277,16 @@ fun UdbhashTextField(
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
             shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = UdbhashNavy,
-                unfocusedTextColor = UdbhashNavy,
-                focusedBorderColor = UdbhashRoyalBlue,
-                unfocusedBorderColor = UdbhashCardBorder,
-                focusedLabelColor = UdbhashRoyalBlue,
-                unfocusedLabelColor = UdbhashSlateText,
-                focusedContainerColor = UdbhashPureWhite,
-                unfocusedContainerColor = UdbhashPureWhite,
-                cursorColor = UdbhashRoyalBlue
-            )
+            colors = udbhashInputColors()
         )
 
         if (errorText != null) {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(5.dp))
             Text(
                 text = errorText,
                 fontFamily = BengaliFontFamily,
-                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.5.sp,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier
                     .padding(start = 6.dp)
@@ -327,7 +317,7 @@ fun UdbhashStatusBanner(
         )
         BannerTone.INFO -> Quadruple(
             UdbhashSoftSurface,
-            UdbhashRoyalBlue.copy(alpha = 0.3f),
+            UdbhashAccentInk.copy(alpha = 0.28f),
             UdbhashNavy,
             Icons.Rounded.Info
         )
@@ -360,8 +350,8 @@ fun UdbhashStatusBanner(
                 text = message,
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
+                fontSize = 13.5.sp,
+                lineHeight = 20.sp,
                 color = contentColor
             )
         }

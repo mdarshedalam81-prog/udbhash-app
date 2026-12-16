@@ -48,6 +48,7 @@ interface AttendanceRepository {
     fun getClassesFlow(): Flow<List<ClassRecord>>
     fun getSectionsFlow(): Flow<List<SectionRecord>>
     fun getStudentsFlow(): Flow<List<StudentRecord>>
+    fun getStudentsForGuardianFlow(guardianMobile: String): Flow<List<StudentRecord>> = getStudentsFlow()
     fun getTeachersFlow(): Flow<List<TeacherRecord>>
     fun getStaffMembersFlow(): Flow<List<StaffRecord>>
     fun getRoutineSlotsFlow(includeDrafts: Boolean): Flow<List<RoutineSlotRecord>>
@@ -193,6 +194,19 @@ class FirebaseAttendanceRepository(
                 emit(emptyList())
             }
 
+    override fun getStudentsForGuardianFlow(guardianMobile: String): Flow<List<StudentRecord>> {
+        val cleanMobile = guardianMobile.trim()
+        if (cleanMobile.length < 6) return flowOf(emptyList())
+        return db.collection("students")
+            .whereEqualTo("guardianMobile", cleanMobile)
+            .snapshots()
+            .map { snap -> snap.toObjects(StudentRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
+            .catch { err ->
+                unwrapFailure(err, "students")
+                emit(emptyList())
+            }
+    }
+
     override fun getTeachersFlow(): Flow<List<TeacherRecord>> =
         db.collection("teachers").snapshots()
             .map { snap -> snap.toObjects(TeacherRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
@@ -229,23 +243,18 @@ class FirebaseAttendanceRepository(
         assignedTeacherClasses: List<String>
     ): Flow<List<StudentAttendanceRecord>> {
         val query = when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> studentAttCol
-            UserRole.TEACHER -> {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER -> studentAttCol
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                 val safeClasses = assignedTeacherClasses.map { it.trim() }.filter { it.isNotBlank() }.distinct().take(10)
                 if (safeClasses.isEmpty()) return flowOf(emptyList())
                 studentAttCol.whereIn("className", safeClasses)
-            }
-            UserRole.STUDENT -> {
-                val stuId = profile.studentOrStaffId?.trim().orEmpty()
-                if (stuId.isEmpty()) return flowOf(emptyList())
-                studentAttCol.whereEqualTo("studentId", stuId)
             }
             UserRole.GUARDIAN -> {
                 val mobile = profile.mobileNumber.trim()
                 if (mobile.isEmpty()) return flowOf(emptyList())
                 studentAttCol.whereEqualTo("guardianMobile", mobile)
             }
-            UserRole.STAFF -> return flowOf(emptyList())
+            UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> return flowOf(emptyList())
         }
 
         return query.snapshots(MetadataChanges.INCLUDE)
@@ -266,8 +275,8 @@ class FirebaseAttendanceRepository(
         assignedTeacherClasses: List<String>
     ): Flow<List<StudentAttendanceSession>> {
         val query = when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> sessionsCol
-            UserRole.TEACHER -> {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER -> sessionsCol
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                 val safeClasses = assignedTeacherClasses.map { it.trim() }.filter { it.isNotBlank() }.distinct().take(10)
                 if (safeClasses.isEmpty()) return flowOf(emptyList())
                 sessionsCol.whereIn("className", safeClasses)
@@ -290,7 +299,7 @@ class FirebaseAttendanceRepository(
         profile: SchoolUserProfile
     ): Flow<List<TeacherDailyAttendanceRecord>> {
         val flow = when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER -> {
                 teacherAttCol.snapshots(MetadataChanges.INCLUDE).map { snap ->
                     snap.documents.mapNotNull { doc ->
                         doc.toObject(TeacherDailyAttendanceRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -298,7 +307,7 @@ class FirebaseAttendanceRepository(
                     }
                 }
             }
-            UserRole.TEACHER -> {
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                 val uidFlow = if (profile.userId.isNotBlank()) {
                     teacherAttCol.whereEqualTo("teacherUserId", profile.userId)
                         .snapshots(MetadataChanges.INCLUDE)
@@ -346,7 +355,7 @@ class FirebaseAttendanceRepository(
         profile: SchoolUserProfile
     ): Flow<List<InstitutionalStaffAttendanceRecord>> {
         val flow = when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER -> {
                 staffAttCol.snapshots(MetadataChanges.INCLUDE).map { snap ->
                     snap.documents.mapNotNull { doc ->
                         doc.toObject(InstitutionalStaffAttendanceRecord::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -402,8 +411,8 @@ class FirebaseAttendanceRepository(
         assignedTeacherClasses: List<String>
     ): Flow<List<AttendanceAuditLog>> {
         val query = when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> auditLogsCol
-            UserRole.TEACHER -> {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER -> auditLogsCol
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                 val safeClasses = assignedTeacherClasses.map { it.trim() }.filter { it.isNotBlank() }.distinct().take(10)
                 if (safeClasses.isEmpty()) return flowOf(emptyList())
                 auditLogsCol
@@ -429,7 +438,7 @@ class FirebaseAttendanceRepository(
         profile: SchoolUserProfile
     ): Flow<List<AttendanceNotificationRecord>> {
         val query = when (role) {
-            UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> notificationsCol
+            UserRole.ADMIN, UserRole.HEAD_TEACHER -> notificationsCol
             UserRole.GUARDIAN -> {
                 val mobile = profile.mobileNumber.trim()
                 if (mobile.isEmpty()) return flowOf(emptyList())
@@ -437,27 +446,14 @@ class FirebaseAttendanceRepository(
                     .whereArrayContains("targetRoles", "GUARDIAN")
                     .whereEqualTo("guardianMobile", mobile)
             }
-            UserRole.TEACHER -> {
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER, UserRole.STAFF -> {
                 val uid = profile.userId.trim()
                 if (uid.isEmpty()) return flowOf(emptyList())
                 notificationsCol
-                    .whereArrayContains("targetRoles", "TEACHER")
+                    .whereArrayContains("targetRoles", role.name)
                     .whereEqualTo("targetUserId", uid)
             }
-            UserRole.STAFF -> {
-                val uid = profile.userId.trim()
-                if (uid.isEmpty()) return flowOf(emptyList())
-                notificationsCol
-                    .whereArrayContains("targetRoles", "STAFF")
-                    .whereEqualTo("targetUserId", uid)
-            }
-            UserRole.STUDENT -> {
-                val stuId = profile.studentOrStaffId?.trim().orEmpty()
-                if (stuId.isEmpty()) return flowOf(emptyList())
-                notificationsCol
-                    .whereArrayContains("targetRoles", "STUDENT")
-                    .whereEqualTo("targetStudentId", stuId)
-            }
+            UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> return flowOf(emptyList())
         }
 
         return query.snapshots()
@@ -590,7 +586,7 @@ class FirebaseAttendanceRepository(
                                 "${preparedRecord.studentName} ($clsDisp - $secDisp, Roll ${preparedRecord.rollNumber}) was marked absent on ${preparedRecord.date}."
                             ),
                             notificationType = AttendanceNotificationType.GUARDIAN_ABSENCE.name,
-                            targetRoles = listOf("GUARDIAN", "SCHOOL_ADMIN"),
+                            targetRoles = listOf("GUARDIAN", "HEAD_TEACHER", "ADMIN"),
                             targetStudentId = preparedRecord.studentId,
                             targetPersonId = preparedRecord.studentId,
                             guardianMobile = preparedRecord.guardianMobile,
@@ -694,7 +690,7 @@ class FirebaseAttendanceRepository(
                             "${updated.studentName} ($clsDisp - $secDisp) attendance was updated to Absent for ${updated.date}."
                         ),
                         notificationType = AttendanceNotificationType.GUARDIAN_ABSENCE.name,
-                        targetRoles = listOf("GUARDIAN", "SCHOOL_ADMIN"),
+                        targetRoles = listOf("GUARDIAN", "HEAD_TEACHER", "ADMIN"),
                         targetStudentId = updated.studentId,
                         targetPersonId = updated.studentId,
                         guardianMobile = updated.guardianMobile,
@@ -791,7 +787,7 @@ class FirebaseAttendanceRepository(
                         "${updated.teacherName}: Date ${updated.date} (${updated.attendanceTime}) — Status: ${updated.resolvedStatus.titleEn}."
                     ),
                     notificationType = AttendanceNotificationType.TEACHER_UPDATE.name,
-                    targetRoles = listOf("TEACHER", "SCHOOL_ADMIN"),
+                    targetRoles = listOf("CLASS_TEACHER", "SUBJECT_TEACHER", "HEAD_TEACHER", "ADMIN"),
                     targetPersonId = updated.teacherId,
                     targetUserId = updated.teacherUserId,
                     date = updated.date
@@ -885,7 +881,7 @@ class FirebaseAttendanceRepository(
                         "${updated.staffName} ($catLabel): Date ${updated.date} (${updated.attendanceTime}) — Status: ${updated.resolvedStatus.titleEn}."
                     ),
                     notificationType = AttendanceNotificationType.STAFF_UPDATE.name,
-                    targetRoles = listOf("STAFF", "SCHOOL_ADMIN"),
+                    targetRoles = listOf("STAFF", "HEAD_TEACHER", "ADMIN"),
                     targetPersonId = updated.staffId,
                     targetUserId = updated.staffUserId,
                     date = updated.date

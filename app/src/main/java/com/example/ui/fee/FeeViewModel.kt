@@ -77,39 +77,51 @@ class FeeViewModel(
             _uiState.update { it.copy(isLoading = true) }
 
             val schoolCode = profile.schoolCode.ifBlank { "SCH-DHK-001" }
-            val studentId = profile.studentOrStaffId?.ifBlank { "STU-2026-0042" } ?: "STU-2026-0042"
-            val isGuardianOrStudent = userRole == UserRole.GUARDIAN || userRole == UserRole.STUDENT
+            val canManageFees = userRole in listOf(UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.STAFF)
+            val isGuardian = userRole == UserRole.GUARDIAN
 
-            val invoicesFlow = when (userRole) {
-                UserRole.GUARDIAN -> repository.observeGuardianInvoices(profile.mobileNumber)
-                UserRole.STUDENT -> repository.observeStudentInvoices(studentId)
-                else -> repository.observeInvoices(schoolCode)
-            }
-
-            val transactionsFlow = when (userRole) {
-                UserRole.GUARDIAN -> repository.observeGuardianTransactions(profile.mobileNumber)
-                UserRole.STUDENT -> repository.observeStudentTransactions(studentId)
-                else -> repository.observeTransactions(schoolCode)
-            }
-
-            val waiversFlow = if (isGuardianOrStudent) {
+            val structuresFlow = if (canManageFees || isGuardian) {
+                repository.observeFeeStructures(schoolCode)
+            } else {
                 flowOf(emptyList())
-            } else {
-                repository.observeWaivers(schoolCode)
             }
 
-            val analyticsFlow = if (isGuardianOrStudent) {
-                invoicesFlow.map { computeFeeAnalyticsSummary(it) }
+            val invoicesFlow = when {
+                isGuardian -> repository.observeGuardianInvoices(profile.mobileNumber)
+                canManageFees -> repository.observeInvoices(schoolCode)
+                else -> flowOf(emptyList())
+            }
+
+            val transactionsFlow = when {
+                isGuardian -> repository.observeGuardianTransactions(profile.mobileNumber)
+                canManageFees -> repository.observeTransactions(schoolCode)
+                else -> flowOf(emptyList())
+            }
+
+            val waiversFlow = if (canManageFees) {
+                repository.observeWaivers(schoolCode)
             } else {
-                repository.observeAnalyticsSummary(schoolCode, "2026")
+                flowOf(emptyList())
+            }
+
+            val remindersFlow = if (canManageFees || isGuardian) {
+                repository.observeReminders(schoolCode)
+            } else {
+                flowOf(emptyList())
+            }
+
+            val analyticsFlow = when {
+                isGuardian -> invoicesFlow.map { computeFeeAnalyticsSummary(it) }
+                canManageFees -> repository.observeAnalyticsSummary(schoolCode, "2026")
+                else -> flowOf(FeeAnalyticsSummary())
             }
 
             combine(
-                repository.observeFeeStructures(schoolCode),
+                structuresFlow,
                 invoicesFlow,
                 transactionsFlow,
                 waiversFlow,
-                repository.observeReminders(schoolCode),
+                remindersFlow,
                 analyticsFlow
             ) { args: Array<Any?> ->
                 @Suppress("UNCHECKED_CAST")
@@ -368,7 +380,7 @@ class FeeViewModel(
             val nowStr = SimpleDateFormat("dd-MM-yyyy, hh:mm a", Locale.getDefault()).format(Date())
 
             val collector = when (userRole) {
-                UserRole.SCHOOL_ADMIN -> trStatic("${profile.fullName} (হিসাব শাখা)", "${profile.fullName} (Accounts Office)")
+                UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.STAFF -> trStatic("${profile.fullName} (হিসাব শাখা)", "${profile.fullName} (Accounts Office)")
                 UserRole.GUARDIAN -> trStatic("${paymentMethod.titleBn} ডিজিটাল পেমেন্ট গেটওয়ে", "${paymentMethod.titleEn} Digital Payment Gateway")
                 else -> trStatic("অনলাইন পেমেন্ট গেটওয়ে", "Online Payment Gateway")
             }
@@ -518,7 +530,7 @@ class FeeViewModel(
                 message = message,
                 dueDate = dueDate,
                 senderName = profile.fullName,
-                recipientsCount = if (count > 0) count else 15
+                recipientsCount = count
             )
             val result = repository.sendFeeReminder(reminder)
             if (result.isSuccess) {
@@ -556,7 +568,7 @@ class FeeViewModel(
 
     class Factory(
         private val repository: FeeRepository = UnconfiguredFeeRepository(),
-        private val userRole: UserRole = UserRole.SCHOOL_ADMIN,
+        private val userRole: UserRole = UserRole.ADMIN,
         private val profile: SchoolUserProfile = SchoolUserProfile(role = userRole.name)
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")

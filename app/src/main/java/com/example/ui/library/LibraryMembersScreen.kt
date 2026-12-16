@@ -28,9 +28,10 @@ import com.example.model.LibraryMember
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashCardBorder
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
+import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.tr
 
 @Composable
@@ -52,6 +53,7 @@ fun LibraryMembersScreen(
             fontFamily = BengaliFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 22.sp,
+            lineHeight = 28.sp,
             color = UdbhashNavy,
             modifier = Modifier.testTag("lib_members_title")
         )
@@ -66,8 +68,8 @@ fun LibraryMembersScreen(
                 Text(
                     text = tr("কোনো সদস্য পাওয়া যায়নি।", "No members found."),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 14.sp,
-                    color = UdbhashRoyalBlue
+                    fontSize = 14.5.sp,
+                    color = UdbhashSlateText
                 )
             }
         } else {
@@ -97,7 +99,7 @@ fun MemberCardItem(member: LibraryMember) {
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             val roleLabel = when (member.role.uppercase()) {
                 "STUDENT" -> tr("শিক্ষার্থী", "Student")
@@ -107,21 +109,23 @@ fun MemberCardItem(member: LibraryMember) {
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = tr(member.nameBn, member.nameEn.ifBlank { member.nameBn }),
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
-                    color = UdbhashNavy
+                    color = UdbhashNavy,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                 )
                 Text(
                     text = "[$roleLabel]",
                     fontFamily = BengaliFontFamily,
-                    fontSize = 12.sp,
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = UdbhashRoyalBlue
+                    color = UdbhashAccentInk
                 )
             }
             Text(
@@ -130,8 +134,8 @@ fun MemberCardItem(member: LibraryMember) {
                     "ID: ${member.memberId} | Mobile: ${member.mobile}"
                 ),
                 fontFamily = BengaliFontFamily,
-                fontSize = 12.sp,
-                color = UdbhashRoyalBlue
+                fontSize = 13.sp,
+                color = UdbhashSlateText
             )
             Text(
                 text = tr(
@@ -139,7 +143,8 @@ fun MemberCardItem(member: LibraryMember) {
                     "Currently issued: ${member.currentlyIssuedCount} / Max allowed: ${member.maxAllowedBooks}"
                 ),
                 fontFamily = BengaliFontFamily,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
                 color = UdbhashNavy
             )
         }

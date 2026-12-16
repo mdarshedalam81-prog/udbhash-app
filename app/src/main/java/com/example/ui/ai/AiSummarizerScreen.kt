@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -47,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.AiSummaryUiState
 import com.example.ui.theme.BengaliFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashDangerBg
@@ -54,11 +58,13 @@ import com.example.ui.theme.UdbhashDangerBorder
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashMutedText
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSuccessGreen
-import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 
 @Composable
 fun AiSummarizerScreen(
@@ -74,6 +80,7 @@ fun AiSummarizerScreen(
         modifier = modifier
             .fillMaxSize()
             .background(UdbhashCanvas)
+            .imePadding()
             .padding(16.dp)
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -96,8 +103,12 @@ fun AiSummarizerScreen(
                     fontFamily = BengaliFontFamily
                 )
             },
+            textStyle = udbhashInputTextStyle(),
+            colors = udbhashInputColors(),
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = 56.dp)
                 .testTag("input_summarizer_topic")
         )
 
@@ -109,7 +120,7 @@ fun AiSummarizerScreen(
             enabled = topicInput.isNotBlank() && summaryState !is AiSummaryUiState.Loading,
             colors = ButtonDefaults.buttonColors(
                 containerColor = UdbhashRoyalBlue,
-                contentColor = UdbhashWhiteText
+                contentColor = UdbhashOnPrimary
             ),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
@@ -121,7 +132,7 @@ fun AiSummarizerScreen(
                 text = tr("এআই সারসংক্ষেপ তৈরি করুন", "Generate AI Summary"),
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
-                color = UdbhashWhiteText
+                color = UdbhashOnPrimary
             )
         }
 
@@ -136,12 +147,12 @@ fun AiSummarizerScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    CircularProgressIndicator(color = UdbhashRoyalBlue)
+                    CircularProgressIndicator(color = UdbhashAccentInk)
                     Text(
                         text = tr("এআই মূল পয়েন্ট ও নোটস সাজাচ্ছে...", "Drafting key study notes..."),
                         fontFamily = BengaliFontFamily,
                         fontSize = 13.sp,
-                        color = UdbhashRoyalBlue
+                        color = UdbhashAccentInk
                     )
                 }
             }
@@ -201,10 +212,10 @@ fun AiSummarizerScreen(
                             onClick = { viewModel.summarizeTopic(state.topic) },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = UdbhashRoyalBlue,
-                                contentColor = UdbhashWhiteText
+                                contentColor = UdbhashOnPrimary
                             ),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.testTag("btn_retry_summary")
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_retry_summary")
                         ) {
                             Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -247,10 +258,11 @@ private fun SummaryOutputCard(
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
-                    color = UdbhashNavy
+                    color = UdbhashNavy,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                 )
                 if (!isStreaming) {
-                    IconButton(onClick = onCopyClick, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = onCopyClick, modifier = Modifier.size(48.dp)) {
                         Icon(
                             imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
                             contentDescription = tr("সারসংক্ষেপ কপি করুন", "Copy summary"),

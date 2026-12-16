@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -83,7 +84,7 @@ data class StudentRosterAttendanceRow(
 )
 
 data class AttendanceUiState(
-    val userRole: UserRole = UserRole.STUDENT,
+    val userRole: UserRole = UserRole.EDUCATION_ENTHUSIAST,
     val profile: SchoolUserProfile = SchoolUserProfile(),
     val activeTab: AttendanceModuleTab = AttendanceModuleTab.ADMIN_OVERVIEW,
     val isLoading: Boolean = true,
@@ -144,10 +145,10 @@ data class AttendanceUiState(
     val hasPendingLocalSync: Boolean = false
 ) {
     val isAdmin: Boolean
-        get() = userRole == UserRole.SCHOOL_ADMIN || userRole == UserRole.SUPER_ADMIN
+        get() = userRole == UserRole.ADMIN || userRole == UserRole.HEAD_TEACHER
 
     val isTeacher: Boolean
-        get() = userRole == UserRole.TEACHER
+        get() = userRole == UserRole.CLASS_TEACHER || userRole == UserRole.SUBJECT_TEACHER
 
     val canMarkStudentAttendance: Boolean
         get() = isAdmin || (isTeacher && isTeacherAuthorizedForClass(selectedClassName))
@@ -181,12 +182,13 @@ class AttendanceViewModel(
     private val timeProvider: () -> String = { AttendanceDateUtils.currentTimeStr() }
 ) : ViewModel() {
 
-    private val isAdminViewer = userRole == UserRole.SCHOOL_ADMIN || userRole == UserRole.SUPER_ADMIN
+    private val isAdminViewer = userRole == UserRole.ADMIN || userRole == UserRole.HEAD_TEACHER
+    private val isTeacherRole = userRole == UserRole.CLASS_TEACHER || userRole == UserRole.SUBJECT_TEACHER
 
     private val initialTab = when (userRole) {
-        UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> AttendanceModuleTab.ADMIN_OVERVIEW
-        UserRole.TEACHER -> AttendanceModuleTab.STUDENT_ATTENDANCE
-        UserRole.STUDENT, UserRole.GUARDIAN, UserRole.STAFF -> AttendanceModuleTab.MY_ATTENDANCE
+        UserRole.ADMIN, UserRole.HEAD_TEACHER -> AttendanceModuleTab.ADMIN_OVERVIEW
+        UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> AttendanceModuleTab.STUDENT_ATTENDANCE
+        UserRole.GUARDIAN, UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> AttendanceModuleTab.MY_ATTENDANCE
     }
 
     private data class FilterSelection(
@@ -234,14 +236,34 @@ class AttendanceViewModel(
     }
 
     private fun observeStreams() {
+        val isEnthusiast = userRole == UserRole.EDUCATION_ENTHUSIAST
+        val studentsFlow = when (userRole) {
+            UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER ->
+                repository.getStudentsFlow().catch { emit(emptyList()) }
+            UserRole.GUARDIAN ->
+                repository.getStudentsForGuardianFlow(profile.mobileNumber).catch { emit(emptyList()) }
+            UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST ->
+                flowOf(emptyList())
+        }
+        val teachersFlow = if (isAdminViewer || isTeacherRole) {
+            repository.getTeachersFlow().catch { emit(emptyList()) }
+        } else {
+            flowOf(emptyList())
+        }
+        val staffFlow = if (isAdminViewer || userRole == UserRole.STAFF) {
+            repository.getStaffMembersFlow().catch { emit(emptyList()) }
+        } else {
+            flowOf(emptyList())
+        }
+
         val referenceFlow = combine(
-            repository.getAcademicYearsFlow().catch { emit(emptyList()) },
-            repository.getClassesFlow().catch { emit(emptyList()) },
-            repository.getSectionsFlow().catch { emit(emptyList()) },
-            repository.getStudentsFlow().catch { emit(emptyList()) },
-            repository.getTeachersFlow().catch { emit(emptyList()) },
-            repository.getStaffMembersFlow().catch { emit(emptyList()) },
-            repository.getRoutineSlotsFlow(includeDrafts = isAdminViewer).catch { emit(emptyList()) }
+            if (isEnthusiast) flowOf(emptyList()) else repository.getAcademicYearsFlow().catch { emit(emptyList()) },
+            if (isEnthusiast) flowOf(emptyList()) else repository.getClassesFlow().catch { emit(emptyList()) },
+            if (isEnthusiast) flowOf(emptyList()) else repository.getSectionsFlow().catch { emit(emptyList()) },
+            studentsFlow,
+            teachersFlow,
+            staffFlow,
+            if (isEnthusiast) flowOf(emptyList()) else repository.getRoutineSlotsFlow(includeDrafts = isAdminViewer).catch { emit(emptyList()) }
         ) { arr ->
             @Suppress("UNCHECKED_CAST")
             ReferenceBundle(
@@ -308,7 +330,7 @@ class AttendanceViewModel(
                 .filter { it.isNotBlank() }
                 .distinct()
         }
-        if (userRole != UserRole.TEACHER) return emptyList()
+        if (!isTeacherRole) return emptyList()
 
         val matchedTeacher = ref.teachers.firstOrNull {
             (!profile.studentOrStaffId.isNullOrBlank() &&
@@ -362,7 +384,7 @@ class AttendanceViewModel(
         drafts: Map<String, StudentAttendanceStatus>,
         remarks: Map<String, String>
     ): AttendanceUiState {
-        val currentTeacher = if (userRole == UserRole.TEACHER) {
+        val currentTeacher = if (isTeacherRole) {
             ref.teachers.firstOrNull {
                 (!profile.studentOrStaffId.isNullOrBlank() &&
                     it.teacherId.equals(profile.studentOrStaffId, ignoreCase = true)) ||
@@ -382,15 +404,7 @@ class AttendanceViewModel(
             null
         }
 
-        val enrolledStudent = if (userRole == UserRole.STUDENT) {
-            ref.students.firstOrNull {
-                (!profile.studentOrStaffId.isNullOrBlank() &&
-                    it.studentId.equals(profile.studentOrStaffId, ignoreCase = true)) ||
-                    it.fullName.equals(profile.fullName, ignoreCase = true)
-            }
-        } else {
-            null
-        }
+        val enrolledStudent: StudentRecord? = null
 
         val linkedChildren = if (userRole == UserRole.GUARDIAN) {
             ref.students.filter { student ->
@@ -403,8 +417,8 @@ class AttendanceViewModel(
             emptyList()
         }
 
-        val allClassOptions = when (userRole) {
-            UserRole.TEACHER -> att.assignedClasses
+        val allClassOptions = when {
+            isTeacherRole -> att.assignedClasses
             else -> (ref.classes.map { it.className.trim() } + ref.students.map { it.className.trim() })
                 .filter { it.isNotBlank() }
                 .distinct()
@@ -412,7 +426,7 @@ class AttendanceViewModel(
         }
 
         val effectiveClass = when {
-            userRole == UserRole.TEACHER && allClassOptions.isNotEmpty() &&
+            isTeacherRole && allClassOptions.isNotEmpty() &&
                 allClassOptions.none { it.equals(filter.className, ignoreCase = true) } -> allClassOptions.first()
             filter.className.isBlank() && allClassOptions.isNotEmpty() -> allClassOptions.first()
             else -> filter.className
@@ -549,10 +563,6 @@ class AttendanceViewModel(
 
         val selectedChild = linkedChildren.getOrNull(filter.selectedChildIndex) ?: linkedChildren.firstOrNull()
         val personalStuHistory = when (userRole) {
-            UserRole.STUDENT -> {
-                val targetId = enrolledStudent?.studentId ?: profile.studentOrStaffId.orEmpty()
-                att.studentRecords.filter { targetId.isNotBlank() && it.studentId == targetId }
-            }
             UserRole.GUARDIAN -> {
                 val childId = selectedChild?.studentId.orEmpty()
                 att.studentRecords.filter { childId.isNotBlank() && it.studentId == childId }
@@ -622,7 +632,7 @@ class AttendanceViewModel(
     }
 
     fun selectClassName(className: String) {
-        if (userRole == UserRole.TEACHER && !_uiState.value.isTeacherAuthorizedForClass(className)) {
+        if (isTeacherRole && !_uiState.value.isTeacherAuthorizedForClass(className)) {
             postFeedback(
                 trStatic(
                     "আপনি কেবল আপনার নির্ধারিত ক্লাসের উপস্থিতি পরিচালনা করতে পারবেন।",

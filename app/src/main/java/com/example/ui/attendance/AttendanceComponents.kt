@@ -8,14 +8,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -56,12 +60,14 @@ import com.example.model.PersonnelAttendanceStatus
 import com.example.model.StudentAttendanceStatus
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerBg
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashMutedText
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -73,6 +79,8 @@ import com.example.ui.theme.UdbhashWarningBg
 import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.isBengali
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 import java.util.Locale
 
 object AttendanceStatusPalette {
@@ -80,14 +88,14 @@ object AttendanceStatusPalette {
         StudentAttendanceStatus.PRESENT -> UdbhashSuccessGreen to UdbhashSuccessBg
         StudentAttendanceStatus.ABSENT -> UdbhashDangerRed to UdbhashDangerBg
         StudentAttendanceStatus.LATE -> UdbhashWarningAmber to UdbhashWarningBg
-        StudentAttendanceStatus.EXCUSED -> UdbhashRoyalBlue to UdbhashSoftSurface
+        StudentAttendanceStatus.EXCUSED -> UdbhashAccentInk to UdbhashSoftSurface
     }
 
     fun colorsForPersonnel(status: PersonnelAttendanceStatus): Pair<Color, Color> = when (status) {
         PersonnelAttendanceStatus.PRESENT -> UdbhashSuccessGreen to UdbhashSuccessBg
         PersonnelAttendanceStatus.ABSENT -> UdbhashDangerRed to UdbhashDangerBg
         PersonnelAttendanceStatus.LATE -> UdbhashWarningAmber to UdbhashWarningBg
-        PersonnelAttendanceStatus.LEAVE -> UdbhashRoyalBlue to UdbhashSoftSurface
+        PersonnelAttendanceStatus.LEAVE -> UdbhashAccentInk to UdbhashSoftSurface
     }
 }
 
@@ -108,9 +116,9 @@ fun AttendanceStatusPill(
             text = labelBn,
             fontFamily = BengaliFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             color = fgColor,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
         )
     }
 }
@@ -137,13 +145,13 @@ fun SelectableStatusChip(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
         ) {
             Text(
                 text = label,
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = if (selected) UdbhashWhiteText else fgColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -193,7 +201,7 @@ fun AttendanceDateNavigator(
                 Icon(
                     imageVector = Icons.Rounded.CalendarToday,
                     contentDescription = tr("নির্বাচিত তারিখ", "Selected Date"),
-                    tint = UdbhashRoyalBlue,
+                    tint = UdbhashAccentInk,
                     modifier = Modifier.size(16.dp)
                 )
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -211,7 +219,7 @@ fun AttendanceDateNavigator(
                             isBengali()
                         ),
                         fontFamily = BengaliFontFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = UdbhashSlateText
                     )
                 }
@@ -228,8 +236,8 @@ fun AttendanceDateNavigator(
                         text = tr("আজ", "Today"),
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        color = UdbhashRoyalBlue
+                        fontSize = 12.5.sp,
+                        color = UdbhashAccentInk
                     )
                 }
                 IconButton(
@@ -288,7 +296,7 @@ fun AttendancePercentageBar(
     title: String,
     subtitle: String,
     percentage: Double,
-    accentColor: Color = UdbhashRoyalBlue,
+    accentColor: Color = UdbhashAccentInk,
     modifier: Modifier = Modifier
 ) {
     val progress = (percentage / 100.0).toFloat().coerceIn(0f, 1f)
@@ -301,18 +309,18 @@ fun AttendancePercentageBar(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(
                     text = title,
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
+                    fontSize = 13.5.sp,
                     color = UdbhashNavy
                 )
                 Text(
                     text = subtitle,
                     fontFamily = BengaliFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = UdbhashSlateText
                 )
             }
@@ -367,15 +375,15 @@ fun MonthlyAttendanceTrendCard(
                         "Not enough attendance records saved yet to display monthly trends."
                     ),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 12.sp,
+                    fontSize = 12.5.sp,
                     color = UdbhashSlateText
                 )
             } else {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(130.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .height(140.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
                     for (point in trends) {
@@ -389,8 +397,9 @@ fun MonthlyAttendanceTrendCard(
                                 text = "${point.percentage.toInt()}%",
                                 fontFamily = BrandDisplayFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp,
-                                color = UdbhashRoyalBlue
+                                fontSize = 12.sp,
+                                color = UdbhashAccentInk,
+                                maxLines = 1
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Box(
@@ -398,13 +407,13 @@ fun MonthlyAttendanceTrendCard(
                                     .fillMaxWidth(0.6f)
                                     .height((76f * heightFraction).dp)
                                     .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                    .background(UdbhashRoyalBlue)
+                                    .background(UdbhashAccentInk)
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = point.monthKey.takeLast(2),
                                 fontFamily = BrandDisplayFontFamily,
-                                fontSize = 10.sp,
+                                fontSize = 12.sp,
                                 color = UdbhashSlateText,
                                 maxLines = 1
                             )
@@ -437,13 +446,13 @@ fun AttendanceEmptyCard(
             Surface(
                 modifier = Modifier.size(48.dp),
                 shape = CircleShape,
-                color = UdbhashRoyalBlue.copy(alpha = 0.12f)
+                color = UdbhashAccentInk.copy(alpha = 0.12f)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = UdbhashRoyalBlue,
+                        tint = UdbhashAccentInk,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -483,30 +492,36 @@ fun StudentCorrectionDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.testTag("student_correction_dialog"),
         containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Rounded.EditNote, contentDescription = null, tint = UdbhashRoyalBlue)
+                Icon(Icons.Rounded.EditNote, contentDescription = null, tint = UdbhashAccentInk)
                 Text(
                     text = tr("হাজিরা সংশোধন ও অডিট লগ", "Attendance Correction & Audit Log"),
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
+                    fontSize = 17.sp,
                     color = UdbhashNavy
                 )
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .imePadding(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Text(
                     text = tr(
                         "শিক্ষার্থী: $studentName (পূর্ববর্তী: ${currentStatus.titleBn})",
                         "Student: $studentName (Previous: ${currentStatus.titleEn})"
                     ),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 13.sp,
+                    fontSize = 13.5.sp,
                     color = UdbhashSlateText
                 )
                 Row(
@@ -535,14 +550,19 @@ fun StudentCorrectionDialog(
                     label = {
                         Text(
                             tr("সংশোধনের কারণ (বাধ্যতামূলক)", "Correction Reason (Required)"),
-                            fontFamily = BengaliFontFamily
+                            fontFamily = BengaliFontFamily,
+                            fontSize = 13.5.sp
                         )
                     },
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
                     isError = showError,
                     singleLine = false,
                     minLines = 2,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                         .testTag("correction_reason_input")
                 )
                 if (showError) {
@@ -552,7 +572,7 @@ fun StudentCorrectionDialog(
                             "Please enter a correction reason for the audit log."
                         ),
                         fontFamily = BengaliFontFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.5.sp,
                         color = UdbhashDangerRed
                     )
                 }
@@ -569,8 +589,9 @@ fun StudentCorrectionDialog(
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = UdbhashRoyalBlue,
-                    contentColor = UdbhashWhiteText
+                    contentColor = UdbhashOnPrimary
                 ),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("correction_confirm_btn")
@@ -578,7 +599,8 @@ fun StudentCorrectionDialog(
                 Text(
                     tr("সংশোধন সংরক্ষণ করুন", "Save Correction"),
                     fontFamily = BengaliFontFamily,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.5.sp
                 )
             }
         },
@@ -587,7 +609,12 @@ fun StudentCorrectionDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily)
+                Text(
+                    tr("বাতিল", "Cancel"),
+                    fontFamily = BengaliFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.5.sp
+                )
             }
         }
     )
@@ -614,17 +641,23 @@ fun PersonnelCorrectionDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.testTag("personnel_attendance_dialog"),
         containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Text(
                 text = tr("$personName — উপস্থিতি তথ্য", "$personName — Attendance Info"),
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
+                fontSize = 17.sp,
                 color = UdbhashNavy
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .imePadding(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -646,21 +679,30 @@ fun PersonnelCorrectionDialog(
                     value = timeInput,
                     onValueChange = { timeInput = it },
                     label = {
-                        Text(tr("উপস্থিতির সময়", "Attendance Time"), fontFamily = BengaliFontFamily)
+                        Text(tr("উপস্থিতির সময়", "Attendance Time"), fontFamily = BengaliFontFamily, fontSize = 13.5.sp)
                     },
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                         .testTag("personnel_time_input")
                 )
                 OutlinedTextField(
                     value = remarks,
                     onValueChange = { remarks = it },
                     label = {
-                        Text(tr("মন্তব্য (ঐচ্ছিক)", "Remarks (Optional)"), fontFamily = BengaliFontFamily)
+                        Text(tr("মন্তব্য (ঐচ্ছিক)", "Remarks (Optional)"), fontFamily = BengaliFontFamily, fontSize = 13.5.sp)
                     },
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                 )
                 if (requiresReason) {
                     OutlinedTextField(
@@ -672,12 +714,17 @@ fun PersonnelCorrectionDialog(
                         label = {
                             Text(
                                 tr("সংশোধনের কারণ (বাধ্যতামূলক)", "Correction Reason (Required)"),
-                                fontFamily = BengaliFontFamily
+                                fontFamily = BengaliFontFamily,
+                                fontSize = 13.5.sp
                             )
                         },
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
+                        shape = RoundedCornerShape(12.dp),
                         isError = showError,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .defaultMinSize(minHeight = 56.dp)
                             .testTag("personnel_correction_reason_input")
                     )
                     if (showError) {
@@ -687,7 +734,7 @@ fun PersonnelCorrectionDialog(
                                 "Please specify the reason for changing status."
                             ),
                             fontFamily = BengaliFontFamily,
-                            fontSize = 11.sp,
+                            fontSize = 12.5.sp,
                             color = UdbhashDangerRed
                         )
                     }
@@ -705,8 +752,9 @@ fun PersonnelCorrectionDialog(
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = UdbhashRoyalBlue,
-                    contentColor = UdbhashWhiteText
+                    contentColor = UdbhashOnPrimary
                 ),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("personnel_confirm_btn")
@@ -714,7 +762,8 @@ fun PersonnelCorrectionDialog(
                 Text(
                     tr("সংরক্ষণ করুন", "Save"),
                     fontFamily = BengaliFontFamily,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.5.sp
                 )
             }
         },
@@ -723,7 +772,12 @@ fun PersonnelCorrectionDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily)
+                Text(
+                    tr("বাতিল", "Cancel"),
+                    fontFamily = BengaliFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.5.sp
+                )
             }
         }
     )

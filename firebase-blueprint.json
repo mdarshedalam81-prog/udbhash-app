@@ -1376,6 +1376,39 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["schoolCode", "targetClass", "targetSection", "title", "message", "createdBy", "createdAt"]
+    },
+    "ClassTeacherAssignment": {
+      "title": "ClassTeacherAssignment",
+      "description": "Official class teacher assignment per class and section with status and timestamps.",
+      "type": "object",
+      "properties": {
+        "teacherId": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "section": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["teacherId", "teacherName", "classId", "className", "section", "status", "createdAt", "updatedAt"]
+    },
+    "SubjectTeacherAssignment": {
+      "title": "SubjectTeacherAssignment",
+      "description": "Subject teacher assignment supporting one or multiple classes and optional section.",
+      "type": "object",
+      "properties": {
+        "teacherId": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "classIds": { "type": "array", "items": { "type": "string" } },
+        "section": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["teacherId", "teacherName", "subjectId", "subjectName", "classIds", "section", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -1598,6 +1631,14 @@
     "/feeReminders/{reminderId}": {
       "schema": { "$ref": "#/entities/FeeReminder" },
       "description": "Due fee reminder broadcasts."
+    },
+    "/class_teacher_assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/ClassTeacherAssignment" },
+      "description": "Class teacher assignments mapped to class and section."
+    },
+    "/subject_teacher_assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/SubjectTeacherAssignment" },
+      "description": "Subject teacher assignments mapped to subject and one or more classes."
     }
   }
 }

@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,12 +52,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.AiQuizUiState
 import com.example.ui.theme.BengaliFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashDangerBg
 import com.example.ui.theme.UdbhashDangerBorder
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -62,8 +67,9 @@ import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashSuccessBg
 import com.example.ui.theme.UdbhashSuccessBorder
 import com.example.ui.theme.UdbhashSuccessGreen
-import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 
 @Composable
 fun AiQuizScreen(
@@ -85,6 +91,7 @@ fun AiQuizScreen(
         modifier = modifier
             .fillMaxSize()
             .background(UdbhashCanvas)
+            .imePadding()
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -109,12 +116,12 @@ fun AiQuizScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        CircularProgressIndicator(color = UdbhashRoyalBlue)
+                        CircularProgressIndicator(color = UdbhashAccentInk)
                         Text(
                             text = tr("এআই আপনার জন্য নতুন MCQ কুইজ তৈরি করছে...", "Generating fresh MCQ questions with AI..."),
                             fontFamily = BengaliFontFamily,
                             fontSize = 14.sp,
-                            color = UdbhashRoyalBlue
+                            color = UdbhashAccentInk
                         )
                     }
                 }
@@ -153,8 +160,12 @@ fun AiQuizScreen(
                                         fontFamily = BengaliFontFamily
                                     )
                                 },
+                                textStyle = udbhashInputTextStyle(),
+                                colors = udbhashInputColors(),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 56.dp)
                                     .testTag("input_quiz_topic")
                             )
                             Row(
@@ -168,16 +179,22 @@ fun AiQuizScreen(
                                         shape = RoundedCornerShape(20.dp),
                                         color = UdbhashSoftSurface,
                                         border = BorderStroke(1.dp, UdbhashCardBorder),
-                                        modifier = Modifier.clickable { topicInput = label }
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .clickable { topicInput = label }
                                     ) {
-                                        Text(
-                                            text = label,
-                                            fontFamily = BengaliFontFamily,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = UdbhashRoyalBlue,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                        )
+                                        Box(
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                fontFamily = BengaliFontFamily,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = UdbhashAccentInk
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -186,7 +203,7 @@ fun AiQuizScreen(
                                 enabled = topicInput.isNotBlank(),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = UdbhashRoyalBlue,
-                                    contentColor = UdbhashWhiteText
+                                    contentColor = UdbhashOnPrimary
                                 ),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
@@ -198,7 +215,7 @@ fun AiQuizScreen(
                                     text = tr("এআই কুইজ শুরু করুন", "Start AI Quiz"),
                                     fontFamily = BengaliFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    color = UdbhashWhiteText
+                                    color = UdbhashOnPrimary
                                 )
                             }
                         }
@@ -245,10 +262,10 @@ fun AiQuizScreen(
                                 onClick = { viewModel.generateQuiz(state.topic) },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = UdbhashRoyalBlue,
-                                    contentColor = UdbhashWhiteText
+                                    contentColor = UdbhashOnPrimary
                                 ),
                                 shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.testTag("btn_retry_quiz")
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_retry_quiz")
                             ) {
                                 Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -256,7 +273,8 @@ fun AiQuizScreen(
                             }
                             OutlinedButton(
                                 onClick = { viewModel.resetQuiz() },
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Text(tr("বিষয় পরিবর্তন", "Change Topic"), fontFamily = BengaliFontFamily, color = UdbhashNavy)
                             }
@@ -317,15 +335,15 @@ fun AiQuizScreen(
                                     onClick = { viewModel.resetQuiz() },
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = UdbhashRoyalBlue,
-                                        contentColor = UdbhashWhiteText
+                                        contentColor = UdbhashOnPrimary
                                     ),
                                     shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.padding(top = 6.dp)
+                                    modifier = Modifier.padding(top = 6.dp).heightIn(min = 48.dp)
                                 ) {
                                     Text(
                                         text = tr("নতুন কুইজ খেলুন", "Take Another Quiz"),
                                         fontFamily = BengaliFontFamily,
-                                        color = UdbhashWhiteText
+                                        color = UdbhashOnPrimary
                                     )
                                 }
                             }
@@ -392,7 +410,8 @@ fun AiQuizScreen(
                                 fontFamily = BengaliFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp,
-                                color = UdbhashRoyalBlue
+                                color = UdbhashAccentInk,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp)
                             )
                             Text(
                                 text = session.topic,
@@ -405,7 +424,7 @@ fun AiQuizScreen(
                         LinearProgressIndicator(
                             progress = { progress },
                             modifier = Modifier.fillMaxWidth(),
-                            color = UdbhashRoyalBlue,
+                            color = UdbhashAccentInk,
                             trackColor = UdbhashCardBorder
                         )
 
@@ -434,8 +453,8 @@ fun AiQuizScreen(
                                     .fillMaxWidth()
                                     .minimumInteractiveComponentSize(),
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (isSelected) UdbhashRoyalBlue.copy(alpha = 0.1f) else UdbhashPureWhite,
-                                border = BorderStroke(1.dp, if (isSelected) UdbhashRoyalBlue else UdbhashCardBorder),
+                                color = if (isSelected) UdbhashAccentInk.copy(alpha = 0.1f) else UdbhashPureWhite,
+                                border = BorderStroke(1.dp, if (isSelected) UdbhashAccentInk else UdbhashCardBorder),
                                 onClick = { viewModel.selectQuizOption(index) }
                             ) {
                                 Row(
@@ -464,7 +483,7 @@ fun AiQuizScreen(
                             enabled = session.selectedOptionIndex != null,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = UdbhashRoyalBlue,
-                                contentColor = UdbhashWhiteText
+                                contentColor = UdbhashOnPrimary
                             ),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
@@ -480,7 +499,7 @@ fun AiQuizScreen(
                                 },
                                 fontFamily = BengaliFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                color = UdbhashWhiteText
+                                color = UdbhashOnPrimary
                             )
                         }
                     }

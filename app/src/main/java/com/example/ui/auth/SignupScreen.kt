@@ -11,31 +11,43 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apartment
 import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.HowToReg
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.SupervisedUserCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -48,7 +60,6 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.model.PublicAccountRole
 import com.example.ui.theme.BengaliFontFamily
-import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.UdbhashBlue
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyanBright
@@ -59,9 +70,7 @@ import com.example.ui.theme.UdbhashPurple
 import com.example.ui.theme.UdbhashRed
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
-import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashTeal
-import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.localizedString
 import com.example.ui.theme.tr
 import com.example.ui.theme.udbhashIsDarkMode
@@ -72,27 +81,37 @@ fun SignupScreen(
     onFullNameChange: (String) -> Unit,
     onSchoolCodeChange: (String) -> Unit,
     onMobileChange: (String) -> Unit,
+    onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onConfirmPasswordChange: (String) -> Unit,
     onTogglePasswordVisibility: () -> Unit,
     onToggleConfirmPasswordVisibility: () -> Unit,
     onRoleSelected: (PublicAccountRole) -> Unit,
     onSubmitClick: () -> Unit,
+    onGoogleSignInClick: () -> Unit = {},
+    onAddGoogleAccountClick: () -> Unit = {},
     onNavigateToLogin: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
+    val scrollState = rememberScrollState()
+    var bannerOffsetY by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(state.errorMessage, state.infoMessage, state.successMessage) {
+        if ((state.errorMessage != null || state.infoMessage != null || state.successMessage != null) && bannerOffsetY > 0) {
+            scrollState.animateScrollTo((bannerOffsetY - 40).coerceAtLeast(0))
+        }
+    }
 
     BackHandler(onBack = onNavigateToLogin)
 
-    UdbhashAuthScaffold(modifier = modifier.testTag("signup_screen")) {
+    UdbhashAuthScaffold(
+        modifier = modifier.testTag("signup_screen"),
+        scrollState = scrollState
+    ) {
         UdbhashAuthBrandHeader(
             title = localizedString(id = R.string.signup_title),
-            subtitle = if (state.isServerAuthConfigured) {
-                localizedString(id = R.string.signup_subtitle)
-            } else {
-                localizedString(id = R.string.signup_google_subtitle)
-            }
+            subtitle = localizedString(id = R.string.signup_subtitle)
         )
 
         Spacer(modifier = Modifier.height(18.dp))
@@ -101,7 +120,7 @@ fun SignupScreen(
             text = localizedString(id = R.string.signup_account_type_label),
             fontFamily = BengaliFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 13.sp,
+            fontSize = 14.5.sp,
             color = UdbhashNavy,
             modifier = Modifier
                 .fillMaxWidth()
@@ -159,75 +178,76 @@ fun SignupScreen(
             testTag = "signup_mobile_input",
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Phone,
-                imeAction = if (state.isServerAuthConfigured) ImeAction.Next else ImeAction.Done
+                imeAction = ImeAction.Next
             ),
-            keyboardActions = if (state.isServerAuthConfigured) {
-                KeyboardActions.Default
-            } else {
-                KeyboardActions(
-                    onDone = {
-                        focusManager.clearFocus()
-                        if (!state.isLoading) onSubmitClick()
-                    }
-                )
-            },
             enabled = !state.isLoading
         )
 
-        if (state.isServerAuthConfigured) {
-            Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-            UdbhashTextField(
-                value = state.password,
-                onValueChange = onPasswordChange,
-                label = localizedString(id = R.string.signup_password_label),
-                leadingIcon = Icons.Rounded.Lock,
-                errorText = state.passwordError,
-                testTag = "signup_password_input",
-                isPassword = true,
-                passwordVisible = state.isPasswordVisible,
-                onTogglePasswordVisibility = onTogglePasswordVisibility,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Next
-                ),
-                enabled = !state.isLoading
-            )
+        UdbhashTextField(
+            value = state.email,
+            onValueChange = onEmailChange,
+            label = localizedString(id = R.string.signup_email_label),
+            placeholder = localizedString(id = R.string.login_identifier_hint),
+            leadingIcon = Icons.Rounded.Email,
+            errorText = state.emailError,
+            testTag = "signup_email_input",
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Next
+            ),
+            enabled = !state.isLoading
+        )
 
-            Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-            UdbhashTextField(
-                value = state.confirmPassword,
-                onValueChange = onConfirmPasswordChange,
-                label = localizedString(id = R.string.signup_confirm_password_label),
-                leadingIcon = Icons.Rounded.Lock,
-                errorText = state.confirmPasswordError,
-                testTag = "signup_confirm_password_input",
-                isPassword = true,
-                passwordVisible = state.isConfirmPasswordVisible,
-                onTogglePasswordVisibility = onToggleConfirmPasswordVisibility,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = {
-                        focusManager.clearFocus()
-                        if (!state.isLoading) onSubmitClick()
-                    }
-                ),
-                enabled = !state.isLoading
-            )
-        }
+        UdbhashTextField(
+            value = state.password,
+            onValueChange = onPasswordChange,
+            label = localizedString(id = R.string.signup_password_label),
+            leadingIcon = Icons.Rounded.Lock,
+            errorText = state.passwordError,
+            testTag = "signup_password_input",
+            isPassword = true,
+            passwordVisible = state.isPasswordVisible,
+            onTogglePasswordVisibility = onTogglePasswordVisibility,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Next
+            ),
+            enabled = !state.isLoading
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        UdbhashTextField(
+            value = state.confirmPassword,
+            onValueChange = onConfirmPasswordChange,
+            label = localizedString(id = R.string.signup_confirm_password_label),
+            leadingIcon = Icons.Rounded.Lock,
+            errorText = state.confirmPasswordError,
+            testTag = "signup_confirm_password_input",
+            isPassword = true,
+            passwordVisible = state.isConfirmPasswordVisible,
+            onTogglePasswordVisibility = onToggleConfirmPasswordVisibility,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(
+                onDone = {
+                    focusManager.clearFocus()
+                    if (!state.isLoading) onSubmitClick()
+                }
+            ),
+            enabled = !state.isLoading
+        )
 
         Spacer(modifier = Modifier.height(12.dp))
 
         UdbhashStatusBanner(
-            message = if (state.isServerAuthConfigured) {
-                localizedString(id = R.string.signup_admin_notice)
-            } else {
-                localizedString(id = R.string.signup_google_notice)
-            },
+            message = localizedString(id = R.string.signup_admin_notice),
             tone = BannerTone.INFO
         )
 
@@ -236,7 +256,9 @@ fun SignupScreen(
             UdbhashStatusBanner(
                 message = info,
                 tone = BannerTone.INFO,
-                modifier = Modifier.testTag("signup_info_banner")
+                modifier = Modifier
+                    .testTag("signup_info_banner")
+                    .onGloballyPositioned { bannerOffsetY = it.positionInParent().y.toInt() }
             )
         }
 
@@ -245,8 +267,45 @@ fun SignupScreen(
             UdbhashStatusBanner(
                 message = error,
                 tone = BannerTone.ERROR,
-                modifier = Modifier.testTag("signup_error_banner")
+                modifier = Modifier
+                    .testTag("signup_error_banner")
+                    .onGloballyPositioned { bannerOffsetY = it.positionInParent().y.toInt() }
             )
+            if (state.showAddGoogleAccountAction) {
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onAddGoogleAccountClick,
+                    enabled = !state.isLoading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("signup_add_google_account_button"),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, UdbhashRoyalBlue.copy(alpha = 0.45f)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = UdbhashPureWhite,
+                        contentColor = UdbhashNavy
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PersonAdd,
+                        contentDescription = null,
+                        tint = com.example.ui.theme.UdbhashAccentInk,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = tr(
+                            "ফোনে Google অ্যাকাউন্ট যোগ করুন",
+                            "Add Google Account on Device"
+                        ),
+                        fontFamily = BengaliFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = UdbhashNavy
+                    )
+                }
+            }
         }
 
         state.successMessage?.let { success ->
@@ -254,7 +313,9 @@ fun SignupScreen(
             UdbhashStatusBanner(
                 message = success,
                 tone = BannerTone.SUCCESS,
-                modifier = Modifier.testTag("signup_success_banner")
+                modifier = Modifier
+                    .testTag("signup_success_banner")
+                    .onGloballyPositioned { bannerOffsetY = it.positionInParent().y.toInt() }
             )
         }
 
@@ -283,7 +344,7 @@ fun SignupScreen(
                     color = UdbhashOnPrimary,
                     strokeWidth = 2.5.dp
                 )
-            } else if (state.isServerAuthConfigured) {
+            } else {
                 Icon(
                     imageVector = Icons.Rounded.HowToReg,
                     contentDescription = null,
@@ -298,28 +359,60 @@ fun SignupScreen(
                     fontSize = 15.sp,
                     color = UdbhashOnPrimary
                 )
-            } else {
-                Surface(
-                    modifier = Modifier.size(28.dp),
-                    shape = RoundedCornerShape(6.dp),
-                    color = UdbhashPureWhite
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_google_logo),
-                        contentDescription = null,
-                        tint = Color.Unspecified,
-                        modifier = Modifier.padding(4.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = localizedString(id = R.string.signup_google_submit_button),
-                    fontFamily = BengaliFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = UdbhashOnPrimary
-                )
             }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            HorizontalDivider(modifier = Modifier.weight(1f), color = UdbhashCardBorder)
+            Text(
+                text = localizedString(id = R.string.auth_or_divider),
+                fontFamily = BengaliFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                color = UdbhashNavy
+            )
+            HorizontalDivider(modifier = Modifier.weight(1f), color = UdbhashCardBorder)
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        OutlinedButton(
+            onClick = {
+                focusManager.clearFocus()
+                onGoogleSignInClick()
+            },
+            enabled = !state.isLoading,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .testTag("signup_google_button"),
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, UdbhashCardBorder),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = UdbhashPureWhite,
+                contentColor = UdbhashNavy
+            )
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_google_logo),
+                contentDescription = null,
+                tint = Color.Unspecified,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = localizedString(id = R.string.auth_google_sign_in),
+                fontFamily = BengaliFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                color = UdbhashNavy
+            )
         }
 
         Spacer(modifier = Modifier.height(14.dp))
@@ -361,54 +454,66 @@ fun PublicRoleSelector(
     onRoleSelected: (PublicAccountRole) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        PublicAccountRole.entries.forEach { role ->
-            val selected = role == selectedRole
-            val (icon, unselectedIconColor) = when (role) {
-                PublicAccountRole.STUDENT -> Icons.Rounded.School to UdbhashBlue
-                PublicAccountRole.TEACHER -> Icons.Rounded.SupervisedUserCircle to UdbhashTeal
-                PublicAccountRole.GUARDIAN -> Icons.Rounded.FamilyRestroom to UdbhashPurple
-                PublicAccountRole.STAFF -> Icons.Rounded.Badge to UdbhashRed
-            }
-            Surface(
-                onClick = { if (enabled) onRoleSelected(role) },
-                enabled = enabled,
-                modifier = Modifier
-                    .weight(1f)
-                    .minimumInteractiveComponentSize()
-                    .testTag("signup_role_${role.name}"),
-                shape = RoundedCornerShape(12.dp),
-                color = if (selected) UdbhashRoyalBlue else UdbhashPureWhite,
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (selected) UdbhashRoyalBlue else UdbhashCardBorder
-                ),
-                shadowElevation = if (selected) 2.dp else 1.dp
+        PublicAccountRole.entries.chunked(2).forEach { rowRoles ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = tr(role.titleBn, role.titleEn),
-                        tint = if (selected) UdbhashOnPrimary else unselectedIconColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = tr(role.titleBn, role.titleEn),
-                        fontFamily = BengaliFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        color = if (selected) UdbhashOnPrimary else UdbhashNavy,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1
-                    )
+                rowRoles.forEach { role ->
+                    val selected = role == selectedRole
+                    val (icon, unselectedIconColor) = when (role) {
+                        PublicAccountRole.EDUCATION_ENTHUSIAST -> Icons.Rounded.School to UdbhashBlue
+                        PublicAccountRole.GUARDIAN -> Icons.Rounded.FamilyRestroom to UdbhashPurple
+                        PublicAccountRole.CLASS_TEACHER -> Icons.Rounded.SupervisedUserCircle to UdbhashTeal
+                        PublicAccountRole.SUBJECT_TEACHER -> Icons.Rounded.Person to UdbhashCyanBright
+                        PublicAccountRole.STAFF -> Icons.Rounded.Badge to UdbhashRed
+                        PublicAccountRole.SMC_MEMBER -> Icons.Rounded.Apartment to UdbhashNavy
+                    }
+                    Surface(
+                        onClick = { if (enabled) onRoleSelected(role) },
+                        enabled = enabled,
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("signup_role_${role.name}"),
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selected) UdbhashRoyalBlue else UdbhashPureWhite,
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (selected) UdbhashRoyalBlue else UdbhashCardBorder
+                        ),
+                        shadowElevation = if (selected) 2.dp else 1.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = tr(role.titleBn, role.titleEn),
+                                tint = if (selected) UdbhashOnPrimary else unselectedIconColor,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = tr(role.titleBn, role.titleEn),
+                                fontFamily = BengaliFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = if (selected) UdbhashOnPrimary else UdbhashNavy,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                if (rowRoles.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }

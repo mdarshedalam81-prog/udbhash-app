@@ -254,7 +254,10 @@ class RoutineCalendarRobolectricTest {
         )
     )
 
-    private fun sampleEvents(upcomingDateStr: String): List<CalendarEventRecord> = listOf(
+    private fun sampleEvents(
+        upcomingDateStr: String,
+        examDateStr: String = "28-12-2026"
+    ): List<CalendarEventRecord> = listOf(
         CalendarEventRecord(
             id = "ev_holiday",
             academicYear = "2026",
@@ -268,7 +271,7 @@ class RoutineCalendarRobolectricTest {
             id = "ev_exam",
             academicYear = "2026",
             title = "বার্ষিক পরীক্ষা শুরু",
-            eventDate = "28-12-2026",
+            eventDate = examDateStr,
             category = CalendarEventCategory.EXAM.name,
             isImportant = true,
             description = "সকাল ১০টায় পরীক্ষা আরম্ভ।"
@@ -380,7 +383,7 @@ class RoutineCalendarRobolectricTest {
                 title = "রুটিন আপডেট",
                 message = "দশম শ্রেণির রুটিন প্রকাশিত",
                 notificationType = RoutineNotificationType.ROUTINE_UPDATE.name,
-                targetRoles = listOf("TEACHER", "STUDENT", "GUARDIAN"),
+                targetRoles = listOf("CLASS_TEACHER", "SUBJECT_TEACHER", "GUARDIAN", "EDUCATION_ENTHUSIAST"),
                 targetClassName = "শ্রেণি ১০",
                 targetSectionName = "শাখা ক"
             ),
@@ -390,7 +393,7 @@ class RoutineCalendarRobolectricTest {
                 title = "বিজয় দিবস ছুটি",
                 message = "সকল বিভাগ বন্ধ",
                 notificationType = RoutineNotificationType.CALENDAR_EVENT.name,
-                targetRoles = listOf("TEACHER", "STUDENT", "GUARDIAN", "STAFF")
+                targetRoles = listOf("CLASS_TEACHER", "SUBJECT_TEACHER", "GUARDIAN", "STAFF", "EDUCATION_ENTHUSIAST")
             )
         )
         val repo = FakeRoutineCalendarRepository(
@@ -400,15 +403,15 @@ class RoutineCalendarRobolectricTest {
             initialStudents = students
         )
 
-        // 1. TEACHER sees ONLY own published slots (not rt_3, not rt_draft)
+        // 1. CLASS_TEACHER sees ONLY own published slots (not rt_3, not rt_draft)
         val teacherVm = RoutineCalendarViewModel(
             repository = repo,
-            userRole = UserRole.TEACHER,
+            userRole = UserRole.CLASS_TEACHER,
             profile = SchoolUserProfile(
                 userId = "u_tea",
                 fullName = "আব্দুল্লাহ আল মামুন",
                 studentOrStaffId = "TEA-01",
-                role = "TEACHER"
+                role = "CLASS_TEACHER"
             ),
             currentWeekdayProvider = { "রবিবার" },
             currentTimeMinutesProvider = { 8 * 60 }
@@ -417,22 +420,23 @@ class RoutineCalendarRobolectricTest {
         assertEquals(listOf("rt_1"), teacherVm.uiState.value.scopedRoutines.map { it.id })
         assertFalse(teacherVm.uiState.value.canManageRoutines)
 
-        // 2. STUDENT auto-matches enrollment (Class 10 Sec A published: rt_1 and rt_2)
-        val studentVm = RoutineCalendarViewModel(
+        // 2. EDUCATION_ENTHUSIAST sees ZERO routines, read-only calendar, and only CALENDAR_EVENT notifications
+        val enthusiastVm = RoutineCalendarViewModel(
             repository = repo,
-            userRole = UserRole.STUDENT,
+            userRole = UserRole.EDUCATION_ENTHUSIAST,
             profile = SchoolUserProfile(
                 userId = "u_stu",
                 fullName = "সাদিয়া জাহান",
                 studentOrStaffId = "STU-101",
-                role = "STUDENT"
+                role = "EDUCATION_ENTHUSIAST"
             ),
             currentWeekdayProvider = { "রবিবার" },
             currentTimeMinutesProvider = { 8 * 60 }
         )
         composeTestRule.waitForIdle()
-        assertEquals("STU-101", studentVm.uiState.value.enrolledStudent?.studentId)
-        assertEquals(listOf("rt_1", "rt_2"), studentVm.uiState.value.scopedRoutines.map { it.id })
+        assertTrue(enthusiastVm.uiState.value.scopedRoutines.isEmpty())
+        assertFalse(enthusiastVm.uiState.value.canViewRoutines)
+        assertEquals(listOf("n_cal"), enthusiastVm.uiState.value.scopedNotifications.map { it.id })
 
         // 3. GUARDIAN switches between 2 linked children
         val guardianVm = RoutineCalendarViewModel(
@@ -476,9 +480,10 @@ class RoutineCalendarRobolectricTest {
     fun `admin publish workflow batch-publishes drafts and deduplicates notifications`() {
         val nowMillis = System.currentTimeMillis()
         val upcomingStr = SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date(nowMillis + 2L * 24L * 3600L * 1000L))
+        val farFutureExamStr = SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date(nowMillis + 30L * 24L * 3600L * 1000L))
         val repo = FakeRoutineCalendarRepository(
             initialRoutines = sampleRoutines(),
-            initialEvents = sampleEvents(upcomingStr)
+            initialEvents = sampleEvents(upcomingDateStr = upcomingStr, examDateStr = farFutureExamStr)
         )
         val adminVm = RoutineCalendarViewModel(
             repository = repo,
@@ -607,6 +612,8 @@ class RoutineCalendarRobolectricTest {
         // Filter to EXAM events only -> holiday card hidden, exam card shown
         composeTestRule.onNodeWithTag("calendar_filter_EXAM").performScrollTo().performClick()
         composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("academic_calendar_panel")
+            .performScrollToNode(hasTestTag("calendar_event_card_ev_exam"))
         composeTestRule.onNodeWithTag("calendar_event_card_ev_exam").assertIsDisplayed()
         composeTestRule.onNodeWithTag("calendar_event_card_ev_holiday").assertDoesNotExist()
     }

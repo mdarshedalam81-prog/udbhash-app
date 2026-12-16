@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -62,6 +63,7 @@ import com.example.ui.theme.UdbhashCyanBright
 import com.example.ui.theme.UdbhashDangerBg
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -121,6 +123,7 @@ fun GuardianStudentFeePortalScreen(
                             val isSel = selectedStudentName == name
                             Surface(
                                 modifier = Modifier
+                                    .heightIn(min = 48.dp)
                                     .clickable { selectedStudentName = name }
                                     .testTag("chip_child_$name"),
                                 shape = RoundedCornerShape(20.dp),
@@ -128,22 +131,22 @@ fun GuardianStudentFeePortalScreen(
                                 border = BorderStroke(1.dp, if (isSel) UdbhashRoyalBlue else UdbhashCardBorder)
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Icon(
                                         Icons.Rounded.FamilyRestroom,
                                         contentDescription = null,
-                                        tint = if (isSel) UdbhashWhiteText else UdbhashNavy,
-                                        modifier = Modifier.size(16.dp)
+                                        tint = if (isSel) UdbhashOnPrimary else UdbhashNavy,
+                                        modifier = Modifier.size(18.dp)
                                     )
                                     Text(
                                         text = name,
                                         fontFamily = BengaliFontFamily,
-                                        fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
-                                        fontSize = 12.sp,
-                                        color = if (isSel) UdbhashWhiteText else UdbhashNavy
+                                        fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 12.5.sp,
+                                        color = if (isSel) UdbhashOnPrimary else UdbhashNavy
                                     )
                                 }
                             }
@@ -247,7 +250,8 @@ fun GuardianStudentFeePortalScreen(
                                     "The due date for ${localizeMonthYear(overdueInvoice.monthYear)} fee has passed. Please clear your dues immediately."
                                 ),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp,
                                 color = UdbhashDangerRed
                             )
                         }
@@ -306,7 +310,7 @@ fun GuardianStudentFeePortalScreen(
                                 sectionName = invoice.sectionName,
                                 guardianMobile = invoice.guardianMobile,
                                 amountPaid = invoice.paidAmount,
-                                formattedDate = invoice.lastPaymentDate ?: "08-06-2026",
+                                formattedDate = invoice.lastPaymentDate.orEmpty(),
                                 remainingDueAfterPayment = invoice.dueAmount
                             )
                         viewModel.selectReceiptForView(tx)
@@ -400,7 +404,7 @@ private fun GuardianInvoiceItemCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text(tr("মোট প্রদেয় বকেয়া:", "Total Payable Due:"), fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashSlateText)
+                    Text(tr("মোট প্রদেয় বকেয়া:", "Total Payable Due:"), fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
                     Text(
                         text = "৳${String.format(Locale.US, "%,.0f", invoice.dueAmount)}",
                         fontFamily = BrandDisplayFontFamily,
@@ -416,11 +420,13 @@ private fun GuardianInvoiceItemCard(
                             onClick = { onViewReceiptClick(invoice.receiptIds.first()) },
                             shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(1.dp, UdbhashSuccessGreen),
-                            modifier = Modifier.testTag("btn_guardian_receipt_${invoice.invoiceId}")
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("btn_guardian_receipt_${invoice.invoiceId}")
                         ) {
-                            Icon(Icons.Rounded.Receipt, contentDescription = null, tint = UdbhashSuccessGreen, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Rounded.Receipt, contentDescription = null, tint = UdbhashSuccessGreen, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(tr("রিসিট", "Receipt"), fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashSuccessGreen)
+                            Text(tr("রিসিট", "Receipt"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = UdbhashSuccessGreen)
                         }
                     }
 
@@ -429,14 +435,16 @@ private fun GuardianInvoiceItemCard(
                             onClick = onPayNowClick,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = UdbhashRoyalBlue,
-                                contentColor = UdbhashWhiteText
+                                contentColor = UdbhashOnPrimary
                             ),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.testTag("btn_guardian_pay_now_${invoice.invoiceId}")
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("btn_guardian_pay_now_${invoice.invoiceId}")
                         ) {
-                            Icon(Icons.Rounded.Payment, contentDescription = null, tint = UdbhashWhiteText, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Rounded.Payment, contentDescription = null, tint = UdbhashOnPrimary, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(tr("অনলাইনে পে করুন", "Pay Online"), fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashWhiteText)
+                            Text(tr("অনলাইনে পে করুন", "Pay Online"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, color = UdbhashOnPrimary)
                         }
                     }
                 }

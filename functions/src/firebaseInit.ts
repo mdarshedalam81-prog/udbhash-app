@@ -1,4 +1,8 @@
 import * as admin from 'firebase-admin';
+import { getFirestore } from 'firebase-admin/firestore';
+
+const DEFAULT_FIRESTORE_DATABASE_ID =
+  'ai-studio-android-udbhash-ddecd992-5a86-4baf-8ebc-275e6801a43d';
 
 if (!admin.apps.length) {
   if (process.env.FIREBASE_SERVICE_ACCOUNT) {
@@ -23,7 +27,8 @@ export const getDb = (): FirebaseFirestore.Firestore => {
   if (!admin.apps.length) {
     throw new Error('Firebase Admin not initialized. Please set FIREBASE_SERVICE_ACCOUNT in Render Environment Variables.');
   }
-  return admin.firestore();
+  const databaseId = process.env.FIRESTORE_DATABASE_ID?.trim() || DEFAULT_FIRESTORE_DATABASE_ID;
+  return databaseId === '(default)' ? admin.firestore() : getFirestore(admin.app(), databaseId);
 };
 
 export const getAuth = (): admin.auth.Auth => {

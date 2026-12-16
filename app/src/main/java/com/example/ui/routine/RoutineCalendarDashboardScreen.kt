@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -76,8 +78,10 @@ import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashCyanBright
 import com.example.ui.theme.UdbhashDangerBg
 import com.example.ui.theme.UdbhashDangerRed
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashOnAccentDark
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -92,7 +96,7 @@ import com.example.ui.theme.tr
 
 @Composable
 fun RoutineCalendarDashboardScreen(
-    userRole: UserRole = UserRole.SCHOOL_ADMIN,
+    userRole: UserRole = UserRole.ADMIN,
     profile: SchoolUserProfile = SchoolUserProfile(
         fullName = "",
         schoolCode = "UD-101",
@@ -125,10 +129,16 @@ fun RoutineCalendarDashboardScreen(
             .testTag("routine_calendar_dashboard"),
         containerColor = UdbhashCanvas
     ) { padding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentAlignment = Alignment.TopCenter
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .widthIn(max = 720.dp)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -218,10 +228,11 @@ fun RoutineCalendarDashboardScreen(
                         .testTag("routine_loading_indicator"),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = UdbhashRoyalBlue)
+                    CircularProgressIndicator(color = UdbhashAccentInk)
                 }
-            } else if (userRole == UserRole.STAFF) {
+            } else if (!uiState.canViewRoutines) {
                 StaffReadOnlyCalendarView(
+                    userRole = userRole,
                     uiState = uiState,
                     onCategorySelected = viewModel::selectCalendarCategory
                 )
@@ -235,13 +246,15 @@ fun RoutineCalendarDashboardScreen(
                 ScrollableTabRow(
                     selectedTabIndex = selectedTab.coerceIn(0, adminTabs.lastIndex),
                     containerColor = UdbhashPureWhite,
-                    contentColor = UdbhashRoyalBlue,
+                    contentColor = UdbhashAccentInk,
                     edgePadding = 4.dp
                 ) {
                     adminTabs.forEachIndexed { idx, title ->
                         Tab(
                             selected = selectedTab == idx,
                             onClick = { selectedTab = idx },
+                            selectedContentColor = UdbhashAccentInk,
+                            unselectedContentColor = UdbhashSlateText,
                             text = {
                                 Text(
                                     text = title,
@@ -326,12 +339,14 @@ fun RoutineCalendarDashboardScreen(
                 TabRow(
                     selectedTabIndex = selectedTab.coerceIn(0, viewerTabs.lastIndex),
                     containerColor = UdbhashPureWhite,
-                    contentColor = UdbhashRoyalBlue
+                    contentColor = UdbhashAccentInk
                 ) {
                     viewerTabs.forEachIndexed { idx, title ->
                         Tab(
                             selected = selectedTab == idx,
                             onClick = { selectedTab = idx },
+                            selectedContentColor = UdbhashAccentInk,
+                            unselectedContentColor = UdbhashSlateText,
                             text = {
                                 Text(
                                     text = title,
@@ -369,6 +384,7 @@ fun RoutineCalendarDashboardScreen(
                     else -> RoutineNotificationsPanel(notifications = uiState.scopedNotifications)
                 }
             }
+        }
         }
     }
 
@@ -409,30 +425,26 @@ private fun RoutineCalendarHeader(
     onOpenPdf: (PdfExportResult) -> Unit
 ) {
     val titleText = when (userRole) {
-        UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> tr("ক্লাস রুটিন ও একাডেমিক ক্যালেন্ডার", "Class Routine & Academic Calendar")
-        UserRole.TEACHER -> tr("শিক্ষক রুটিন ও ক্যালেন্ডার", "Teacher Routine & Calendar")
-        UserRole.STUDENT -> tr("আমার ক্লাস রুটিন ও ক্যালেন্ডার", "My Class Routine & Calendar")
+        UserRole.ADMIN -> tr("ক্লাস রুটিন ও একাডেমিক ক্যালেন্ডার", "Class Routine & Academic Calendar")
+        UserRole.HEAD_TEACHER -> tr("প্রাতিষ্ঠানিক রুটিন ও ক্যালেন্ডার", "School Routine & Calendar")
+        UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> tr("শিক্ষক রুটিন ও ক্যালেন্ডার", "Teacher Routine & Calendar")
         UserRole.GUARDIAN -> tr("সন্তানের ক্লাস রুটিন ও ক্যালেন্ডার", "Child's Routine & Calendar")
-        UserRole.STAFF -> tr("প্রাতিষ্ঠানিক একাডেমিক ক্যালেন্ডার", "Institutional Academic Calendar")
+        UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> tr("প্রাতিষ্ঠানিক একাডেমিক ক্যালেন্ডার", "Institutional Academic Calendar")
     }
     val subText = when (userRole) {
-        UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> tr(
+        UserRole.ADMIN, UserRole.HEAD_TEACHER -> tr(
             "সাপ্তাহিক সময়সূচি, শিক্ষক-কক্ষ সংঘাত যাচাই ও PDF প্রকাশনা",
             "Weekly timetable, conflict detection & PDF export"
         )
-        UserRole.TEACHER -> tr(
+        UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> tr(
             "নির্ধারিত শ্রেণির ক্লাস সময়সূচি ও আজকের রুটিন",
             "Assigned class schedules and today's classes"
-        )
-        UserRole.STUDENT -> tr(
-            "শ্রেণি ও শাখাভিত্তিক সাপ্তাহিক রুটিন ও PDF ডাউনলোড",
-            "Class & section weekly routine and PDF download"
         )
         UserRole.GUARDIAN -> tr(
             "সন্তানদের ক্লাস রুটিন, ছুটির তালিকা ও রুটিন আপডেট",
             "Children's routines, holiday list & schedule updates"
         )
-        UserRole.STAFF -> tr(
+        UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> tr(
             "শুধুমাত্র অনুমোদিত ছুটির তালিকা ও প্রাতিষ্ঠানিক তারিখ",
             "Approved institutional holiday list and academic dates"
         )
@@ -464,8 +476,8 @@ private fun RoutineCalendarHeader(
                     Text(
                         text = subText,
                         fontFamily = BengaliFontFamily,
-                        fontSize = 11.sp,
-                        color = UdbhashWhiteText.copy(alpha = 0.78f)
+                        fontSize = 12.sp,
+                        color = UdbhashWhiteText.copy(alpha = 0.84f)
                     )
                 }
 
@@ -478,7 +490,9 @@ private fun RoutineCalendarHeader(
                             contentColor = UdbhashOnAccentDark
                         ),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.testTag("export_routine_pdf_button")
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("export_routine_pdf_button")
                     ) {
                         if (uiState.isExportingPdf) {
                             CircularProgressIndicator(
@@ -497,7 +511,7 @@ private fun RoutineCalendarHeader(
                                 text = "PDF",
                                 fontFamily = BrandDisplayFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
+                                fontSize = 12.5.sp
                             )
                         }
                     }
@@ -531,7 +545,7 @@ private fun RoutineCalendarHeader(
                             Text(
                                 text = pdf.fileName,
                                 fontFamily = BrandDisplayFontFamily,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = UdbhashWhiteText,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -567,6 +581,7 @@ private fun RoutineCalendarHeader(
 
 @Composable
 private fun StaffReadOnlyCalendarView(
+    userRole: UserRole,
     uiState: RoutineCalendarUiState,
     onCategorySelected: (com.example.model.CalendarEventCategory?) -> Unit
 ) {
@@ -588,12 +603,23 @@ private fun StaffReadOnlyCalendarView(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(Icons.Rounded.Security, contentDescription = null, tint = UdbhashRoyalBlue)
-                Text(
-                    text = tr(
+                Icon(Icons.Rounded.Security, contentDescription = null, tint = UdbhashAccentInk)
+                val infoMsg = when (userRole) {
+                    UserRole.SMC_MEMBER -> tr(
+                        "এসএমসি সদস্যদের জন্য অনুমোদিত একাডেমিক ক্যালেন্ডার ও ছুটির তালিকা দৃশ্যমান।",
+                        "SMC members have read-only access to the approved academic calendar and holiday list."
+                    )
+                    UserRole.EDUCATION_ENTHUSIAST -> tr(
+                        "পাবলিক একাডেমিক ক্যালেন্ডার ও ছুটির তালিকা দৃশ্যমান।",
+                        "Public academic calendar and holiday schedule."
+                    )
+                    else -> tr(
                         "কর্মচারীদের জন্য শুধুমাত্র অনুমোদিত একাডেমিক ক্যালেন্ডার ও ছুটির তালিকা দৃশ্যমান।",
                         "Staff members have read-only access to the approved academic calendar and holiday list."
-                    ),
+                    )
+                }
+                Text(
+                    text = infoMsg,
                     fontFamily = BengaliFontFamily,
                     fontSize = 12.sp,
                     color = UdbhashNavy
@@ -632,14 +658,12 @@ private fun AdminRoutineManagementContent(
             .distinct()
     }
     val classOptions = remember(uiState.classes, uiState.allRoutines) {
-        (listOf("ALL") + uiState.classes.map { it.className } + uiState.allRoutines.map { it.className } +
-            listOf("শ্রেণি ১০", "শ্রেণি ৯", "শ্রেণি ৮"))
+        (listOf("ALL") + uiState.classes.map { it.className } + uiState.allRoutines.map { it.className })
             .filter { it.isNotBlank() }
             .distinct()
     }
     val sectionOptions = remember(uiState.sections, uiState.allRoutines) {
-        (listOf("ALL") + uiState.sections.map { it.sectionName } + uiState.allRoutines.map { it.sectionName } +
-            listOf("শাখা ক", "শাখা খ"))
+        (listOf("ALL") + uiState.sections.map { it.sectionName } + uiState.allRoutines.map { it.sectionName })
             .filter { it.isNotBlank() }
             .distinct()
     }
@@ -684,8 +708,11 @@ private fun AdminRoutineManagementContent(
                             FilterChip(
                                 selected = uiState.selectedAcademicYear == yr,
                                 onClick = { onSelectYear(yr) },
-                                label = { Text(tr("বর্ষ $yr", "Year $yr"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
-                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f))
+                                label = { Text(tr("বর্ষ $yr", "Year $yr"), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                                    selectedLabelColor = UdbhashAccentInk
+                                )
                             )
                         }
                     }
@@ -703,10 +730,13 @@ private fun AdminRoutineManagementContent(
                                     Text(
                                         text = localizeClass(cls),
                                         fontFamily = BengaliFontFamily,
-                                        fontSize = 11.sp
+                                        fontSize = 12.sp
                                     )
                                 },
-                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f)),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                                    selectedLabelColor = UdbhashAccentInk
+                                ),
                                 modifier = Modifier.testTag("admin_filter_class_$cls")
                             )
                         }
@@ -725,10 +755,13 @@ private fun AdminRoutineManagementContent(
                                     Text(
                                         text = localizeSection(sec),
                                         fontFamily = BengaliFontFamily,
-                                        fontSize = 11.sp
+                                        fontSize = 12.sp
                                     )
                                 },
-                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = UdbhashCyan.copy(alpha = 0.16f)),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = UdbhashCyan.copy(alpha = 0.16f),
+                                    selectedLabelColor = UdbhashNavy
+                                ),
                                 modifier = Modifier.testTag("admin_filter_section_$sec")
                             )
                         }
@@ -745,27 +778,32 @@ private fun AdminRoutineManagementContent(
             ) {
                 Button(
                     onClick = onAddSlotClick,
-                    colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = UdbhashRoyalBlue,
+                        contentColor = UdbhashOnPrimary
+                    ),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = 48.dp)
                         .testTag("admin_add_routine_slot_button")
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(tr("নতুন স্লট", "New Slot"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold)
+                    Text(tr("নতুন স্লট", "New Slot"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
 
                 OutlinedButton(
                     onClick = onPublishAndNotifyClick,
                     enabled = !uiState.isSubmitting && uiState.scopedRoutines.isNotEmpty(),
-                    border = BorderStroke(1.dp, UdbhashRoyalBlue),
+                    border = BorderStroke(1.dp, UdbhashAccentInk),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = 48.dp)
                         .testTag("admin_publish_routine_button")
                 ) {
-                    Icon(Icons.Rounded.Publish, contentDescription = null, tint = UdbhashRoyalBlue, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Publish, contentDescription = null, tint = UdbhashAccentInk, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = if (uiState.draftSlotCountInScope > 0) {
@@ -775,7 +813,8 @@ private fun AdminRoutineManagementContent(
                         },
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        color = UdbhashRoyalBlue
+                        fontSize = 13.sp,
+                        color = UdbhashAccentInk
                     )
                 }
             }
@@ -859,7 +898,7 @@ private fun RoleScopedRoutineViewerContent(
         // Role Context Card
         item {
             when (userRole) {
-                UserRole.TEACHER -> {
+                UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -874,7 +913,7 @@ private fun RoleScopedRoutineViewerContent(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(Icons.Rounded.School, contentDescription = null, tint = UdbhashRoyalBlue)
+                            Icon(Icons.Rounded.School, contentDescription = null, tint = UdbhashAccentInk)
                             Column {
                                 Text(
                                     text = tr("শিক্ষক: ${uiState.profile.fullName}", "Teacher: ${uiState.profile.fullName}"),
@@ -897,56 +936,6 @@ private fun RoleScopedRoutineViewerContent(
                     }
                 }
 
-                UserRole.STUDENT -> {
-                    val st = uiState.enrolledStudent
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("student_routine_context_card"),
-                        shape = RoundedCornerShape(14.dp),
-                        color = UdbhashPureWhite,
-                        border = BorderStroke(1.dp, UdbhashCardBorder),
-                        shadowElevation = 2.dp
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = if (st != null) {
-                                    tr(
-                                        "ভর্তিকৃত শ্রেণি: ${st.className} (${st.section}) • রোল: ${st.rollNumber}",
-                                        "Enrolled Class: ${localizeClass(st.className)} (${localizeSection(st.section)}) • Roll: ${st.rollNumber}"
-                                    )
-                                } else {
-                                    tr("শিক্ষার্থী নিবন্ধন তথ্য পাওয়া যায়নি", "Student enrollment record not found")
-                                },
-                                fontFamily = BengaliFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = UdbhashNavy
-                            )
-                            Text(
-                                text = if (st != null) {
-                                    tr(
-                                        "আইডি: ${st.studentId} • শিক্ষাবর্ষ: ${st.academicYear}",
-                                        "ID: ${st.studentId} • Session: ${st.academicYear}"
-                                    )
-                                } else {
-                                    val fallbackId = uiState.profile.studentOrStaffId ?: uiState.profile.fullName
-                                    tr(
-                                        "অনুগ্রহ করে স্কুল অফিসে আপনার শিক্ষার্থী আইডি ($fallbackId) যাচাই করুন।",
-                                        "Please verify your student ID ($fallbackId) with the school office."
-                                    )
-                                },
-                                fontFamily = BengaliFontFamily,
-                                fontSize = 12.sp,
-                                color = UdbhashSlateText
-                            )
-                        }
-                    }
-                }
-
                 UserRole.GUARDIAN -> {
                     Surface(
                         modifier = Modifier
@@ -965,7 +954,7 @@ private fun RoleScopedRoutineViewerContent(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Rounded.ChildCare, contentDescription = null, tint = UdbhashRoyalBlue)
+                                Icon(Icons.Rounded.ChildCare, contentDescription = null, tint = UdbhashAccentInk)
                                 Text(
                                     text = tr(
                                         "সংযুক্ত সন্তান নির্বাচন করুন (${uiState.linkedChildren.size})",
@@ -1006,7 +995,8 @@ private fun RoleScopedRoutineViewerContent(
                                                 )
                                             },
                                             colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                                                selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                                                selectedLabelColor = UdbhashAccentInk
                                             ),
                                             modifier = Modifier.testTag("guardian_child_chip_$idx")
                                         )
@@ -1036,7 +1026,7 @@ private fun RoleScopedRoutineViewerContent(
             item {
                 WeeklyTimetableMatrix(
                     slots = uiState.scopedRoutines,
-                    showClassSectionLabel = userRole == UserRole.TEACHER,
+                    showClassSectionLabel = userRole == UserRole.CLASS_TEACHER || userRole == UserRole.SUBJECT_TEACHER,
                     canEdit = false,
                     onEditSlot = {},
                     onDeleteSlot = {}
@@ -1063,7 +1053,7 @@ private fun RoleScopedRoutineViewerContent(
                 items(dayFilteredSlots, key = { it.id.ifBlank { "${it.weekday}_${it.periodOrder}_${it.className}" } }) { slot ->
                     RoutineSlotCard(
                         slot = slot,
-                        showClassSectionLabel = userRole == UserRole.TEACHER,
+                        showClassSectionLabel = userRole == UserRole.CLASS_TEACHER || userRole == UserRole.SUBJECT_TEACHER,
                         canEdit = false,
                         onEdit = {},
                         onDelete = {}
@@ -1089,8 +1079,11 @@ private fun WeekdayFilterStrip(
         FilterChip(
             selected = selectedWeekday == "ALL",
             onClick = { onSelectWeekday("ALL") },
-            label = { Text(tr("সকল বার", "All Days"), fontFamily = BengaliFontFamily, fontSize = 11.sp) },
-            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f)),
+            label = { Text(tr("সকল বার", "All Days"), fontFamily = BengaliFontFamily, fontSize = 12.sp) },
+            colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                selectedLabelColor = UdbhashAccentInk
+            ),
             modifier = Modifier.testTag("weekday_filter_ALL")
         )
         UdbhashRoutineScheduleConstants.WEEKDAYS_BN.forEach { day ->
@@ -1101,10 +1094,13 @@ private fun WeekdayFilterStrip(
                     Text(
                         UdbhashRoutineScheduleConstants.localizeWeekday(day, isBn),
                         fontFamily = BengaliFontFamily,
-                        fontSize = 11.sp
+                        fontSize = 12.sp
                     )
                 },
-                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f)),
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                    selectedLabelColor = UdbhashAccentInk
+                ),
                 modifier = Modifier.testTag("weekday_filter_$day")
             )
         }

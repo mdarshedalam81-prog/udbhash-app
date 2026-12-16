@@ -80,11 +80,17 @@ class EndToEndStartupUiRobolectricTest {
     }
 
     private class FakeUserRepo(
-        initialProfile: SchoolUserProfile? = null
+        initialProfile: SchoolUserProfile? = null,
+        private val emailLoginGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null,
+        private val emailLoginResult: Result<Unit> = Result.success(Unit)
     ) : SchoolUserRepository {
         val profileFlow = MutableStateFlow(initialProfile)
         override fun authStateFlow(): Flow<FirebaseUser?> = flowOf(null)
         override fun currentFirebaseUser(): FirebaseUser? = null
+        override suspend fun signInWithEmailAndPassword(email: String, password: String): Result<Unit> {
+            emailLoginGate?.await()
+            return emailLoginResult
+        }
         override suspend fun signInWithGoogleIdToken(idToken: String): Result<Unit> = Result.success(Unit)
         override suspend fun signInWithCustomToken(customToken: String): Result<Unit> = Result.success(Unit)
         override fun observeUserProfile(userId: String): Flow<SchoolUserProfile?> = profileFlow
@@ -96,26 +102,6 @@ class EndToEndStartupUiRobolectricTest {
         ): Result<Unit> = Result.success(Unit)
 
         override suspend fun signOut(credentialManager: CredentialManager) {}
-    }
-
-    private class FakeInvalidCredentialServerClient : SchoolServerAuthClient {
-        override fun isServerEndpointConfigured(): Boolean = true
-        override suspend fun loginWithCredentials(identifier: String, password: String): ServerAuthOutcome =
-            ServerAuthOutcome.Failure("আইডি অথবা পাসওয়ার্ড সঠিক নয়।")
-
-        override suspend fun submitRegistration(
-            fullName: String,
-            schoolCode: String,
-            mobileNumber: String,
-            password: String,
-            role: PublicAccountRole
-        ): ServerRegistrationOutcome = ServerRegistrationOutcome.SubmittedPending("Submitted")
-
-        override suspend fun requestPasswordReset(
-            identifier: String,
-            schoolCode: String,
-            mobileNumber: String
-        ): ServerPasswordResetOutcome = ServerPasswordResetOutcome.Submitted("Sent")
     }
 
     private fun saveScreenshotIfSupported(name: String, hostView: View? = null) {
@@ -343,10 +329,10 @@ class EndToEndStartupUiRobolectricTest {
 
     @Test
     @Config(qualifiers = "w390dp-h844dp-xxhdpi")
-    fun `test 3a production default login screen displays google sign in without server credential inputs`() {
+    fun `test 3a production default login screen displays email password inputs and google sign in`() {
         val prodVm = AuthViewModel(
             FakeUserRepo(),
-            RetrofitSchoolServerAuthClient(baseUrl = ""),
+            null,
             FakeAuthPrefs(),
             InMemoryPendingRegistrationDraftStore()
         )
@@ -356,38 +342,25 @@ class EndToEndStartupUiRobolectricTest {
             }
         }
         composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("login_identifier_input").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("login_password_input").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("login_google_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("login_create_account_button").performScrollTo().assertIsDisplayed()
-        assertEquals(0, composeTestRule.onAllNodesWithTag("login_identifier_input").fetchSemanticsNodes().size)
-        assertEquals(0, composeTestRule.onAllNodesWithTag("login_password_input").fetchSemanticsNodes().size)
     }
 
     @Test
     @Config(qualifiers = "w390dp-h844dp-xxhdpi")
-    fun `test 3b server login screen validates empty fields shows loading indicator and readable error`() {
+    fun `test 3b firebase email login screen validates empty fields shows loading indicator and readable error`() {
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
-        val gatedClient = object : SchoolServerAuthClient {
-            override fun isServerEndpointConfigured(): Boolean = true
-            override suspend fun loginWithCredentials(identifier: String, password: String): ServerAuthOutcome {
-                gate.await()
-                return ServerAuthOutcome.Failure("আইডি অথবা পাসওয়ার্ড সঠিক নয়।")
-            }
-            override suspend fun submitRegistration(
-                fullName: String,
-                schoolCode: String,
-                mobileNumber: String,
-                password: String,
-                role: PublicAccountRole
-            ): ServerRegistrationOutcome = ServerRegistrationOutcome.SubmittedPending("Submitted")
-            override suspend fun requestPasswordReset(
-                identifier: String,
-                schoolCode: String,
-                mobileNumber: String
-            ): ServerPasswordResetOutcome = ServerPasswordResetOutcome.Submitted("Sent")
-        }
-        val serverVm = AuthViewModel(
-            FakeUserRepo(),
-            gatedClient,
+        val gatedRepo = FakeUserRepo(
+            emailLoginGate = gate,
+            emailLoginResult = Result.failure(
+                com.google.firebase.auth.FirebaseAuthException("ERROR_WRONG_PASSWORD", "Invalid password")
+            )
+        )
+        val authVm = AuthViewModel(
+            gatedRepo,
+            null,
             FakeAuthPrefs(),
             InMemoryPendingRegistrationDraftStore()
         )
@@ -395,7 +368,7 @@ class EndToEndStartupUiRobolectricTest {
         composeTestRule.setContent {
             hostView = LocalView.current
             MyApplicationTheme {
-                AuthFlowScreen(viewModel = serverVm, enableAutoSignIn = false)
+                AuthFlowScreen(viewModel = authVm, enableAutoSignIn = false)
             }
         }
         composeTestRule.waitForIdle()
@@ -410,13 +383,13 @@ class EndToEndStartupUiRobolectricTest {
         composeTestRule.onNodeWithTag("login_identifier_input_error").assertIsDisplayed()
         composeTestRule.onNodeWithTag("login_password_input_error").assertIsDisplayed()
 
-        composeTestRule.onNodeWithTag("login_identifier_input").performScrollTo().performTextInput("STU-9999")
+        composeTestRule.onNodeWithTag("login_identifier_input").performScrollTo().performTextInput("student@udbhash.edu")
         composeTestRule.onNodeWithTag("login_password_input").performScrollTo().performTextInput("InvalidPass1")
         composeTestRule.onNodeWithTag("login_submit_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
 
-        // While server auth request is in flight, button is disabled and loading indicator is shown
-        assertTrue(serverVm.uiState.value.login.isLoading)
+        // While Firebase auth request is in flight, button is disabled and loading indicator is shown
+        assertTrue(authVm.uiState.value.login.isLoading)
         composeTestRule.onNodeWithTag("login_submit_button").assertIsNotEnabled()
         gate.complete(Unit)
 
@@ -540,27 +513,29 @@ class EndToEndStartupUiRobolectricTest {
 
     @Test
     @Config(qualifiers = "w390dp-h844dp-xxhdpi")
-    fun `test 5b session gate routes all six approved roles to corresponding role dashboard`() {
+    fun `test 5b session gate routes all eight approved roles to corresponding role dashboard`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         if (FirebaseApp.getApps(context).isEmpty()) {
             FirebaseApp.initializeApp(context)
         }
 
         val roleTags = listOf(
-            "SUPER_ADMIN" to "active_dashboard_SUPER_ADMIN",
-            "SCHOOL_ADMIN" to "active_dashboard_SCHOOL_ADMIN",
-            "TEACHER" to "active_dashboard_TEACHER",
-            "STUDENT" to "active_dashboard_STUDENT",
+            "ADMIN" to "active_dashboard_ADMIN",
+            "HEAD_TEACHER" to "active_dashboard_HEAD_TEACHER",
+            "CLASS_TEACHER" to "active_dashboard_TEACHER",
+            "SUBJECT_TEACHER" to "active_dashboard_TEACHER",
+            "STAFF" to "active_dashboard_STAFF",
+            "SMC_MEMBER" to "active_dashboard_SMC_MEMBER",
             "GUARDIAN" to "active_dashboard_GUARDIAN",
-            "STAFF" to "active_dashboard_STAFF"
+            "EDUCATION_ENTHUSIAST" to "active_dashboard_EDUCATION_ENTHUSIAST"
         )
         val profileFlow = MutableStateFlow(
             SchoolUserProfile(
                 userId = "role_test_uid",
-                fullName = "Test SUPER_ADMIN",
+                fullName = "Test ADMIN",
                 schoolCode = "SCH-DHK-001",
                 mobileNumber = "01700000000",
-                role = "SUPER_ADMIN",
+                role = "ADMIN",
                 accountStatus = "APPROVED"
             )
         )

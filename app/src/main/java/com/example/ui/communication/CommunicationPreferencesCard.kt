@@ -36,9 +36,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.messaging.UdbhashNotificationManager
 import com.example.model.NotificationPreferencesState
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashMutedText
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.tr
@@ -75,7 +77,7 @@ fun CommunicationPreferencesCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Filled.NotificationsActive, contentDescription = null, tint = UdbhashRoyalBlue)
+                Icon(Icons.Filled.NotificationsActive, contentDescription = null, tint = UdbhashAccentInk)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = tr("বিজ্ঞপ্তি ও পুশ পছন্দসমূহ", "Notification & Push Preferences"),
@@ -101,7 +103,7 @@ fun CommunicationPreferencesCard(
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
                         .testTag("prefs_request_notification_permission"),
-                    colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue)
+                    colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue, contentColor = UdbhashOnPrimary)
                 ) {
                     Text(tr("অ্যান্ড্রয়েড নোটিফিকেশন অনুমতি চালু করুন", "Enable Android Notification Permission"))
                 }

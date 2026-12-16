@@ -59,49 +59,9 @@ jobs:
                 printf '%s' "$GOOGLE_SERVICES_JSON_SECRET" | base64 -d > app/google-services.json
               fi
               echo "Wrote app/google-services.json from GOOGLE_SERVICES_JSON secret"
-            else
-              echo "Generating fallback google-services.json for CI build automatically..."
-              cat << 'EOF' > app/google-services.json
-{
-  "project_info": {
-    "project_number": "545332274298",
-    "firebase_url": "https://gen-lang-client-0950545270-default-rtdb.firebaseio.com",
-    "project_id": "gen-lang-client-0950545270",
-    "storage_bucket": "gen-lang-client-0950545270.firebasestorage.app"
-  },
-  "client": [
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:545332274298:android:d37d7c6f4d141b005cc7c3",
-        "android_client_info": {
-          "package_name": "com.aistudio.udbhash.kxmpzq"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "545332274298-fad828ufdpruk6okaj4mnhpgr5la426h.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.aistudio.udbhash.kxmpzq",
-            "certificate_hash": "0e552e273a1a5e4cfa9abb7d3df39b296b56f255"
-          }
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyDBSev-HbC1C-AxJVvdvUHJSUN7Ta_7fVs"
-        }
-      ],
-      "services": {
-        "appinvite_service": {}
-      }
-    }
-  ],
-  "configuration_version": "1"
-}
-EOF
-              echo "Generated app/google-services.json successfully for CI build."
-            fi
+            else:
+              echo "::error::google-services.json is missing in both app/ and project root, and GOOGLE_SERVICES_JSON secret is not set."
+              exit 1
           fi
 
           python3 - <<'PY'

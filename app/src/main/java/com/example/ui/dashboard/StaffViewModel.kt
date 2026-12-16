@@ -70,13 +70,24 @@ data class StaffDashboardUiState(
 class StaffViewModel(
     private val staffRepository: StaffRepository,
     private val userId: String,
-    private val staffFullName: String
+    private val staffFullName: String,
+    private val autoLoad: Boolean = true
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(StaffDashboardUiState())
     val uiState: StateFlow<StaffDashboardUiState> = _uiState.asStateFlow()
 
+    private var hasLoaded: Boolean = false
+
     init {
+        if (autoLoad) {
+            ensureLoaded()
+        }
+    }
+
+    fun ensureLoaded() {
+        if (hasLoaded) return
+        hasLoaded = true
         loadData()
     }
 
@@ -248,11 +259,12 @@ class StaffViewModel(
     class Factory(
         private val staffRepository: StaffRepository,
         private val userId: String,
-        private val staffFullName: String
+        private val staffFullName: String,
+        private val autoLoad: Boolean = true
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return StaffViewModel(staffRepository, userId, staffFullName) as T
+            return StaffViewModel(staffRepository, userId, staffFullName, autoLoad) as T
         }
     }
 }

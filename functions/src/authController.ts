@@ -37,11 +37,26 @@ export async function handleLogin(req: Request, res: Response) {
         if (!idQuerySnap.empty) {
           userDoc = idQuerySnap.docs[0];
           uid = userDoc.id;
+        } else {
+          const staffIdQuerySnap = await db.collection('users')
+            .where('studentOrStaffId', '==', trimmedId)
+            .limit(1)
+            .get();
+
+          if (!staffIdQuerySnap.empty) {
+            userDoc = staffIdQuerySnap.docs[0];
+            uid = userDoc.id;
+          }
         }
       }
     }
 
     if (!userDoc || !userDoc.exists) {
+      if (trimmedId.includes('@')) {
+        return res.status(401).json({
+          message: 'গুগল (Gmail) অ্যাকাউন্ট দিয়ে প্রবেশ করতে নিচের "গুগল দিয়ে প্রবেশ করুন" বাটন ব্যবহার করুন।'
+        });
+      }
       return res.status(401).json({ message: 'আইডি অথবা পাসওয়ার্ড সঠিক নয়।' });
     }
 
@@ -57,10 +72,10 @@ export async function handleLogin(req: Request, res: Response) {
       return res.status(401).json({ message: 'আইডি অথবা পাসওয়ার্ড সঠিক নয়।' });
     }
 
-    const approvalStatus = userData.approvalStatus || 'PENDING';
-    if (approvalStatus !== 'APPROVED') {
-      const msg = approvalStatus === 'REJECTED'
-        ? 'আপনার অ্যাকাউন্টটি অনুমোদিত হয়নি (Rejected)।'
+    const accountStatus = userData.accountStatus || userData.approvalStatus || 'PENDING';
+    if (accountStatus !== 'APPROVED') {
+      const msg = accountStatus === 'REJECTED' || accountStatus === 'SUSPENDED'
+        ? 'আপনার অ্যাকাউন্টটি অনুমোদিত হয়নি বা স্থগিত করা হয়েছে।'
         : 'আপনার অ্যাকাউন্ট এখনো বিদ্যালয় প্রশাসনের অনুমোদনের অপেক্ষায় রয়েছে।';
       return res.status(403).json({ message: msg });
     }
@@ -74,7 +89,7 @@ export async function handleLogin(req: Request, res: Response) {
 
     return res.status(200).json({
       firebaseCustomToken,
-      accountStatus: approvalStatus,
+      accountStatus,
       role: role,
       message: 'লগইন সফল হয়েছে।'
     });
@@ -90,9 +105,10 @@ export async function handleRegister(req: Request, res: Response) {
     const { fullName, schoolCode, mobileNumber, password, role } = req.body;
     const trimmedMobile = mobileNumber.trim();
     const trimmedSchool = schoolCode.trim();
+    const trimmedName = fullName.trim();
     const assignedRole = (role || 'STUDENT').toUpperCase();
 
-    if (assignedRole === 'SUPER_ADMIN' || assignedRole === 'SCHOOL_ADMIN') {
+    if (assignedRole === 'SUPER_ADMIN' || assignedRole === 'SCHOOL_ADMIN' || assignedRole === 'ADMIN') {
       return res.status(403).json({ message: 'এই রোলটি সরাসরি নিবন্ধন করা যাবে না।' });
     }
 
@@ -108,7 +124,7 @@ export async function handleRegister(req: Request, res: Response) {
     const passwordHash = await hashPassword(password);
 
     const userRecord = await auth.createUser({
-      displayName: fullName.trim(),
+      displayName: trimmedName,
       password: password
     });
 
@@ -117,18 +133,32 @@ export async function handleRegister(req: Request, res: Response) {
     try {
       await db.runTransaction(async (transaction) => {
         const docRef = db.collection('users').doc(uid);
+        const reqRef = db.collection('registrationRequests').doc(uid);
         const doc = await transaction.get(docRef);
         if (doc.exists) {
           throw new Error('USER_EXISTS');
         }
+        const now = admin.firestore.FieldValue.serverTimestamp();
         transaction.set(docRef, {
-          fullName: fullName.trim(),
+          userId: uid,
+          fullName: trimmedName,
           schoolCode: trimmedSchool,
           mobileNumber: trimmedMobile,
           passwordHash: passwordHash,
           role: assignedRole,
-          approvalStatus: 'PENDING',
-          createdAt: admin.firestore.FieldValue.serverTimestamp()
+          accountStatus: 'PENDING',
+          createdAt: now,
+          updatedAt: now
+        });
+        transaction.set(reqRef, {
+          userId: uid,
+          fullName: trimmedName,
+          schoolCode: trimmedSchool,
+          mobileNumber: trimmedMobile,
+          role: assignedRole,
+          status: 'PENDING',
+          createdAt: now,
+          updatedAt: now
         });
       });
     } catch (txError) {

@@ -6,15 +6,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Apartment
-import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.LockReset
-import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -23,7 +22,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -33,29 +39,35 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.BengaliFontFamily
-import com.example.ui.theme.UdbhashBlue
-import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashOnPrimary
-import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
-import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.localizedString
 
 @Composable
 fun ForgotPasswordScreen(
     state: ForgotPasswordFormState,
-    onIdentifierChange: (String) -> Unit,
-    onSchoolCodeChange: (String) -> Unit,
-    onMobileChange: (String) -> Unit,
+    onEmailChange: (String) -> Unit,
     onSubmitClick: () -> Unit,
     onBackToLogin: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
+    val scrollState = rememberScrollState()
+    var bannerOffsetY by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(state.errorMessage, state.successMessage) {
+        if ((state.errorMessage != null || state.successMessage != null) && bannerOffsetY > 0) {
+            scrollState.animateScrollTo((bannerOffsetY - 40).coerceAtLeast(0))
+        }
+    }
 
     BackHandler(onBack = onBackToLogin)
 
-    UdbhashAuthScaffold(modifier = modifier.testTag("forgot_password_screen")) {
+    UdbhashAuthScaffold(
+        modifier = modifier.testTag("forgot_password_screen"),
+        scrollState = scrollState
+    ) {
         UdbhashAuthBrandHeader(
             title = localizedString(id = R.string.forgot_title),
             subtitle = localizedString(id = R.string.forgot_subtitle)
@@ -64,46 +76,15 @@ fun ForgotPasswordScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         UdbhashTextField(
-            value = state.identifier,
-            onValueChange = onIdentifierChange,
+            value = state.email,
+            onValueChange = onEmailChange,
             label = localizedString(id = R.string.login_identifier_label),
-            leadingIcon = Icons.Rounded.Badge,
-            errorText = state.identifierError,
+            placeholder = localizedString(id = R.string.login_identifier_hint),
+            leadingIcon = Icons.Rounded.Email,
+            errorText = state.emailError,
             testTag = "forgot_identifier_input",
             keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Text,
-                imeAction = ImeAction.Next
-            ),
-            enabled = !state.isLoading
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        UdbhashTextField(
-            value = state.schoolCode,
-            onValueChange = onSchoolCodeChange,
-            label = localizedString(id = R.string.signup_school_code_label),
-            leadingIcon = Icons.Rounded.Apartment,
-            errorText = state.schoolCodeError,
-            testTag = "forgot_school_code_input",
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Text,
-                imeAction = ImeAction.Next
-            ),
-            enabled = !state.isLoading
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        UdbhashTextField(
-            value = state.mobileNumber,
-            onValueChange = onMobileChange,
-            label = localizedString(id = R.string.signup_mobile_label),
-            leadingIcon = Icons.Rounded.PhoneAndroid,
-            errorText = state.mobileError,
-            testTag = "forgot_mobile_input",
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Phone,
+                keyboardType = KeyboardType.Email,
                 imeAction = ImeAction.Done
             ),
             keyboardActions = KeyboardActions(
@@ -120,7 +101,9 @@ fun ForgotPasswordScreen(
             UdbhashStatusBanner(
                 message = error,
                 tone = BannerTone.ERROR,
-                modifier = Modifier.testTag("forgot_error_banner")
+                modifier = Modifier
+                    .testTag("forgot_error_banner")
+                    .onGloballyPositioned { bannerOffsetY = it.positionInParent().y.toInt() }
             )
         }
 
@@ -129,7 +112,9 @@ fun ForgotPasswordScreen(
             UdbhashStatusBanner(
                 message = success,
                 tone = BannerTone.SUCCESS,
-                modifier = Modifier.testTag("forgot_success_banner")
+                modifier = Modifier
+                    .testTag("forgot_success_banner")
+                    .onGloballyPositioned { bannerOffsetY = it.positionInParent().y.toInt() }
             )
         }
 
@@ -188,7 +173,7 @@ fun ForgotPasswordScreen(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = null,
-                tint = UdbhashBlue,
+                tint = UdbhashAccentInk,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
@@ -197,7 +182,7 @@ fun ForgotPasswordScreen(
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
-                color = UdbhashBlue
+                color = UdbhashAccentInk
             )
         }
     }

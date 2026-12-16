@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -52,14 +53,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.model.AccountStatus
 import com.example.model.SchoolUserProfile
 import com.example.model.UserRole
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.SettingsLanguageSelectorCard
 import com.example.ui.theme.SettingsThemeSelectorCard
+import com.example.ui.theme.UdbhashAccentInk
+import com.example.ui.theme.UdbhashActionDanger
 import com.example.ui.theme.UdbhashBrandDark
 import com.example.ui.theme.UdbhashBrandDivider
 import com.example.ui.theme.UdbhashCardBorder
@@ -67,10 +72,10 @@ import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashCyanBright
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashSuccessGreen
+import com.example.ui.theme.UdbhashWarningAmber
 import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.tr
 
@@ -79,16 +84,31 @@ fun ProfileScreen(
     profile: SchoolUserProfile,
     modifier: Modifier = Modifier
 ) {
+    val statusLabel = when (profile.resolvedStatus) {
+        AccountStatus.APPROVED -> tr("অনুমোদিত ও সক্রিয়", "Approved & Active")
+        AccountStatus.PENDING -> tr("অনুমোদনের অপেক্ষায়", "Pending Approval")
+        AccountStatus.REJECTED -> tr("প্রত্যাখ্যাত", "Rejected")
+        AccountStatus.SUSPENDED -> tr("স্থগিত", "Suspended")
+    }
+    val statusColor = when (profile.resolvedStatus) {
+        AccountStatus.APPROVED -> UdbhashSuccessGreen
+        AccountStatus.PENDING -> UdbhashWarningAmber
+        AccountStatus.REJECTED, AccountStatus.SUSPENDED -> UdbhashActionDanger
+    }
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .testTag("nav_screen_profile"),
+        horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 720.dp),
                 shape = RoundedCornerShape(16.dp),
                 color = UdbhashBrandDark,
                 border = BorderStroke(1.dp, UdbhashBrandDivider)
@@ -134,7 +154,7 @@ fun ProfileScreen(
                                     "School Code: ${profile.schoolCode}"
                                 ),
                                 fontFamily = BengaliFontFamily,
-                                fontSize = 11.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = UdbhashWhiteText.copy(alpha = 0.92f)
                             )
@@ -146,7 +166,9 @@ fun ProfileScreen(
 
         item {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 720.dp),
                 shape = RoundedCornerShape(16.dp),
                 color = UdbhashPureWhite,
                 border = BorderStroke(1.dp, UdbhashCardBorder),
@@ -162,20 +184,25 @@ fun ProfileScreen(
                     )
                     ProfileDataRow(
                         label = tr("আইডি নম্বর", "ID Number"),
-                        value = profile.studentOrStaffId ?: profile.userId.take(10).uppercase()
+                        value = profile.studentOrStaffId ?: profile.userId.take(10).uppercase().ifBlank { tr("প্রযোজ্য নয়", "N/A") }
                     )
+                    HorizontalDivider(color = UdbhashCardBorder)
                     ProfileDataRow(
                         label = tr("মোবাইল নম্বর", "Mobile Number"),
-                        value = profile.mobileNumber.ifBlank { tr("০১৭XXXXXXXX", "017XXXXXXXX") }
+                        value = profile.mobileNumber.ifBlank { tr("প্রদত্ত নয়", "Not provided") }
                     )
+                    HorizontalDivider(color = UdbhashCardBorder)
                     ProfileDataRow(
                         label = tr("অ্যাকাউন্ট অবস্থা", "Account Status"),
-                        value = tr("অনুমোদিত ও সক্রিয়", "Approved & Active"),
-                        valueColor = UdbhashSuccessGreen
+                        value = statusLabel,
+                        valueColor = statusColor
                     )
+                    HorizontalDivider(color = UdbhashCardBorder)
                     ProfileDataRow(
                         label = tr("পদবী / বিভাগ", "Designation / Dept"),
-                        value = profile.designation ?: profile.department ?: tr("সাধারণ শাখা", "General Branch")
+                        value = profile.designation?.takeIf { it.isNotBlank() }
+                            ?: profile.department?.takeIf { it.isNotBlank() }
+                            ?: tr(profile.resolvedRole.titleBn, profile.resolvedRole.titleEn)
                     )
                 }
             }
@@ -187,11 +214,25 @@ fun ProfileScreen(
 private fun ProfileDataRow(label: String, value: String, valueColor: Color = UdbhashNavy) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = label, fontFamily = BengaliFontFamily, fontSize = 13.sp, color = UdbhashSlateText)
-        Text(text = value, fontFamily = BengaliFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = valueColor)
+        Text(
+            text = label,
+            fontFamily = BengaliFontFamily,
+            fontSize = 13.5.sp,
+            color = UdbhashSlateText,
+            modifier = Modifier.weight(0.45f)
+        )
+        Text(
+            text = value,
+            fontFamily = BengaliFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.5.sp,
+            color = valueColor,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(0.55f)
+        )
     }
 }
 
@@ -259,12 +300,15 @@ fun HelpSupportScreen(
         modifier = modifier
             .fillMaxSize()
             .testTag("nav_screen_help_support"),
+        horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 720.dp),
                 shape = RoundedCornerShape(16.dp),
                 color = UdbhashPureWhite,
                 border = BorderStroke(1.dp, UdbhashCardBorder),
@@ -272,7 +316,7 @@ fun HelpSupportScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.AutoMirrored.Rounded.Help, contentDescription = null, tint = UdbhashRoyalBlue)
+                        Icon(Icons.AutoMirrored.Rounded.Help, contentDescription = null, tint = UdbhashAccentInk)
                         Text(
                             text = tr("উদ্ভাস হেল্পডেস্ক ও গ্রাহক সহায়তা", "Udbhash Helpdesk & Customer Support"),
                             fontFamily = BengaliFontFamily,
@@ -299,16 +343,16 @@ fun HelpSupportScreen(
                                 "Hotline: +880 9612-UDBHASH (9:00 AM - 5:00 PM)"
                             ),
                             fontFamily = BengaliFontFamily,
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             color = UdbhashNavy
                         )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Rounded.Email, contentDescription = null, tint = UdbhashRoyalBlue, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Email, contentDescription = null, tint = UdbhashAccentInk, modifier = Modifier.size(16.dp))
                         Text(
                             text = tr("ইমেইল: support@udbhash.school", "Email: support@udbhash.school"),
                             fontFamily = BengaliFontFamily,
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             color = UdbhashNavy
                         )
                     }
@@ -338,6 +382,7 @@ fun SettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .testTag("nav_screen_settings"),
+        horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -346,23 +391,27 @@ fun SettingsScreen(
                 text = tr("অ্যাপ ও অ্যাকাউন্ট সেটিংস", "App & Account Settings"),
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 17.sp,
-                color = UdbhashNavy
+                fontSize = 18.sp,
+                color = UdbhashNavy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 720.dp)
             )
         }
 
         item {
-            SettingsThemeSelectorCard()
+            SettingsThemeSelectorCard(modifier = Modifier.widthIn(max = 720.dp))
         }
 
         item {
-            SettingsLanguageSelectorCard()
+            SettingsLanguageSelectorCard(modifier = Modifier.widthIn(max = 720.dp))
         }
 
         item {
             com.example.ui.communication.CommunicationPreferencesCard(
                 preferences = state.notificationPreferences,
-                onUpdatePreferences = resolvedViewModel::updateNotificationPreferences
+                onUpdatePreferences = resolvedViewModel::updateNotificationPreferences,
+                modifier = Modifier.widthIn(max = 720.dp)
             )
         }
     }

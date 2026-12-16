@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -54,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.HomeworkFileScope
@@ -65,19 +68,22 @@ import com.example.model.SubjectRecord
 import com.example.model.UserRole
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashMutedText
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSuccessGreen
-import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.isBengali
 import com.example.ui.theme.localizeClass
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 import kotlinx.coroutines.launch
 
 @Composable
@@ -87,9 +93,13 @@ fun DigitalLearningMaterialsTab(
     modifier: Modifier = Modifier
 ) {
     val isBn = isBengali()
-    val canUpload = uiState.userRole == UserRole.TEACHER ||
-        uiState.userRole == UserRole.SCHOOL_ADMIN ||
-        uiState.userRole == UserRole.SUPER_ADMIN
+    val isTeacherRole = uiState.userRole == UserRole.CLASS_TEACHER || uiState.userRole == UserRole.SUBJECT_TEACHER
+    val canUpload = uiState.userRole in listOf(
+        UserRole.ADMIN,
+        UserRole.HEAD_TEACHER,
+        UserRole.CLASS_TEACHER,
+        UserRole.SUBJECT_TEACHER
+    )
     var showUploadDialog by remember { mutableStateOf(false) }
 
     val otherChaptersLabel = tr("অন্যান্য অধ্যায়", "Other Chapters")
@@ -122,11 +132,15 @@ fun DigitalLearningMaterialsTab(
             OutlinedTextField(
                 value = uiState.materialSearchQuery,
                 onValueChange = viewModel::updateMaterialSearchQuery,
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = UdbhashRoyalBlue) },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = UdbhashAccentInk) },
                 placeholder = { Text(tr("অধ্যায়, টপিক বা বই খুঁজুন...", "Search chapter, topic, or title..."), fontFamily = BengaliFontFamily) },
+                textStyle = udbhashInputTextStyle(),
+                colors = udbhashInputColors(),
+                shape = RoundedCornerShape(12.dp),
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 56.dp)
                     .testTag("dlm_search_input")
             )
         }
@@ -137,7 +151,7 @@ fun DigitalLearningMaterialsTab(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (canUpload) {
-                    val allowedClasses = if (uiState.userRole == UserRole.TEACHER && uiState.authorizedTeacherClasses.isNotEmpty()) {
+                    val allowedClasses = if (isTeacherRole && uiState.authorizedTeacherClasses.isNotEmpty()) {
                         uiState.authorizedTeacherClasses
                     } else {
                         uiState.classes.map { it.className }
@@ -153,7 +167,7 @@ fun DigitalLearningMaterialsTab(
                     )
                 }
 
-                val allowedSubjects = if (uiState.userRole == UserRole.TEACHER && uiState.authorizedTeacherSubjects.isNotEmpty()) {
+                val allowedSubjects = if (isTeacherRole && uiState.authorizedTeacherSubjects.isNotEmpty()) {
                     uiState.subjects.filter { it.subjectCode in uiState.authorizedTeacherSubjects }
                 } else {
                     uiState.subjects
@@ -202,12 +216,22 @@ fun DigitalLearningMaterialsTab(
                     FilterChip(
                         selected = uiState.selectedMaterialType == key,
                         onClick = { viewModel.selectMaterialType(key) },
-                        label = { Text(label, fontFamily = BengaliFontFamily, fontSize = 12.sp) },
+                        label = {
+                            Text(
+                                label,
+                                fontFamily = BengaliFontFamily,
+                                fontSize = 12.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f),
-                            selectedLabelColor = UdbhashRoyalBlue
+                            selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                            selectedLabelColor = UdbhashAccentInk
                         ),
-                        modifier = Modifier.testTag("dlm_type_chip_$key")
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("dlm_type_chip_$key")
                     )
                 }
             }
@@ -217,7 +241,10 @@ fun DigitalLearningMaterialsTab(
             item {
                 Button(
                     onClick = { showUploadDialog = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = UdbhashRoyalBlue,
+                        contentColor = UdbhashOnPrimary
+                    ),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -281,9 +308,9 @@ fun DigitalLearningMaterialsTab(
                                     text = "${mat.localizedSubjectName(isBn)} • ${localizeClass(mat.className)}",
                                     fontFamily = BengaliFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    color = UdbhashRoyalBlue,
-                                    modifier = Modifier.weight(1f)
+                                    fontSize = 12.5.sp,
+                                    color = UdbhashAccentInk,
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                                 )
                                 MaterialTypeBadge(mat.resolvedType)
                             }
@@ -350,10 +377,11 @@ fun DigitalLearningMaterialsTab(
                                         "Teacher: ${mat.teacherName.ifBlank { fallbackSchool }} • Downloads: ${mat.downloadCount}"
                                     ),
                                     fontFamily = BrandDisplayFontFamily,
-                                    fontSize = 11.sp,
-                                    color = UdbhashMutedText
+                                    fontSize = 12.sp,
+                                    color = UdbhashMutedText,
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                                 )
-                                if (canUpload && (uiState.userRole != UserRole.TEACHER || mat.teacherUid == uiState.profile.userId)) {
+                                if (canUpload && (!isTeacherRole || mat.teacherUid == uiState.profile.userId)) {
                                     IconButton(
                                         onClick = { viewModel.deleteLearningMaterial(mat.id) },
                                         modifier = Modifier.testTag("dlm_delete_${mat.id}")
@@ -386,27 +414,30 @@ private fun LearningMaterialEditorDialog(
 ) {
     val scope = rememberCoroutineScope()
     val isBn = isBengali()
+    val isTeacherRole = uiState.userRole == UserRole.CLASS_TEACHER || uiState.userRole == UserRole.SUBJECT_TEACHER
     val availableClasses = remember(uiState.classes, uiState.authorizedTeacherClasses, uiState.userRole) {
-        if (uiState.userRole == UserRole.TEACHER && uiState.authorizedTeacherClasses.isNotEmpty()) {
+        if (isTeacherRole && uiState.authorizedTeacherClasses.isNotEmpty()) {
             uiState.authorizedTeacherClasses.distinct()
         } else {
-            uiState.classes.map { it.className }.distinct().ifEmpty { listOf("শ্রেণি ১০", "শ্রেণি ৯") }
+            uiState.classes.map { it.className }.distinct()
         }
     }
     val availableSubjects = remember(uiState.subjects, uiState.authorizedTeacherSubjects, uiState.userRole) {
-        val scoped = if (uiState.userRole == UserRole.TEACHER && uiState.authorizedTeacherSubjects.isNotEmpty()) {
+        val scoped = if (isTeacherRole && uiState.authorizedTeacherSubjects.isNotEmpty()) {
             uiState.subjects.filter { it.subjectCode in uiState.authorizedTeacherSubjects }
         } else {
             uiState.subjects
         }
         scoped.ifEmpty {
-            listOf(SubjectRecord(id = "PHY-101", subjectCode = "PHY-101", subjectNameBn = "পদার্থবিজ্ঞান", subjectNameEn = "Physics"))
+            uiState.authorizedTeacherSubjects.map { code ->
+                SubjectRecord(id = code, subjectCode = code, subjectNameBn = code, subjectNameEn = code)
+            }
         }
     }
 
-    var selectedYear by remember { mutableStateOf(uiState.selectedYear.ifBlank { "2026" }) }
+    var selectedYear by remember { mutableStateOf(uiState.selectedYear) }
     var selectedClass by remember { mutableStateOf(availableClasses.firstOrNull().orEmpty()) }
-    var selectedSubject by remember { mutableStateOf(availableSubjects.first()) }
+    var selectedSubject by remember { mutableStateOf<SubjectRecord?>(availableSubjects.firstOrNull()) }
     var chapterName by remember { mutableStateOf("") }
     var topicName by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
@@ -440,6 +471,8 @@ private fun LearningMaterialEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Text(
                 text = tr("নতুন ডিজিটাল পাঠ উপকরণ", "New Learning Material"),
@@ -454,18 +487,17 @@ private fun LearningMaterialEditorDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 440.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .imePadding(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val selectedSubjLabel = if (isBn) {
-                    selectedSubject.subjectNameBn.ifBlank { selectedSubject.subjectNameEn }
-                } else {
-                    selectedSubject.subjectNameEn.ifBlank { selectedSubject.subjectNameBn }
-                }
+                val selectedSubjLabel = selectedSubject?.let { subj ->
+                    if (isBn) subj.subjectNameBn.ifBlank { subj.subjectNameEn } else subj.subjectNameEn.ifBlank { subj.subjectNameBn }
+                } ?: tr("বিষয় নির্বাচন করুন", "Select Subject")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     HomeworkDropdownField(
                         label = tr("শ্রেণি", "Class"),
-                        selectedText = localizeClass(selectedClass),
+                        selectedText = if (selectedClass.isBlank()) tr("শ্রেণি নির্বাচন করুন", "Select Class") else localizeClass(selectedClass),
                         options = availableClasses.map { it to localizeClass(it) },
                         onSelected = { selectedClass = it },
                         modifier = Modifier.weight(1f)
@@ -496,32 +528,47 @@ private fun LearningMaterialEditorDialog(
                     value = chapterName,
                     onValueChange = { chapterName = it },
                     label = { Text(tr("অধ্যায়ের নাম", "Chapter Name"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth().testTag("dlm_form_chapter")
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).testTag("dlm_form_chapter")
                 )
                 OutlinedTextField(
                     value = topicName,
                     onValueChange = { topicName = it },
                     label = { Text(tr("টপিক", "Topic"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth()
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp)
                 )
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text(tr("উপকরণের শিরোনাম", "Material Title"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth().testTag("dlm_form_title")
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).testTag("dlm_form_title")
                 )
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
                     label = { Text(tr("বিবরণ", "Description"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth()
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp)
                 )
                 OutlinedTextField(
                     value = externalUrl,
                     onValueChange = { externalUrl = it },
                     label = { Text(tr("বহিঃস্থ https:// লিংক (ঐচ্ছিক)", "External https:// Link (Optional)"), fontFamily = BengaliFontFamily) },
                     placeholder = { Text("https://...", fontFamily = BrandDisplayFontFamily) },
-                    modifier = Modifier.fillMaxWidth().testTag("dlm_form_url")
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).testTag("dlm_form_url")
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -543,7 +590,7 @@ private fun LearningMaterialEditorDialog(
                     ) {
                         Icon(Icons.Rounded.AttachFile, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(tr("ফাইল / ভিডিও", "File / Video"), fontFamily = BengaliFontFamily, fontSize = 11.sp)
+                        Text(tr("ফাইল / ভিডিও", "File / Video"), fontFamily = BengaliFontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     OutlinedButton(
                         onClick = {
@@ -553,7 +600,7 @@ private fun LearningMaterialEditorDialog(
                     ) {
                         Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(tr("ছবি / ভিডিও", "Photo / Video"), fontFamily = BengaliFontFamily, fontSize = 11.sp)
+                        Text(tr("ছবি / ভিডিও", "Photo / Video"), fontFamily = BengaliFontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -573,26 +620,28 @@ private fun LearningMaterialEditorDialog(
                         tr("শিক্ষার্থীদের জন্য প্রকাশ করুন", "Publish for students"),
                         fontFamily = BengaliFontFamily,
                         fontSize = 13.sp,
-                        color = UdbhashSuccessGreen
+                        color = UdbhashSuccessGreen,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
                     )
                     Switch(
                         checked = isPublished,
                         onCheckedChange = { isPublished = it },
-                        colors = SwitchDefaults.colors(checkedThumbColor = UdbhashWhiteText, checkedTrackColor = UdbhashRoyalBlue)
+                        colors = SwitchDefaults.colors(checkedThumbColor = UdbhashOnPrimary, checkedTrackColor = UdbhashRoyalBlue)
                     )
                 }
             }
         },
         confirmButton = {
             Button(
-                enabled = !uiState.isSubmitting,
+                enabled = !uiState.isSubmitting && selectedSubject != null && selectedClass.isNotBlank(),
                 onClick = {
+                    val subj = selectedSubject ?: return@Button
                     viewModel.saveLearningMaterial(
                         existingId = "",
                         academicYear = selectedYear,
                         className = selectedClass,
                         sectionName = "",
-                        subject = selectedSubject,
+                        subject = subj,
                         chapterName = chapterName,
                         topicName = topicName,
                         title = title,
@@ -607,16 +656,16 @@ private fun LearningMaterialEditorDialog(
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = UdbhashRoyalBlue,
-                    contentColor = UdbhashWhiteText
+                    contentColor = UdbhashOnPrimary
                 ),
-                modifier = Modifier.testTag("dlm_save_material_button")
+                modifier = Modifier.heightIn(min = 48.dp).testTag("dlm_save_material_button")
             ) {
-                Text(tr("সংরক্ষণ করুন", "Save"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold)
+                Text(tr("সংরক্ষণ করুন", "Save"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily)
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontSize = 13.5.sp)
             }
         }
     )

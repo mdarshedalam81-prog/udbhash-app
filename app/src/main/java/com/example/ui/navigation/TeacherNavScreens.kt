@@ -51,30 +51,20 @@ import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.tr
 
 @Composable
-fun TeaClassesScreen(modifier: Modifier = Modifier) {
-    val classes = listOf(
-        Triple(
-            tr("দশম শ্রেণি — শাখা ক", "Class 10 — Section A"),
-            tr("পদার্থবিজ্ঞান • মোট শিক্ষার্থী ৪২ জন", "Physics • Total Students: 42"),
-            tr("রুম ৩০১ • ক্লাস টিচার", "Room 301 • Class Teacher")
-        ),
-        Triple(
-            tr("নবম শ্রেণি — শাখা ক", "Class 9 — Section A"),
-            tr("সাধারণ বিজ্ঞান • মোট শিক্ষার্থী ৩৮ জন", "General Science • Total Students: 38"),
-            tr("রুম ২০৪", "Room 204")
-        ),
-        Triple(
-            tr("একাদশ শ্রেণি — বিজ্ঞান", "Class 11 — Science"),
-            tr("পদার্থবিজ্ঞান ১ম পত্র • মোট শিক্ষার্থী ৪৫ জন", "Physics 1st Paper • Total Students: 45"),
-            tr("ল্যাব ০১", "Lab 01")
-        )
-    )
+fun TeaClassesScreen(
+    profile: com.example.model.SchoolUserProfile = com.example.model.SchoolUserProfile(role = com.example.model.UserRole.CLASS_TEACHER.name),
+    routineUiState: com.example.ui.routine.RoutineCalendarUiState = com.example.ui.routine.RoutineCalendarUiState(),
+    modifier: Modifier = Modifier
+) {
+    val assignedClasses = profile.resolvedAssignedClasses
+    val assignedSubjects = profile.resolvedAssignedSubjects
+    val todaySlots = routineUiState.todayClasses.filter { !it.isBreakPeriod }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("nav_screen_tea_classes"),
@@ -90,19 +80,101 @@ fun TeaClassesScreen(modifier: Modifier = Modifier) {
                 color = UdbhashNavy
             )
         }
-        items(classes) { (name, sub, room) ->
+        item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
                 color = UdbhashPureWhite,
                 border = BorderStroke(1.dp, UdbhashCardBorder)
             ) {
-                Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(Icons.Rounded.Class, contentDescription = null, tint = UdbhashRoyalBlue)
-                    Column {
-                        Text(text = name, fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = UdbhashNavy)
-                        Text(text = sub, fontFamily = BengaliFontFamily, fontSize = 12.sp, color = UdbhashSlateText)
-                        Text(text = room, fontFamily = BengaliFontFamily, fontSize = 11.sp, color = UdbhashCyan)
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = tr("দায়িত্বপ্রাপ্ত শ্রেণি ও বিষয়", "Assigned Classes & Subjects"),
+                        fontFamily = BengaliFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = UdbhashNavy
+                    )
+                    Text(
+                        text = if (assignedClasses.isNotEmpty()) {
+                            tr("শ্রেণি: ${assignedClasses.joinToString(", ")}", "Classes: ${assignedClasses.joinToString(", ")}")
+                        } else {
+                            tr("শ্রেণি: এখনো কোনো শ্রেণি নির্ধারণ করা হয়নি", "Classes: No classes assigned yet")
+                        },
+                        fontFamily = BengaliFontFamily,
+                        fontSize = 12.sp,
+                        color = UdbhashSlateText
+                    )
+                    Text(
+                        text = if (assignedSubjects.isNotEmpty()) {
+                            tr("বিষয়: ${assignedSubjects.joinToString(", ")}", "Subjects: ${assignedSubjects.joinToString(", ")}")
+                        } else {
+                            tr("বিষয়: এখনো কোনো বিষয় নির্ধারণ করা হয়নি", "Subjects: No subjects assigned yet")
+                        },
+                        fontFamily = BengaliFontFamily,
+                        fontSize = 12.sp,
+                        color = UdbhashCyan
+                    )
+                }
+            }
+        }
+        if (todaySlots.isEmpty()) {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = UdbhashPureWhite,
+                    border = BorderStroke(1.dp, UdbhashCardBorder)
+                ) {
+                    Text(
+                        text = tr(
+                            "আজকের রুটিনে কোনো নির্ধারিত ক্লাস পিরিয়ড পাওয়া যায়নি।",
+                            "No scheduled class periods found for today."
+                        ),
+                        fontFamily = BengaliFontFamily,
+                        fontSize = 13.sp,
+                        color = UdbhashSlateText,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+        } else {
+            items(todaySlots, key = { it.id }) { slot ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = UdbhashPureWhite,
+                    border = BorderStroke(1.dp, UdbhashCardBorder)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(Icons.Rounded.Class, contentDescription = null, tint = UdbhashAccentInk)
+                        Column {
+                            Text(
+                                text = "${slot.className} — ${slot.sectionName}",
+                                fontFamily = BengaliFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = UdbhashNavy
+                            )
+                            Text(
+                                text = "${slot.subjectName} • ${slot.startTime} - ${slot.endTime}",
+                                fontFamily = BengaliFontFamily,
+                                fontSize = 12.sp,
+                                color = UdbhashSlateText
+                            )
+                            if (slot.roomNumber.isNotBlank()) {
+                                Text(
+                                    text = tr("রুম: ${slot.roomNumber}", "Room: ${slot.roomNumber}"),
+                                    fontFamily = BengaliFontFamily,
+                                    fontSize = 12.sp,
+                                    color = UdbhashCyan
+                                )
+                            }
+                        }
                     }
                 }
             }

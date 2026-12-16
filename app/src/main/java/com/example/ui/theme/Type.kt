@@ -11,16 +11,16 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 
 val BengaliFontFamily = FontFamily(
-    Font(R.font.hind_siliguri_semibold, FontWeight.Normal),
-    Font(R.font.hind_siliguri_semibold, FontWeight.Medium),
-    Font(R.font.hind_siliguri_bold, FontWeight.SemiBold),
+    Font(R.font.hind_siliguri_regular, FontWeight.Normal),
+    Font(R.font.hind_siliguri_medium, FontWeight.Medium),
+    Font(R.font.hind_siliguri_semibold, FontWeight.SemiBold),
     Font(R.font.hind_siliguri_bold, FontWeight.Bold)
 )
 
 val BrandDisplayFontFamily = FontFamily(
-    Font(R.font.plus_jakarta_sans_semibold, FontWeight.Normal),
-    Font(R.font.plus_jakarta_sans_semibold, FontWeight.Medium),
-    Font(R.font.plus_jakarta_sans_bold, FontWeight.SemiBold),
+    Font(R.font.plus_jakarta_sans_regular, FontWeight.Normal),
+    Font(R.font.plus_jakarta_sans_medium, FontWeight.Medium),
+    Font(R.font.plus_jakarta_sans_semibold, FontWeight.SemiBold),
     Font(R.font.plus_jakarta_sans_bold, FontWeight.Bold)
 )
 
@@ -34,8 +34,8 @@ val Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = BengaliFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 36.sp,
-        lineHeight = 46.sp,
+        fontSize = 34.sp,
+        lineHeight = 44.sp,
         letterSpacing = (-0.2).sp,
         fontFeatureSettings = "tnum",
         platformStyle = CrispPlatformStyle,
@@ -44,8 +44,8 @@ val Typography = Typography(
     displayMedium = TextStyle(
         fontFamily = BengaliFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 32.sp,
-        lineHeight = 42.sp,
+        fontSize = 28.sp,
+        lineHeight = 38.sp,
         letterSpacing = 0.sp,
         fontFeatureSettings = "tnum",
         platformStyle = CrispPlatformStyle,
@@ -54,8 +54,8 @@ val Typography = Typography(
     displaySmall = TextStyle(
         fontFamily = BengaliFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
-        lineHeight = 36.sp,
+        fontSize = 24.sp,
+        lineHeight = 32.sp,
         letterSpacing = 0.sp,
         fontFeatureSettings = "tnum",
         platformStyle = CrispPlatformStyle,
@@ -64,8 +64,8 @@ val Typography = Typography(
     headlineLarge = TextStyle(
         fontFamily = BengaliFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 26.sp,
-        lineHeight = 36.sp,
+        fontSize = 24.sp,
+        lineHeight = 32.sp,
         letterSpacing = 0.sp,
         fontFeatureSettings = "tnum",
         platformStyle = CrispPlatformStyle,
@@ -75,7 +75,7 @@ val Typography = Typography(
         fontFamily = BengaliFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 22.sp,
-        lineHeight = 31.sp,
+        lineHeight = 30.sp,
         letterSpacing = 0.sp,
         fontFeatureSettings = "tnum",
         platformStyle = CrispPlatformStyle,
@@ -83,7 +83,7 @@ val Typography = Typography(
     ),
     headlineSmall = TextStyle(
         fontFamily = BengaliFontFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Bold,
         fontSize = 19.sp,
         lineHeight = 27.sp,
         letterSpacing = 0.1.sp,
@@ -94,9 +94,9 @@ val Typography = Typography(
     titleLarge = TextStyle(
         fontFamily = BengaliFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 18.sp,
-        lineHeight = 26.sp,
-        letterSpacing = 0.15.sp,
+        fontSize = 20.sp,
+        lineHeight = 28.sp,
+        letterSpacing = 0.1.sp,
         fontFeatureSettings = "tnum",
         platformStyle = CrispPlatformStyle,
         lineHeightStyle = BengaliLineHeightStyle
@@ -104,9 +104,9 @@ val Typography = Typography(
     titleMedium = TextStyle(
         fontFamily = BengaliFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
+        fontSize = 17.sp,
         lineHeight = 24.sp,
-        letterSpacing = 0.15.sp,
+        letterSpacing = 0.1.sp,
         fontFeatureSettings = "tnum",
         platformStyle = CrispPlatformStyle,
         lineHeightStyle = BengaliLineHeightStyle
@@ -114,8 +114,8 @@ val Typography = Typography(
     titleSmall = TextStyle(
         fontFamily = BengaliFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 21.sp,
+        fontSize = 15.sp,
+        lineHeight = 22.sp,
         letterSpacing = 0.1.sp,
         fontFeatureSettings = "tnum",
         platformStyle = CrispPlatformStyle,
@@ -123,27 +123,27 @@ val Typography = Typography(
     ),
     bodyLarge = TextStyle(
         fontFamily = BengaliFontFamily,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
-        lineHeight = 25.sp,
+        lineHeight = 24.sp,
         letterSpacing = 0.15.sp,
         platformStyle = CrispPlatformStyle,
         lineHeightStyle = BengaliLineHeightStyle
     ),
     bodyMedium = TextStyle(
         fontFamily = BengaliFontFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
-        lineHeight = 23.sp,
+        lineHeight = 22.sp,
         letterSpacing = 0.15.sp,
         platformStyle = CrispPlatformStyle,
         lineHeightStyle = BengaliLineHeightStyle
     ),
     bodySmall = TextStyle(
         fontFamily = BengaliFontFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
-        lineHeight = 20.sp,
+        lineHeight = 19.sp,
         letterSpacing = 0.2.sp,
         platformStyle = CrispPlatformStyle,
         lineHeightStyle = BengaliLineHeightStyle
@@ -151,9 +151,9 @@ val Typography = Typography(
     labelLarge = TextStyle(
         fontFamily = BengaliFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.2.sp,
+        fontSize = 15.sp,
+        lineHeight = 21.sp,
+        letterSpacing = 0.15.sp,
         fontFeatureSettings = "tnum",
         platformStyle = CrispPlatformStyle,
         lineHeightStyle = BengaliLineHeightStyle
@@ -161,19 +161,19 @@ val Typography = Typography(
     labelMedium = TextStyle(
         fontFamily = BengaliFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.35.sp,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.25.sp,
         fontFeatureSettings = "tnum",
         platformStyle = CrispPlatformStyle,
         lineHeightStyle = BengaliLineHeightStyle
     ),
     labelSmall = TextStyle(
-        fontFamily = BrandDisplayFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 11.sp,
-        lineHeight = 15.sp,
-        letterSpacing = 0.4.sp,
+        fontFamily = BengaliFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.3.sp,
         fontFeatureSettings = "tnum",
         platformStyle = CrispPlatformStyle,
         lineHeightStyle = BengaliLineHeightStyle

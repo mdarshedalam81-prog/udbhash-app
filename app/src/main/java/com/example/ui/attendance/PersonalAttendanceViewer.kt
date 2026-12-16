@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,7 +42,7 @@ import com.example.ui.theme.UdbhashDangerBg
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashSuccessGreen
@@ -66,8 +67,8 @@ fun PersonalAttendanceViewer(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         when (uiState.userRole) {
-            UserRole.STUDENT, UserRole.GUARDIAN -> {
-                if (uiState.userRole == UserRole.GUARDIAN && uiState.linkedChildren.isNotEmpty()) {
+            UserRole.GUARDIAN -> {
+                if (uiState.linkedChildren.isNotEmpty()) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
@@ -91,13 +92,16 @@ fun PersonalAttendanceViewer(
                                             Text(
                                                 text = "${child.fullName} (${localizeClass(child.className)})",
                                                 fontFamily = BengaliFontFamily,
-                                                fontSize = 12.sp
+                                                fontSize = 12.5.sp
                                             )
                                         },
                                         colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f)
+                                            selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                                            selectedLabelColor = UdbhashAccentInk
                                         ),
-                                        modifier = Modifier.testTag("guardian_att_child_chip_$idx")
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag("guardian_att_child_chip_$idx")
                                     )
                                 }
                             }
@@ -107,7 +111,9 @@ fun PersonalAttendanceViewer(
 
                 item {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         for (period in AttendanceReportPeriod.entries) {
@@ -115,9 +121,11 @@ fun PersonalAttendanceViewer(
                                 selected = uiState.selectedReportPeriod == period,
                                 onClick = { onSelectPeriod(period) },
                                 label = {
-                                    Text(period.localizedTitle(isBn), fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                                    Text(period.localizedTitle(isBn), fontFamily = BengaliFontFamily, fontSize = 12.5.sp)
                                 },
-                                modifier = Modifier.testTag("personal_period_${period.name}")
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("personal_period_${period.name}")
                             )
                         }
                     }
@@ -228,12 +236,12 @@ fun PersonalAttendanceViewer(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
-                                    Text(rec.date, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = UdbhashNavy)
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text(rec.date, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = UdbhashNavy)
                                     Text(
                                         "${localizeClass(rec.className)} • ${localizeSection(rec.sectionName)}",
                                         fontFamily = BengaliFontFamily,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = UdbhashSlateText
                                     )
                                 }
@@ -248,7 +256,7 @@ fun PersonalAttendanceViewer(
                 }
             }
 
-            UserRole.TEACHER -> {
+            UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> {
                 val recs = uiState.personalTeacherHistory
                 val present = recs.count { it.resolvedStatus == PersonnelAttendanceStatus.PRESENT }
                 val absent = recs.count { it.resolvedStatus == PersonnelAttendanceStatus.ABSENT }
@@ -271,7 +279,7 @@ fun PersonalAttendanceViewer(
                                     "Total: ${recs.size} days | Present: $present | Absent: $absent | Late: $late | Leave: $leave"
                                 ),
                                 percentage = pct,
-                                accentColor = UdbhashRoyalBlue
+                                accentColor = UdbhashAccentInk
                             )
                         }
                     }
@@ -302,12 +310,12 @@ fun PersonalAttendanceViewer(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
-                                    Text(rec.date, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = UdbhashNavy)
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text(rec.date, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = UdbhashNavy)
                                     Text(
                                         tr("সময়: ${rec.attendanceTime}", "Time: ${rec.attendanceTime}"),
                                         fontFamily = BengaliFontFamily,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = UdbhashSlateText
                                     )
                                 }
@@ -376,13 +384,13 @@ fun PersonalAttendanceViewer(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
-                                    Text(rec.date, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = UdbhashNavy)
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text(rec.date, fontFamily = BrandDisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = UdbhashNavy)
                                     val catTitle = if (isBn) rec.resolvedCategory.titleBn else rec.resolvedCategory.titleEn
                                     Text(
                                         tr("$catTitle • সময়: ${rec.attendanceTime}", "$catTitle • Time: ${rec.attendanceTime}"),
                                         fontFamily = BengaliFontFamily,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = UdbhashSlateText
                                     )
                                 }

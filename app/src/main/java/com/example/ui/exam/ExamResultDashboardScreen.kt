@@ -33,7 +33,7 @@ import com.example.model.UserRole
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.tr
 import com.google.firebase.FirebaseApp
@@ -103,11 +103,11 @@ fun ExamResultDashboardScreen(
 
             if (uiState.isLoading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = UdbhashRoyalBlue)
+                    CircularProgressIndicator(color = UdbhashAccentInk)
                 }
             } else {
                 when (userRole) {
-                    UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> {
+                    UserRole.ADMIN, UserRole.HEAD_TEACHER -> {
                         val tabs = listOf(
                             tr("পরীক্ষা ও রুটিন", "Exams & Routine"),
                             tr("নম্বর এন্ট্রি", "Marks Entry"),
@@ -116,7 +116,7 @@ fun ExamResultDashboardScreen(
                         TabRow(
                             selectedTabIndex = selectedTab.coerceIn(0, tabs.lastIndex),
                             containerColor = UdbhashPureWhite,
-                            contentColor = UdbhashRoyalBlue
+                            contentColor = UdbhashAccentInk
                         ) {
                             tabs.forEachIndexed { idx, label ->
                                 Tab(
@@ -127,8 +127,10 @@ fun ExamResultDashboardScreen(
                                             text = label,
                                             fontFamily = BengaliFontFamily,
                                             fontWeight = if (selectedTab == idx) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 12.sp,
-                                            color = if (selectedTab == idx) UdbhashRoyalBlue else UdbhashSlateText
+                                            fontSize = 12.5.sp,
+                                            color = if (selectedTab == idx) UdbhashAccentInk else UdbhashSlateText,
+                                            maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                         )
                                     },
                                     modifier = Modifier.testTag("admin_exam_tab_$idx")
@@ -166,7 +168,7 @@ fun ExamResultDashboardScreen(
                         }
                     }
 
-                    UserRole.TEACHER -> {
+                    UserRole.SUBJECT_TEACHER -> {
                         val tabs = listOf(
                             tr("নম্বর এন্ট্রি", "Marks Entry"),
                             tr("শ্রেণি ফলাফল", "Class Results")
@@ -174,7 +176,7 @@ fun ExamResultDashboardScreen(
                         TabRow(
                             selectedTabIndex = selectedTab.coerceIn(0, tabs.lastIndex),
                             containerColor = UdbhashPureWhite,
-                            contentColor = UdbhashRoyalBlue
+                            contentColor = UdbhashAccentInk
                         ) {
                             tabs.forEachIndexed { idx, label ->
                                 Tab(
@@ -185,8 +187,10 @@ fun ExamResultDashboardScreen(
                                             text = label,
                                             fontFamily = BengaliFontFamily,
                                             fontWeight = if (selectedTab == idx) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 12.sp,
-                                            color = if (selectedTab == idx) UdbhashRoyalBlue else UdbhashSlateText
+                                            fontSize = 12.5.sp,
+                                            color = if (selectedTab == idx) UdbhashAccentInk else UdbhashSlateText,
+                                            maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                         )
                                     },
                                     modifier = Modifier.testTag("teacher_exam_tab_$idx")
@@ -215,7 +219,18 @@ fun ExamResultDashboardScreen(
                         }
                     }
 
-                    UserRole.STUDENT, UserRole.GUARDIAN -> {
+                    UserRole.CLASS_TEACHER -> {
+                        ResultProcessingApprovalTab(
+                            uiState = uiState,
+                            onSelectExam = resolvedVm::selectExam,
+                            onProcessResults = {},
+                            onPublishResults = {},
+                            onCorrectPublishedMark = { _, _, _, _, _, _ -> },
+                            onExportPdf = { result -> resolvedVm.exportMarksheetPdf(context, result) }
+                        )
+                    }
+
+                    UserRole.GUARDIAN -> {
                         StudentGuardianResultViewer(
                             uiState = uiState,
                             onSelectChild = resolvedVm::selectGuardianChild,
@@ -223,7 +238,7 @@ fun ExamResultDashboardScreen(
                         )
                     }
 
-                    UserRole.STAFF -> {
+                    UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.EDUCATION_ENTHUSIAST -> {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -233,8 +248,8 @@ fun ExamResultDashboardScreen(
                             ExamEmptyStateCard(
                                 title = tr("অনুমোদিত নয়", "Not Authorized"),
                                 description = tr(
-                                    "পরীক্ষা ও ফলাফল মডিউল স্টাফ ড্যাশবোর্ডের জন্য প্রযোজ্য নয়।",
-                                    "Exams & Results module is not applicable for the Staff dashboard."
+                                    "পরীক্ষা ও নম্বর এন্ট্রি মডিউল এই ভূমিকার জন্য প্রযোজ্য নয়।",
+                                    "Exams & Marks module is not applicable for this role."
                                 )
                             )
                         }

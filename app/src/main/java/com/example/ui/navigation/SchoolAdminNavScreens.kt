@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,7 +51,7 @@ import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.tr
@@ -216,6 +218,7 @@ fun AdmAdmissionsScreen(modifier: Modifier = Modifier) {
 
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("nav_screen_adm_admissions"),
+        horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -292,7 +295,7 @@ fun AdmAdmissionsScreen(modifier: Modifier = Modifier) {
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     color = UdbhashSoftSurface,
-                    border = BorderStroke(1.dp, UdbhashRoyalBlue.copy(alpha = 0.3f))
+                    border = BorderStroke(1.dp, UdbhashAccentInk.copy(alpha = 0.3f))
                 ) {
                     Text(
                         text = msg,
@@ -343,7 +346,7 @@ fun AdmAdmissionsScreen(modifier: Modifier = Modifier) {
                 val resolvedStatus = com.example.model.AccountStatus.fromRaw(req.status)
                 val isBusy = busyUserId == req.userId
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().widthIn(max = 720.dp),
                     shape = RoundedCornerShape(14.dp),
                     color = UdbhashPureWhite,
                     border = BorderStroke(1.dp, UdbhashCardBorder)
@@ -391,7 +394,7 @@ fun AdmAdmissionsScreen(modifier: Modifier = Modifier) {
                                     },
                                     fontFamily = BengaliFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = when (resolvedStatus) {
                                         com.example.model.AccountStatus.APPROVED -> com.example.ui.theme.UdbhashSuccessGreen
                                         com.example.model.AccountStatus.REJECTED -> com.example.ui.theme.UdbhashDangerRed
@@ -429,13 +432,14 @@ fun AdmAdmissionsScreen(modifier: Modifier = Modifier) {
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .weight(1f)
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .testTag("adm_approve_${req.userId}")
                                 ) {
                                     Text(
                                         text = tr("অনুমোদন করুন", "Approve"),
                                         fontFamily = BengaliFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
+                                        fontSize = 13.5.sp,
                                         color = Color.White
                                     )
                                 }
@@ -460,6 +464,7 @@ fun AdmAdmissionsScreen(modifier: Modifier = Modifier) {
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .weight(1f)
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .testTag("adm_reject_${req.userId}")
                                 ) {
                                     Text(

@@ -25,6 +25,7 @@ interface StaffManagementRepository {
     suspend fun addStaff(staff: StaffRecord): Result<Unit>
     suspend fun updateStaff(staff: StaffRecord): Result<Unit>
     suspend fun deactivateStaff(staffId: String): Result<Unit>
+    suspend fun updateStaffPhoto(staffId: String, photoUrl: String?): Result<Unit>
 }
 
 class FirebaseStaffManagementRepository(
@@ -120,6 +121,25 @@ class FirebaseStaffManagementRepository(
             Result.failure(root)
         }
     }
+    override suspend fun updateStaffPhoto(staffId: String, photoUrl: String?): Result<Unit> {
+        if (staffId.isBlank()) {
+            return Result.failure(IllegalArgumentException("Staff ID is required."))
+        }
+        val docRef = collection.document(staffId)
+        return try {
+            requireSignedInUid()
+            docRef.update(
+                mapOf(
+                    "photoUrl" to (photoUrl ?: ""),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            val root = unwrapFailure(e, docRef.path, OperationType.UPDATE)
+            Result.failure(root)
+        }
+    }
 }
 
 class UnconfiguredStaffManagementRepository : StaffManagementRepository {
@@ -157,6 +177,11 @@ class UnconfiguredStaffManagementRepository : StaffManagementRepository {
 
     override suspend fun deactivateStaff(staffId: String): Result<Unit> {
         store.value = store.value.map { if (it.id == staffId) it.copy(employmentStatus = "DEACTIVATED") else it }
+        return Result.success(Unit)
+    }
+
+    override suspend fun updateStaffPhoto(staffId: String, photoUrl: String?): Result<Unit> {
+        store.value = store.value.map { if (it.id == staffId) it.copy(photoUrl = photoUrl) else it }
         return Result.success(Unit)
     }
 }

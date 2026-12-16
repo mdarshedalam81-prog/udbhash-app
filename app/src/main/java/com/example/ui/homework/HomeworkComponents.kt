@@ -70,8 +70,8 @@ import com.example.ui.theme.UdbhashDangerBg
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashMutedText
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashPureWhite
-import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSoftSurface
 import com.example.ui.theme.UdbhashWhiteText
@@ -139,7 +139,7 @@ fun HomeworkHeroBanner(
                                 Text(
                                     text = label,
                                     fontFamily = BengaliFontFamily,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = UdbhashWhiteText.copy(alpha = 0.85f)
                                 )
                             }
@@ -167,7 +167,7 @@ fun HomeworkFeedbackBanner(
                     .testTag("homework_upload_progress_banner"),
                 shape = RoundedCornerShape(12.dp),
                 color = UdbhashSoftSurface,
-                border = BorderStroke(1.dp, UdbhashRoyalBlue.copy(alpha = 0.35f))
+                border = BorderStroke(1.dp, UdbhashAccentInk.copy(alpha = 0.35f))
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
@@ -179,7 +179,7 @@ fun HomeworkFeedbackBanner(
                     )
                     LinearProgressIndicator(
                         modifier = Modifier.fillMaxWidth(),
-                        color = UdbhashRoyalBlue,
+                        color = UdbhashAccentInk,
                         trackColor = UdbhashCardBorder
                     )
                 }
@@ -260,8 +260,10 @@ fun HomeworkStatusPill(
             text = label,
             fontFamily = BengaliFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
     }
@@ -282,7 +284,7 @@ fun AssignmentStatusBadge(status: HomeworkAssignmentStatus) {
 fun SubmissionStatusBadge(status: HomeworkSubmissionStatus) {
     val (bg, fg) = when (status) {
         HomeworkSubmissionStatus.DRAFT -> UdbhashSoftSurface to UdbhashSlateText
-        HomeworkSubmissionStatus.SUBMITTED -> UdbhashRoyalBlue.copy(alpha = 0.14f) to UdbhashRoyalBlue
+        HomeworkSubmissionStatus.SUBMITTED -> UdbhashAccentInk.copy(alpha = 0.14f) to UdbhashAccentInk
         HomeworkSubmissionStatus.REVIEWED -> UdbhashCyan.copy(alpha = 0.15f) to UdbhashCyan
         HomeworkSubmissionStatus.NEEDS_IMPROVEMENT -> UdbhashWarningBg to UdbhashWarningAmber
         HomeworkSubmissionStatus.COMPLETED -> UdbhashSuccessBg to UdbhashSuccessGreen
@@ -293,7 +295,7 @@ fun SubmissionStatusBadge(status: HomeworkSubmissionStatus) {
 @Composable
 fun DueStateBadge(dueState: HomeworkDueState) {
     val (bg, fg) = when (dueState) {
-        HomeworkDueState.UPCOMING -> UdbhashSoftSurface to UdbhashRoyalBlue
+        HomeworkDueState.UPCOMING -> UdbhashSoftSurface to UdbhashAccentInk
         HomeworkDueState.DUE_SOON -> UdbhashWarningBg to UdbhashWarningAmber
         HomeworkDueState.OVERDUE -> UdbhashDangerBg to UdbhashDangerRed
     }
@@ -304,7 +306,7 @@ fun DueStateBadge(dueState: HomeworkDueState) {
 fun MaterialTypeBadge(type: LearningMaterialType) {
     val (bg, fg) = when (type) {
         LearningMaterialType.PDF -> UdbhashDangerBg to UdbhashDangerRed
-        LearningMaterialType.DOCUMENT -> UdbhashSoftSurface to UdbhashRoyalBlue
+        LearningMaterialType.DOCUMENT -> UdbhashSoftSurface to UdbhashAccentInk
         LearningMaterialType.IMAGE -> UdbhashSuccessBg to UdbhashSuccessGreen
         LearningMaterialType.VIDEO -> UdbhashWarningBg to UdbhashWarningAmber
     }
@@ -337,7 +339,7 @@ fun HomeworkEmptyStateCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = UdbhashRoyalBlue,
+                tint = UdbhashAccentInk,
                 modifier = Modifier.size(40.dp)
             )
             Text(
@@ -377,13 +379,13 @@ fun HomeworkAttachmentChip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(Icons.Rounded.AttachFile, contentDescription = null, tint = UdbhashRoyalBlue, modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.AttachFile, contentDescription = null, tint = UdbhashAccentInk, modifier = Modifier.size(18.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = attachment.fileName,
                     fontFamily = BrandDisplayFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = UdbhashNavy,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -391,12 +393,12 @@ fun HomeworkAttachmentChip(
                 Text(
                     text = HomeworkAttachmentValidator.formatByteSize(attachment.sizeBytes),
                     fontFamily = BrandDisplayFontFamily,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     color = UdbhashMutedText
                 )
             }
             IconButton(onClick = onOpenClick) {
-                Icon(Icons.Rounded.Download, contentDescription = tr("ডাউনলোড বা দেখুন", "Download or view"), tint = UdbhashRoyalBlue)
+                Icon(Icons.Rounded.Download, contentDescription = tr("ডাউনলোড বা দেখুন", "Download or view"), tint = UdbhashAccentInk)
             }
             if (onRemoveClick != null) {
                 IconButton(onClick = onRemoveClick) {
@@ -431,7 +433,7 @@ fun LocalPickedFileChip(
                     text = picked.fileName,
                     fontFamily = BrandDisplayFontFamily,
                     fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = UdbhashNavy,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -442,7 +444,7 @@ fun LocalPickedFileChip(
                         "${HomeworkAttachmentValidator.formatByteSize(picked.sizeBytes)} • Ready to upload"
                     ),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     color = UdbhashWarningAmber
                 )
             }
@@ -477,14 +479,14 @@ fun HomeworkDropdownField(
                 Text(
                     text = label,
                     fontFamily = BengaliFontFamily,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     color = UdbhashMutedText
                 )
                 Text(
                     text = selectedText.ifBlank { tr("নির্বাচন করুন", "Select") },
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = UdbhashNavy,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -494,7 +496,8 @@ fun HomeworkDropdownField(
         }
         DropdownMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false }
+            onDismissRequest = { expanded = false },
+            containerColor = UdbhashPureWhite
         ) {
             options.forEach { (key, display) ->
                 DropdownMenuItem(
@@ -538,9 +541,11 @@ fun SubmissionHistoryDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.History, contentDescription = null, tint = UdbhashRoyalBlue)
+                Icon(Icons.Rounded.History, contentDescription = null, tint = UdbhashAccentInk)
                 Text(
                     text = tr("জমা ও মূল্যায়ন ইতিহাস", "Submission & Evaluation History"),
                     fontFamily = BengaliFontFamily,
@@ -586,7 +591,8 @@ fun SubmissionHistoryDialog(
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         val eventLabel = localizeSubmissionEventType(entry.eventType)
                                         Text(
@@ -596,15 +602,16 @@ fun SubmissionHistoryDialog(
                                             ),
                                             fontFamily = BrandDisplayFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp,
-                                            color = UdbhashRoyalBlue
+                                            fontSize = 12.sp,
+                                            color = UdbhashAccentInk,
+                                            modifier = Modifier.weight(1f).padding(end = 8.dp)
                                         )
                                         if (entry.marksSnapshot != null) {
                                             Text(
                                                 text = tr("নম্বর: ${entry.marksSnapshot}", "Marks: ${entry.marksSnapshot}"),
                                                 fontFamily = BengaliFontFamily,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 color = UdbhashSuccessGreen
                                             )
                                         }
@@ -613,14 +620,14 @@ fun SubmissionHistoryDialog(
                                         Text(
                                             text = entry.note,
                                             fontFamily = BengaliFontFamily,
-                                            fontSize = 12.sp,
+                                            fontSize = 12.5.sp,
                                             color = UdbhashNavy
                                         )
                                     }
                                     Text(
                                         text = "${entry.actorName} • ${entry.timestampText}",
                                         fontFamily = BengaliFontFamily,
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         color = UdbhashMutedText
                                     )
                                 }
@@ -631,8 +638,11 @@ fun SubmissionHistoryDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(tr("বন্ধ করুন", "Close"), fontFamily = BengaliFontFamily)
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(tr("বন্ধ করুন", "Close"), fontFamily = BengaliFontFamily, fontSize = 13.5.sp)
             }
         }
     )

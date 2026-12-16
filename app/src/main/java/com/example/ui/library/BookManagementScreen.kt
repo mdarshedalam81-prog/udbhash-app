@@ -7,23 +7,27 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -40,21 +44,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.model.BookCategory
 import com.example.model.BookItem
 import com.example.ui.theme.BengaliFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
-import com.example.ui.theme.UdbhashWhiteText
+import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.tr
 import com.example.ui.theme.trStatic
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 
 @Composable
 fun BookManagementScreen(
@@ -80,34 +90,45 @@ fun BookManagementScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
                         text = tr("বই ব্যবস্থাপনা", "Book Inventory"),
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 22.sp,
+                        lineHeight = 28.sp,
                         color = UdbhashNavy,
                         modifier = Modifier.testTag("book_mgmt_title")
                     )
                     Text(
                         text = tr("লাইব্রেরির বই যোগ, সম্পাদনা ও স্টক পরিচালনা করুন", "Add, edit & manage library book stocks"),
                         fontFamily = BengaliFontFamily,
-                        fontSize = 12.sp,
-                        color = UdbhashRoyalBlue
+                        fontSize = 13.sp,
+                        color = UdbhashSlateText
                     )
                 }
                 Button(
                     onClick = { showAddDialog = true },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = UdbhashRoyalBlue,
-                        contentColor = UdbhashWhiteText
+                        contentColor = UdbhashOnPrimary
                     ),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.testTag("btn_add_new_book")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("btn_add_new_book")
                 ) {
-                    Icon(imageVector = Icons.Rounded.Add, contentDescription = null, tint = UdbhashWhiteText)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(text = tr("নতুন বই যুক্ত করুন", "Add New Book"), fontFamily = BengaliFontFamily, color = UdbhashWhiteText)
+                    Icon(imageVector = Icons.Rounded.Add, contentDescription = null, tint = UdbhashOnPrimary)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = tr("নতুন বই যুক্ত করুন", "Add New Book"),
+                        fontFamily = BengaliFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        color = UdbhashOnPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
@@ -116,8 +137,8 @@ fun BookManagementScreen(
                     Text(
                         text = tr("কোনো বই পাওয়া যায়নি।", "No books found."),
                         fontFamily = BengaliFontFamily,
-                        fontSize = 14.sp,
-                        color = UdbhashRoyalBlue
+                        fontSize = 14.5.sp,
+                        color = UdbhashSlateText
                     )
                 }
             } else {
@@ -162,7 +183,10 @@ fun BookManagementCardItem(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
                 val authorText = tr(book.authorBn, book.authorEn.ifBlank { book.authorBn })
                 Text(
                     text = tr(book.titleBn, book.titleEn.ifBlank { book.titleBn }),
@@ -177,8 +201,8 @@ fun BookManagementCardItem(
                         "Author: $authorText | Publisher: ${book.publisher}"
                     ),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 12.sp,
-                    color = UdbhashRoyalBlue
+                    fontSize = 13.sp,
+                    color = UdbhashSlateText
                 )
                 Text(
                     text = tr(
@@ -186,7 +210,8 @@ fun BookManagementCardItem(
                         "Copies: ${book.availableCopies}/${book.totalCopies} | Shelf: ${book.shelfNumber}"
                     ),
                     fontFamily = BengaliFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
                     color = UdbhashNavy
                 )
             }
@@ -196,7 +221,7 @@ fun BookManagementCardItem(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Delete,
-                    contentDescription = null,
+                    contentDescription = tr("বই মুছুন", "Delete book"),
                     tint = UdbhashDangerRed
                 )
             }
@@ -218,65 +243,109 @@ fun AddEditBookDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(24.dp),
             color = UdbhashPureWhite,
-            modifier = Modifier.fillMaxWidth().testTag("add_book_dialog")
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("add_book_dialog")
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+                    .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
                     text = tr("নতুন বই যুক্ত করুন", "Add New Book"),
                     fontFamily = BengaliFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
+                    fontSize = 19.sp,
                     color = UdbhashNavy
                 )
 
                 OutlinedTextField(
                     value = titleBn,
                     onValueChange = { titleBn = it },
-                    label = { Text(text = tr("বইয়ের নাম", "Book Title"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth().testTag("input_book_title")
+                    singleLine = true,
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    label = { Text(text = tr("বইয়ের নাম", "Book Title"), fontFamily = BengaliFontFamily, fontSize = 13.5.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
+                        .testTag("input_book_title")
                 )
 
                 OutlinedTextField(
                     value = authorBn,
                     onValueChange = { authorBn = it },
-                    label = { Text(text = tr("লেখকের নাম", "Author Name"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth().testTag("input_book_author")
+                    singleLine = true,
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    label = { Text(text = tr("লেখকের নাম", "Author Name"), fontFamily = BengaliFontFamily, fontSize = 13.5.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
+                        .testTag("input_book_author")
                 )
 
                 OutlinedTextField(
                     value = publisher,
                     onValueChange = { publisher = it },
-                    label = { Text(text = tr("প্রকাশনা", "Publisher"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth()
+                    singleLine = true,
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    label = { Text(text = tr("প্রকাশনা", "Publisher"), fontFamily = BengaliFontFamily, fontSize = 13.5.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                 )
 
                 OutlinedTextField(
                     value = isbn,
                     onValueChange = { isbn = it },
-                    label = { Text(text = tr("আইএসবিএন নম্বর", "ISBN Number"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth()
+                    singleLine = true,
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    label = { Text(text = tr("আইএসবিএন নম্বর", "ISBN Number"), fontFamily = BengaliFontFamily, fontSize = 13.5.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                 )
 
                 OutlinedTextField(
                     value = totalCopiesStr,
                     onValueChange = { totalCopiesStr = it },
-                    label = { Text(text = tr("মোট কপি সংখ্যা", "Total Copies"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth()
+                    singleLine = true,
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    label = { Text(text = tr("মোট কপি সংখ্যা", "Total Copies"), fontFamily = BengaliFontFamily, fontSize = 13.5.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                 )
 
                 OutlinedTextField(
                     value = shelfNumber,
                     onValueChange = { shelfNumber = it },
-                    label = { Text(text = tr("শেলফ নম্বর", "Shelf Number"), fontFamily = BengaliFontFamily) },
-                    modifier = Modifier.fillMaxWidth()
+                    singleLine = true,
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    label = { Text(text = tr("শেলফ নম্বর", "Shelf Number"), fontFamily = BengaliFontFamily, fontSize = 13.5.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -284,9 +353,17 @@ fun AddEditBookDialog(
                 ) {
                     OutlinedButton(
                         onClick = onDismiss,
-                        shape = RoundedCornerShape(8.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, UdbhashCardBorder),
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
-                        Text(text = tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, color = UdbhashNavy)
+                        Text(
+                            text = tr("বাতিল", "Cancel"),
+                            fontFamily = BengaliFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.5.sp,
+                            color = UdbhashNavy
+                        )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -310,12 +387,20 @@ fun AddEditBookDialog(
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = UdbhashRoyalBlue,
-                            contentColor = UdbhashWhiteText
+                            contentColor = UdbhashOnPrimary
                         ),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.testTag("btn_save_book")
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("btn_save_book")
                     ) {
-                        Text(text = tr("সংরক্ষণ করুন", "Save Book"), fontFamily = BengaliFontFamily, color = UdbhashWhiteText)
+                        Text(
+                            text = tr("সংরক্ষণ করুন", "Save Book"),
+                            fontFamily = BengaliFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.5.sp,
+                            color = UdbhashOnPrimary
+                        )
                     }
                 }
             }

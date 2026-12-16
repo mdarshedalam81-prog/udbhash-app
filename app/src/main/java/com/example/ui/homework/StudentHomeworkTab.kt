@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.HomeworkFileScope
@@ -58,10 +61,12 @@ import com.example.model.HomeworkAttachment
 import com.example.model.HomeworkSubmissionRecord
 import com.example.model.HomeworkSubmissionStatus
 import com.example.ui.theme.BengaliFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
 import com.example.ui.theme.UdbhashMutedText
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -73,6 +78,8 @@ import com.example.ui.theme.isBengali
 import com.example.ui.theme.localizeClass
 import com.example.ui.theme.localizeSection
 import com.example.ui.theme.tr
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 import kotlinx.coroutines.launch
 
 @Composable
@@ -174,12 +181,22 @@ fun StudentHomeworkTab(
                     FilterChip(
                         selected = uiState.selectedSubmissionFilter == key,
                         onClick = { viewModel.selectSubmissionFilter(key) },
-                        label = { Text(label, fontFamily = BengaliFontFamily, fontSize = 12.sp) },
+                        label = {
+                            Text(
+                                label,
+                                fontFamily = BengaliFontFamily,
+                                fontSize = 12.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = UdbhashRoyalBlue.copy(alpha = 0.14f),
-                            selectedLabelColor = UdbhashRoyalBlue
+                            selectedContainerColor = UdbhashAccentInk.copy(alpha = 0.14f),
+                            selectedLabelColor = UdbhashAccentInk
                         ),
-                        modifier = Modifier.testTag("stu_hw_status_filter_$key")
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("stu_hw_status_filter_$key")
                     )
                 }
             }
@@ -221,8 +238,11 @@ fun StudentHomeworkTab(
                                 text = "${hw.localizedSubjectName(isBn)} (${hw.subjectCode})",
                                 fontFamily = BengaliFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
-                                color = UdbhashRoyalBlue
+                                fontSize = 12.5.sp,
+                                color = UdbhashAccentInk,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp)
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 DueStateBadge(hw.dueState())
@@ -328,7 +348,7 @@ fun StudentHomeworkTab(
                                         fontFamily = BengaliFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 12.sp,
-                                        color = UdbhashRoyalBlue
+                                        color = UdbhashAccentInk
                                     )
                                     if (sub.marksObtained != null || sub.teacherFeedback.isNotBlank()) {
                                         Surface(
@@ -378,7 +398,10 @@ fun StudentHomeworkTab(
                                 }
                                 Button(
                                     onClick = { activeAssignmentForSubmission = hw },
-                                    colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = UdbhashRoyalBlue,
+                                        contentColor = UdbhashOnPrimary
+                                    ),
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier
                                         .weight(1f)
@@ -387,7 +410,13 @@ fun StudentHomeworkTab(
                                 ) {
                                     Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(btnLabel, fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                                    Text(
+                                        btnLabel,
+                                        fontFamily = BengaliFontFamily,
+                                        fontSize = 12.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             } else {
                                 OutlinedButton(
@@ -401,7 +430,13 @@ fun StudentHomeworkTab(
                                 ) {
                                     Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(tr("মূল্যায়িত ও লকড", "Graded & Locked"), fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                                    Text(
+                                        tr("মূল্যায়িত ও লকড", "Graded & Locked"),
+                                        fontFamily = BengaliFontFamily,
+                                        fontSize = 12.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
 
@@ -413,7 +448,13 @@ fun StudentHomeworkTab(
                                 ) {
                                     Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(tr("ইতিহাস", "History"), fontFamily = BengaliFontFamily, fontSize = 12.sp)
+                                    Text(
+                                        tr("ইতিহাস", "History"),
+                                        fontFamily = BengaliFontFamily,
+                                        fontSize = 12.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
@@ -485,12 +526,14 @@ private fun StudentSubmissionDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = UdbhashPureWhite,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Text(
                 text = tr("উত্তরপত্র জমা: ${assignment.title}", "Submit Work: ${assignment.title}"),
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 color = UdbhashNavy
             )
         },
@@ -499,13 +542,14 @@ private fun StudentSubmissionDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 420.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .imePadding(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
                     text = assignment.instructions,
                     fontFamily = BengaliFontFamily,
-                    fontSize = 12.sp,
+                    fontSize = 12.5.sp,
                     color = UdbhashSlateText
                 )
 
@@ -513,9 +557,13 @@ private fun StudentSubmissionDialog(
                     value = answerText,
                     onValueChange = { answerText = it },
                     label = { Text(tr("আপনার লিখিত উত্তর", "Your Written Answer"), fontFamily = BengaliFontFamily) },
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
                     minLines = 4,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                         .testTag("stu_submission_answer_input")
                 )
 
@@ -582,9 +630,11 @@ private fun StudentSubmissionDialog(
                             onSuccess = onDismiss
                         )
                     },
-                    modifier = Modifier.testTag("stu_save_draft_button")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("stu_save_draft_button")
                 ) {
-                    Text(tr("খসড়া", "Draft"), fontFamily = BengaliFontFamily)
+                    Text(tr("খসড়া", "Draft"), fontFamily = BengaliFontFamily, fontSize = 13.sp)
                 }
                 Button(
                     enabled = !uiState.isSubmitting,
@@ -599,16 +649,24 @@ private fun StudentSubmissionDialog(
                             onSuccess = onDismiss
                         )
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue),
-                    modifier = Modifier.testTag("stu_submit_final_button")
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = UdbhashRoyalBlue,
+                        contentColor = UdbhashOnPrimary
+                    ),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("stu_submit_final_button")
                 ) {
-                    Text(tr("জমা দিন", "Submit"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold)
+                    Text(tr("জমা দিন", "Submit"), fontFamily = BengaliFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily)
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(tr("বাতিল", "Cancel"), fontFamily = BengaliFontFamily, fontSize = 13.5.sp)
             }
         }
     )

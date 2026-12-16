@@ -102,17 +102,17 @@ class ExamResultRobolectricTest {
 
         override fun observeExaminations(role: UserRole): Flow<List<ExaminationRecord>> = examsFlow.map { list ->
             when (role) {
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN, UserRole.TEACHER -> list
-                UserRole.STUDENT, UserRole.GUARDIAN -> list.filter { it.routinePublished || it.resultsPublished }
-                UserRole.STAFF -> emptyList()
+                UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> list
+                UserRole.EDUCATION_ENTHUSIAST, UserRole.GUARDIAN -> list.filter { it.routinePublished || it.resultsPublished }
+                UserRole.STAFF, UserRole.SMC_MEMBER -> emptyList()
             }
         }
 
         override fun observeExamSchedules(role: UserRole): Flow<List<ExamSubjectSchedule>> = schedulesFlow.map { list ->
             when (role) {
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN, UserRole.TEACHER -> list
-                UserRole.STUDENT, UserRole.GUARDIAN -> list.filter { it.routinePublished }
-                UserRole.STAFF -> emptyList()
+                UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> list
+                UserRole.EDUCATION_ENTHUSIAST, UserRole.GUARDIAN -> list.filter { it.routinePublished }
+                UserRole.STAFF, UserRole.SMC_MEMBER -> emptyList()
             }
         }
 
@@ -123,12 +123,12 @@ class ExamResultRobolectricTest {
             teacherRecordId: String
         ): Flow<List<StudentExamMarkRecord>> = marksFlow.map { list ->
             when (role) {
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> list
-                UserRole.TEACHER -> list.filter { rec ->
+                UserRole.ADMIN, UserRole.HEAD_TEACHER -> list
+                UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> list.filter { rec ->
                     assignedTeacherClasses.any { it.equals(rec.className, ignoreCase = true) } ||
                         (teacherRecordId.isNotBlank() && rec.assignedTeacherId == teacherRecordId)
                 }
-                UserRole.STUDENT -> list.filter {
+                UserRole.EDUCATION_ENTHUSIAST -> list.filter {
                     it.resolvedSubmissionStatus == MarksSubmissionStatus.PUBLISHED &&
                         it.studentId == profile.studentOrStaffId
                 }
@@ -136,7 +136,7 @@ class ExamResultRobolectricTest {
                     it.resolvedSubmissionStatus == MarksSubmissionStatus.PUBLISHED &&
                         it.guardianMobile == profile.mobileNumber
                 }
-                UserRole.STAFF -> emptyList()
+                UserRole.STAFF, UserRole.SMC_MEMBER -> emptyList()
             }
         }
 
@@ -146,11 +146,11 @@ class ExamResultRobolectricTest {
             assignedTeacherClasses: List<String>
         ): Flow<List<StudentExamResultRecord>> = resultsFlow.map { list ->
             when (role) {
-                UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> list
-                UserRole.TEACHER -> list.filter { res ->
+                UserRole.ADMIN, UserRole.HEAD_TEACHER -> list
+                UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> list.filter { res ->
                     assignedTeacherClasses.any { it.equals(res.className, ignoreCase = true) }
                 }
-                UserRole.STUDENT -> list.filter {
+                UserRole.EDUCATION_ENTHUSIAST -> list.filter {
                     it.resolvedApprovalStatus == ResultApprovalStatus.PUBLISHED &&
                         it.studentId == profile.studentOrStaffId
                 }
@@ -158,33 +158,36 @@ class ExamResultRobolectricTest {
                     it.resolvedApprovalStatus == ResultApprovalStatus.PUBLISHED &&
                         it.guardianMobile == profile.mobileNumber
                 }
-                UserRole.STAFF -> emptyList()
+                UserRole.STAFF, UserRole.SMC_MEMBER -> emptyList()
             }
         }
 
         override fun observeExamAuditLogs(role: UserRole, assignedTeacherClasses: List<String>): Flow<List<ExamAuditLog>> =
             auditLogsFlow.map { list ->
                 when (role) {
-                    UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> list
-                    UserRole.TEACHER -> list.filter { log ->
+                    UserRole.ADMIN, UserRole.HEAD_TEACHER -> list
+                    UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> list.filter { log ->
                         assignedTeacherClasses.any { it.equals(log.className, ignoreCase = true) }
                     }
-                    else -> emptyList()
+                    UserRole.STAFF, UserRole.SMC_MEMBER, UserRole.GUARDIAN, UserRole.EDUCATION_ENTHUSIAST -> emptyList()
                 }
             }
 
         override fun observeExamNotifications(role: UserRole, profile: SchoolUserProfile): Flow<List<ExamNotificationRecord>> =
             notificationsFlow.map { list ->
                 when (role) {
-                    UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> list
-                    UserRole.STUDENT -> list.filter {
-                        "STUDENT" in it.targetRoles && (it.notificationType == ExamNotificationType.EXAM_ROUTINE.name || it.targetStudentId == profile.studentOrStaffId)
+                    UserRole.ADMIN, UserRole.HEAD_TEACHER -> list
+                    UserRole.EDUCATION_ENTHUSIAST -> list.filter {
+                        ("STUDENT" in it.targetRoles || "EDUCATION_ENTHUSIAST" in it.targetRoles) &&
+                            (it.notificationType == ExamNotificationType.EXAM_ROUTINE.name || it.targetStudentId == profile.studentOrStaffId)
                     }
                     UserRole.GUARDIAN -> list.filter {
                         "GUARDIAN" in it.targetRoles && (it.notificationType == ExamNotificationType.EXAM_ROUTINE.name || it.guardianMobile == profile.mobileNumber)
                     }
-                    UserRole.TEACHER -> list.filter { "TEACHER" in it.targetRoles }
-                    UserRole.STAFF -> emptyList()
+                    UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> list.filter {
+                        "TEACHER" in it.targetRoles || "CLASS_TEACHER" in it.targetRoles || "SUBJECT_TEACHER" in it.targetRoles
+                    }
+                    UserRole.STAFF, UserRole.SMC_MEMBER -> emptyList()
                 }
             }
 
@@ -535,12 +538,12 @@ class ExamResultRobolectricTest {
     @Test
     fun adminDashboard_showsZeroMetricsWhenEmpty_noFakeData() {
         val repo = FakeExamRepository()
-        val admin = SchoolUserProfile(userId = "adm1", fullName = "অ্যাডমিন", role = UserRole.SCHOOL_ADMIN.name, accountStatus = "APPROVED")
-        val vm = ExamViewModel(repo, UserRole.SCHOOL_ADMIN, admin)
+        val admin = SchoolUserProfile(userId = "adm1", fullName = "অ্যাডমিন", role = UserRole.ADMIN.name, accountStatus = "APPROVED")
+        val vm = ExamViewModel(repo, UserRole.ADMIN, admin)
 
         composeTestRule.setContent {
             MyApplicationTheme {
-                ExamResultDashboardScreen(userRole = UserRole.SCHOOL_ADMIN, profile = admin, viewModel = vm)
+                ExamResultDashboardScreen(userRole = UserRole.ADMIN, profile = admin, viewModel = vm)
             }
         }
         composeTestRule.waitForIdle()
@@ -574,15 +577,15 @@ class ExamResultRobolectricTest {
             initialSchedules = listOf(authorizedSch, unauthorizedSch)
         )
         val teacher = SchoolUserProfile(
-            userId = "t1", fullName = "মোঃ মামুন", role = UserRole.TEACHER.name,
+            userId = "t1", fullName = "মোঃ মামুন", role = UserRole.SUBJECT_TEACHER.name,
             accountStatus = "APPROVED", studentOrStaffId = "TCH-01",
             assignedSubjects = "PHY-101", assignedSubjectsList = listOf("PHY-101")
         )
-        val vm = ExamViewModel(repo, UserRole.TEACHER, teacher)
+        val vm = ExamViewModel(repo, UserRole.SUBJECT_TEACHER, teacher)
 
         composeTestRule.setContent {
             MyApplicationTheme {
-                ExamResultDashboardScreen(userRole = UserRole.TEACHER, profile = teacher, viewModel = vm)
+                ExamResultDashboardScreen(userRole = UserRole.SUBJECT_TEACHER, profile = teacher, viewModel = vm)
             }
         }
         composeTestRule.waitForIdle()

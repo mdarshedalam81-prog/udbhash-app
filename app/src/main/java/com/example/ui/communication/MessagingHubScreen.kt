@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -81,6 +83,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.LocalPickedFile
 import com.example.model.CommunicationDirectoryEntry
@@ -89,6 +92,7 @@ import com.example.model.DirectMessageRecord
 import com.example.model.ModerationReportRecord
 import com.example.model.ModerationStatus
 import com.example.model.UserRole
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashBrandDark
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashCardBorder
@@ -98,6 +102,7 @@ import com.example.ui.theme.UdbhashDangerBg
 import com.example.ui.theme.UdbhashDangerRed
 import com.example.ui.theme.UdbhashMutedText
 import com.example.ui.theme.UdbhashNavy
+import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
@@ -106,6 +111,8 @@ import com.example.ui.theme.UdbhashSuccessGreen
 import com.example.ui.theme.UdbhashWhiteText
 import com.example.ui.theme.tr
 import com.example.ui.theme.trStatic
+import com.example.ui.theme.udbhashInputColors
+import com.example.ui.theme.udbhashInputTextStyle
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -153,8 +160,8 @@ fun MessagingHubScreen(
                 icon = Icons.Outlined.Lock,
                 title = tr("১-টু-১ সরাসরি বার্তালাপ সীমাবদ্ধ", "1-on-1 Direct Messaging Restricted"),
                 subtitle = tr(
-                    "শিক্ষার্থীদের নিরাপত্তার স্বার্থে সরাসরি ব্যক্তিগত মেসেজিং বন্ধ রয়েছে। সকল শ্রেণি ও পরীক্ষা সংক্রান্ত নির্দেশনার জন্য অনুগ্রহ করে স্মার্ট নোটিশ বোর্ড ব্যবহার করুন।",
-                    "Direct personal messaging is disabled for student safety. Please check the Smart Notice Board for all class and exam updates."
+                    "শিক্ষা অনুরাগী ভূমিকার জন্য সরাসরি ব্যক্তিগত মেসেজিং বন্ধ রয়েছে। সকল সাধারণ তথ্য ও ঘোষণার জন্য অনুগ্রহ করে স্মার্ট নোটিশ বোর্ড ব্যবহার করুন।",
+                    "Direct personal messaging is restricted for Education Enthusiasts. Please check the Smart Notice Board for public school updates."
                 )
             )
         }
@@ -190,7 +197,7 @@ fun MessagingHubScreen(
             FloatingActionButton(
                 onClick = { showNewChatSheet = true },
                 containerColor = UdbhashRoyalBlue,
-                contentColor = UdbhashWhiteText,
+                contentColor = UdbhashOnPrimary,
                 modifier = Modifier.testTag("start_new_chat_fab")
             ) {
                 Icon(Icons.Filled.PersonAdd, contentDescription = tr("নতুন কথোপকথন শুরু করুন", "Start new conversation"))
@@ -214,11 +221,12 @@ fun MessagingHubScreen(
             ) {
                 item {
                     val policyLabel = when (state.userProfile.resolvedRole) {
-                        UserRole.GUARDIAN -> tr("শিক্ষকদের সাথে সরাসরি নিরাপদ বার্তালাপ", "Direct secure messaging with teachers")
-                        UserRole.TEACHER -> tr("অভিভাবক ও বিদ্যালয় প্রশাসনের সাথে নিরাপদ বার্তালাপ", "Secure messaging with guardians & administration")
+                        UserRole.GUARDIAN -> tr("শ্রেণি শিক্ষক ও প্রশাসনের সাথে নিরাপদ বার্তালাপ", "Direct secure messaging with class teachers & administration")
+                        UserRole.CLASS_TEACHER, UserRole.SUBJECT_TEACHER -> tr("অভিভাবক ও বিদ্যালয় প্রশাসনের সাথে নিরাপদ বার্তালাপ", "Secure messaging with guardians & administration")
                         UserRole.STAFF -> tr("বিদ্যালয় প্রশাসনের সাথে দাপ্তরিক বার্তালাপ", "Official messaging with school administration")
-                        UserRole.SCHOOL_ADMIN, UserRole.SUPER_ADMIN -> tr("শিক্ষক ও স্টাফদের সাথে যোগাযোগ ও নিরাপত্তা মডারেশন", "Communicate with teachers & staff and moderate safety")
-                        UserRole.STUDENT -> ""
+                        UserRole.SMC_MEMBER -> tr("প্রধান শিক্ষক ও প্রশাসনের সাথে এসএমসি যোগাযোগ", "Official SMC communication with leadership")
+                        UserRole.ADMIN, UserRole.HEAD_TEACHER -> tr("শিক্ষক, স্টাফ, এসএমসি ও নিরাপত্তা মডারেশন", "Communicate with school members & moderate safety")
+                        UserRole.EDUCATION_ENTHUSIAST -> ""
                     }
                     CommunicationHeroHeader(
                         badgeText = tr("সুরক্ষিত বার্তালাপ", "PRIVACY-SAFE MESSAGING"),
@@ -263,18 +271,32 @@ fun MessagingHubScreen(
                         TabRow(
                             selectedTabIndex = selectedTab,
                             containerColor = UdbhashSoftSurface,
-                            contentColor = UdbhashRoyalBlue
+                            contentColor = UdbhashAccentInk
                         ) {
                             Tab(
                                 selected = selectedTab == 0,
                                 onClick = { selectedTab = 0 },
-                                text = { Text(tr("ইনবক্স (${state.conversations.size})", "Inbox (${state.conversations.size})")) },
+                                text = {
+                                    Text(
+                                        tr("ইনবক্স (${state.conversations.size})", "Inbox (${state.conversations.size})"),
+                                        fontSize = 12.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 modifier = Modifier.testTag("tab_msg_inbox")
                             )
                             Tab(
                                 selected = selectedTab == 1,
                                 onClick = { selectedTab = 1 },
-                                text = { Text(tr("যোগাযোগ (${state.directoryPeers.size})", "Contacts (${state.directoryPeers.size})")) },
+                                text = {
+                                    Text(
+                                        tr("যোগাযোগ (${state.directoryPeers.size})", "Contacts (${state.directoryPeers.size})"),
+                                        fontSize = 12.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 modifier = Modifier.testTag("tab_msg_peers")
                             )
                             if (state.canModerateMessaging) {
@@ -283,7 +305,12 @@ fun MessagingHubScreen(
                                     onClick = { selectedTab = 2 },
                                     text = {
                                         val openCount = state.moderationReports.count { it.status == "OPEN" }
-                                        Text(tr("মডারেশন ($openCount)", "Moderation ($openCount)"))
+                                        Text(
+                                            tr("মডারেশন ($openCount)", "Moderation ($openCount)"),
+                                            fontSize = 12.5.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     },
                                     modifier = Modifier.testTag("tab_msg_moderation")
                                 )
@@ -295,11 +322,14 @@ fun MessagingHubScreen(
                             onValueChange = viewModel::setMessagingSearchQuery,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .defaultMinSize(minHeight = 56.dp)
                                 .testTag("messaging_search_input"),
                             placeholder = { Text(tr("নাম বা ভূমিকা দিয়ে খুঁজুন...", "Search by name or role...")) },
                             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                            textStyle = udbhashInputTextStyle(),
+                            colors = udbhashInputColors(),
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(12.dp)
                         )
                     }
                 }
@@ -315,7 +345,7 @@ fun MessagingHubScreen(
                         if (state.isLoadingMessages) {
                             item {
                                 Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator(color = UdbhashRoyalBlue)
+                                    CircularProgressIndicator(color = UdbhashAccentInk)
                                 }
                             }
                         } else if (filtered.isEmpty()) {
@@ -493,14 +523,14 @@ private fun ThreadRowCard(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
-                    .background(UdbhashRoyalBlue.copy(alpha = 0.14f)),
+                    .background(UdbhashAccentInk.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = peerName.take(1).uppercase(),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = UdbhashRoyalBlue
+                    color = UdbhashAccentInk
                 )
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -516,7 +546,7 @@ private fun ThreadRowCard(
                         color = UdbhashNavy,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
                     )
                     Text(
                         text = thread.lastMessageTimeText,
@@ -542,10 +572,10 @@ private fun ThreadRowCard(
                         color = UdbhashSlateText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
                     )
                     if (unread > 0) {
-                        Badge(containerColor = UdbhashRoyalBlue, contentColor = UdbhashWhiteText) {
+                        Badge(containerColor = UdbhashRoyalBlue, contentColor = UdbhashOnPrimary) {
                             Text(unread.toString())
                         }
                     }
@@ -606,7 +636,7 @@ private fun DirectoryPeerCard(
                     color = UdbhashNavy
                 )
             }
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(
                     text = peer.displayName,
                     style = MaterialTheme.typography.titleSmall,
@@ -623,7 +653,7 @@ private fun DirectoryPeerCard(
             Button(
                 onClick = onStartChat,
                 modifier = Modifier.heightIn(min = 48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue)
+                colors = ButtonDefaults.buttonColors(containerColor = UdbhashRoyalBlue, contentColor = UdbhashOnPrimary)
             ) {
                 Text(tr("বার্তা", "Message"))
             }
@@ -724,7 +754,11 @@ private fun ConversationDetailView(
                     ) {
                         Icon(Icons.Filled.MoreVert, contentDescription = tr("অপশন", "Options"), tint = UdbhashWhiteText)
                     }
-                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false },
+                        containerColor = UdbhashPureWhite
+                    ) {
                         if (!thread.isBlocked || isBlockedByMe) {
                             DropdownMenuItem(
                                 text = {
@@ -820,7 +854,7 @@ private fun ConversationDetailView(
                                     Text(
                                         text = msg.bodyText,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = if (isMine) UdbhashWhiteText else UdbhashNavy
+                                        color = if (isMine) UdbhashOnPrimary else UdbhashNavy
                                     )
                                 }
                                 if (msg.attachments.isNotEmpty()) {
@@ -837,13 +871,13 @@ private fun ConversationDetailView(
                                     Text(
                                         text = msg.sentTimeText,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (isMine) UdbhashWhiteText.copy(alpha = 0.8f) else UdbhashMutedText
+                                        color = if (isMine) UdbhashOnPrimary.copy(alpha = 0.78f) else UdbhashMutedText
                                     )
                                     if (isMine) {
                                         Icon(
                                             imageVector = Icons.Filled.DoneAll,
                                             contentDescription = if (isReadByPeer) tr("পঠিত", "Read") else tr("প্রেরিত", "Sent"),
-                                            tint = if (isReadByPeer) UdbhashCyanBright else UdbhashWhiteText.copy(alpha = 0.7f),
+                                            tint = if (isReadByPeer) UdbhashAccentInk else UdbhashOnPrimary.copy(alpha = 0.65f),
                                             modifier = Modifier.size(14.dp)
                                         )
                                     }
@@ -885,7 +919,10 @@ private fun ConversationDetailView(
                         modifier = Modifier.weight(1f)
                     )
                     if (isBlockedByMe && !thread.isLocked) {
-                        TextButton(onClick = { onToggleBlock(false) }) {
+                        TextButton(
+                            onClick = { onToggleBlock(false) },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
                             Text(tr("আনব্লক", "Unblock"))
                         }
                     }
@@ -912,11 +949,14 @@ private fun ConversationDetailView(
                                 text = attachedFile!!.fileName,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = UdbhashNavy,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).padding(end = 8.dp),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            IconButton(onClick = { attachedFile = null }) {
+                            IconButton(
+                                onClick = { attachedFile = null },
+                                modifier = Modifier.size(48.dp)
+                            ) {
                                 Icon(Icons.Filled.Close, contentDescription = tr("সরান", "Remove"))
                             }
                         }
@@ -942,7 +982,7 @@ private fun ConversationDetailView(
                             .size(48.dp)
                             .testTag("chat_attach_button")
                     ) {
-                        Icon(Icons.Filled.AttachFile, contentDescription = tr("ফাইল সংযুক্ত করুন", "Attach file"), tint = UdbhashRoyalBlue)
+                        Icon(Icons.Filled.AttachFile, contentDescription = tr("ফাইল সংযুক্ত করুন", "Attach file"), tint = UdbhashAccentInk)
                     }
 
                     OutlinedTextField(
@@ -950,10 +990,13 @@ private fun ConversationDetailView(
                         onValueChange = { messageInput = it },
                         modifier = Modifier
                             .weight(1f)
+                            .defaultMinSize(minHeight = 52.dp)
                             .testTag("chat_message_input"),
                         placeholder = { Text(tr("বার্তা লিখুন...", "Type a message...")) },
+                        textStyle = udbhashInputTextStyle(),
+                        colors = udbhashInputColors(),
                         maxLines = 4,
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(14.dp)
                     )
 
                     IconButton(
@@ -970,9 +1013,9 @@ private fun ConversationDetailView(
                             .testTag("chat_send_button")
                     ) {
                         if (isSending) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), color = UdbhashAccentInk, strokeWidth = 2.dp)
                         } else {
-                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = tr("পাঠান", "Send"), tint = UdbhashRoyalBlue)
+                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = tr("পাঠান", "Send"), tint = UdbhashAccentInk)
                         }
                     }
                 }
@@ -984,15 +1027,21 @@ private fun ConversationDetailView(
         AlertDialog(
             onDismissRequest = { showReportDialog = false },
             containerColor = UdbhashPureWhite,
-            title = { Text(tr("অভিযোগ / রিপোর্ট দাখিল করুন", "Submit Safety Report")) },
+            shape = RoundedCornerShape(24.dp),
+            title = { Text(tr("অভিযোগ / রিপোর্ট দাখিল করুন", "Submit Safety Report"), fontWeight = FontWeight.Bold, color = UdbhashNavy) },
             text = {
                 OutlinedTextField(
                     value = reportReason,
                     onValueChange = { reportReason = it },
                     label = { Text(tr("রিপোর্টের কারণ বিস্তারিত লিখুন", "Describe the reason for reporting")) },
+                    textStyle = udbhashInputTextStyle(),
+                    colors = udbhashInputColors(),
+                    shape = RoundedCornerShape(12.dp),
                     minLines = 3,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
+                        .imePadding()
                         .testTag("report_reason_input")
                 )
             },
@@ -1005,13 +1054,18 @@ private fun ConversationDetailView(
                         onReport(r)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = UdbhashDangerRed),
-                    modifier = Modifier.testTag("submit_report_button")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("submit_report_button")
                 ) {
                     Text(tr("রিপোর্ট পাঠান", "Submit Report"))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showReportDialog = false }) { Text(tr("বাতিল", "Cancel")) }
+                TextButton(
+                    onClick = { showReportDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text(tr("বাতিল", "Cancel")) }
             }
         )
     }
@@ -1039,7 +1093,8 @@ private fun ModerationReportCard(
                     text = "${report.reporterName} ➔ ${report.reportedName}",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = UdbhashNavy
+                    color = UdbhashNavy,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                 )
                 ModerationStatusBadge(thread?.resolvedModerationStatus ?: ModerationStatus.REPORTED)
             }
