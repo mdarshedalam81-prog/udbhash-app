@@ -95,6 +95,7 @@ class TeacherManagementViewModel(
         joiningDate: String,
         assignedClasses: String,
         salaryAmount: Double,
+        photoUrl: String? = null,
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch {
@@ -103,6 +104,7 @@ class TeacherManagementViewModel(
             val newTeacher = TeacherRecord(
                 teacherId = teacherId,
                 fullName = fullName,
+                photoUrl = photoUrl?.trim()?.takeIf { it.isNotEmpty() },
                 designation = designation,
                 qualifications = qualifications,
                 subjectSpecialization = subjectSpecialization,

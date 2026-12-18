@@ -85,6 +85,7 @@ object UdbhashNavigationRegistry {
     val ADM_CLASS_TEACHERS = NavItem("adm_class_teachers", R.string.nav_adm_class_teachers, "Class Teacher Panel", Icons.Rounded.SupervisorAccount, "nav_item_adm_class_teachers", SidebarAccentPalette.Amber)
     val ADM_SUBJECT_TEACHERS = NavItem("adm_subject_teachers", R.string.nav_adm_subject_teachers, "Subject Teacher Panel", Icons.AutoMirrored.Rounded.MenuBook, "nav_item_adm_subject_teachers", SidebarAccentPalette.Rose)
     val ADM_STAFF = NavItem("adm_staff", R.string.nav_adm_staff, "Staff", Icons.Rounded.Groups, "nav_item_adm_staff", SidebarAccentPalette.Teal)
+    val ADM_SMC = NavItem("adm_smc", R.string.nav_adm_smc, "SMC Members", Icons.Rounded.SupervisorAccount, "nav_item_adm_smc", SidebarAccentPalette.Purple)
     val ADM_ADMISSIONS = NavItem("adm_admissions", R.string.nav_adm_admissions, "Admissions", Icons.Rounded.HowToReg, "nav_item_adm_admissions", SidebarAccentPalette.Emerald)
     val ADM_CLASSES = NavItem("adm_classes", R.string.nav_adm_classes, "Classes & Sections", Icons.Rounded.Class, "nav_item_adm_classes", SidebarAccentPalette.Orange)
     val ADM_ATTENDANCE = NavItem("adm_attendance", R.string.nav_adm_attendance, "Attendance", Icons.Rounded.EventAvailable, "nav_item_adm_attendance", SidebarAccentPalette.SkyBlue)
@@ -144,6 +145,7 @@ object UdbhashNavigationRegistry {
             ADM_CLASS_TEACHERS,
             ADM_SUBJECT_TEACHERS,
             ADM_STAFF,
+            ADM_SMC,
             ADM_ADMISSIONS,
             ADM_CLASSES,
             ADM_ATTENDANCE,
@@ -159,6 +161,7 @@ object UdbhashNavigationRegistry {
             ADM_CLASS_TEACHERS,
             ADM_SUBJECT_TEACHERS,
             ADM_STAFF,
+            ADM_SMC,
             ADM_ADMISSIONS,
             ADM_CLASSES,
             ADM_ATTENDANCE,
@@ -220,6 +223,7 @@ object UdbhashNavigationRegistry {
             STF_SCHEDULE
         )
         UserRole.SMC_MEMBER -> listOf(
+            ADM_SMC,
             ADM_CLASS_TEACHERS,
             ADM_SUBJECT_TEACHERS,
             ADM_AI_HUB,

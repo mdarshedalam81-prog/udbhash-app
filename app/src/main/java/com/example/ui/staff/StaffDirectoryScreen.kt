@@ -1,9 +1,11 @@
 package com.example.ui.staff
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,11 +15,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -34,20 +34,26 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.example.model.StaffRecord
+import com.example.ui.components.MemberAvatarImage
+import com.example.ui.components.MemberInlinePhotoActionRow
+import com.example.ui.components.RemoveMemberPhotoConfirmDialog
 import com.example.ui.theme.BengaliFontFamily
+import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashCardBorder
 import com.example.ui.theme.UdbhashCyan
-import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashNavy
 import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
@@ -65,9 +71,21 @@ fun StaffDirectoryScreen(
     onNavigateToProfile: (StaffRecord) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val staffList by viewModel.filteredStaff.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val feedback by viewModel.feedbackMessage.collectAsState()
+
+    var pendingPhotoStaffId by remember { mutableStateOf<String?>(null) }
+    var deletePhotoTarget by remember { mutableStateOf<StaffRecord?>(null) }
+
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val targetId = pendingPhotoStaffId
+        pendingPhotoStaffId = null
+        if (uri != null && !targetId.isNullOrBlank()) {
+            viewModel.uploadStaffPhoto(context, targetId, uri)
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize().testTag("staff_directory_screen"),
@@ -193,17 +211,42 @@ fun StaffDirectoryScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 80.dp)
                 ) {
-                    items(staffList) { staff ->
-                        StaffCard(staff = staff, onClick = { onNavigateToProfile(staff) })
+                    items(staffList, key = { it.id.ifBlank { it.staffId } }) { staff ->
+                        StaffCard(
+                            staff = staff,
+                            onClick = { onNavigateToProfile(staff) },
+                            onAddOrEditPhoto = {
+                                pendingPhotoStaffId = staff.id
+                                galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            },
+                            onDeletePhoto = { deletePhotoTarget = staff }
+                        )
                     }
                 }
             }
         }
     }
+
+    deletePhotoTarget?.let { target ->
+        RemoveMemberPhotoConfirmDialog(
+            memberName = target.fullName,
+            onConfirm = {
+                val targetId = target.id
+                deletePhotoTarget = null
+                viewModel.removeStaffPhoto(targetId)
+            },
+            onDismiss = { deletePhotoTarget = null }
+        )
+    }
 }
 
 @Composable
-fun StaffCard(staff: StaffRecord, onClick: () -> Unit) {
+fun StaffCard(
+    staff: StaffRecord,
+    onClick: () -> Unit,
+    onAddOrEditPhoto: () -> Unit = {},
+    onDeletePhoto: () -> Unit = {}
+) {
     val isBn = isBengali()
     Surface(
         modifier = Modifier
@@ -217,40 +260,39 @@ fun StaffCard(staff: StaffRecord, onClick: () -> Unit) {
         Row(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                modifier = Modifier.size(50.dp),
-                shape = CircleShape,
-                color = UdbhashAccentInk.copy(alpha = 0.15f)
-            ) {
-                if (!staff.photoUrl.isNullOrBlank()) {
-                    AsyncImage(
-                        model = staff.photoUrl,
-                        contentDescription = staff.fullName,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.Group,
-                            contentDescription = null,
-                            tint = UdbhashAccentInk,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                }
-            }
+            MemberAvatarImage(
+                photoSource = staff.photoUrl,
+                fallbackIcon = Icons.Rounded.Group,
+                contentDescription = staff.fullName,
+                size = 54.dp,
+                onClick = onAddOrEditPhoto
+            )
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = staff.fullName,
-                    fontFamily = BengaliFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = UdbhashNavy
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = staff.fullName,
+                        fontFamily = BengaliFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = UdbhashNavy,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    MemberInlinePhotoActionRow(
+                        hasPhoto = !staff.photoUrl.isNullOrBlank(),
+                        onAddOrEditPhoto = onAddOrEditPhoto,
+                        onDeletePhoto = onDeletePhoto,
+                        tagPrefix = "staff_${staff.staffId}"
+                    )
+                }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "${staff.localizedDesignation(isBn)} • ${staff.localizedDepartment(isBn)}",
@@ -258,29 +300,38 @@ fun StaffCard(staff: StaffRecord, onClick: () -> Unit) {
                     fontSize = 12.5.sp,
                     color = UdbhashSlateText
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = tr("দায়িত্ব: ${staff.localizedDuty(true)}", "Duty: ${staff.localizedDuty(false)}"),
-                    fontFamily = BengaliFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.5.sp,
-                    color = UdbhashAccentInk
-                )
-            }
-
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = UdbhashCyan.copy(alpha = 0.2f)
-            ) {
-                Text(
-                    text = tr("উপস্থিতি ${staff.attendanceRate}", "Attendance ${staff.attendanceRate}"),
-                    fontFamily = BengaliFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
-                    color = UdbhashNavy,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = tr("দায়িত্ব: ${staff.localizedDuty(true)}", "Duty: ${staff.localizedDuty(false)}"),
+                        fontFamily = BengaliFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.5.sp,
+                        color = UdbhashAccentInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = UdbhashCyan.copy(alpha = 0.2f)
+                    ) {
+                        Text(
+                            text = tr("উপস্থিতি ${staff.attendanceRate}", "Attendance ${staff.attendanceRate}"),
+                            fontFamily = BengaliFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.5.sp,
+                            color = UdbhashNavy,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
             }
         }
     }
 }
+

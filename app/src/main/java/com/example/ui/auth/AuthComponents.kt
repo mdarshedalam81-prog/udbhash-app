@@ -54,6 +54,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.branding.LocalAppBranding
+import com.example.ui.branding.UdbhashBrandImage
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.LanguageTogglePill
@@ -124,6 +126,8 @@ fun UdbhashAuthBrandHeader(
     subtitle: String,
     modifier: Modifier = Modifier
 ) {
+    val branding = LocalAppBranding.current
+    val bengali = isBengali()
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -135,8 +139,9 @@ fun UdbhashAuthBrandHeader(
             border = BorderStroke(1.dp, UdbhashCardBorder),
             shadowElevation = 2.dp
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.udbhash_app_icon_1796696575306),
+            UdbhashBrandImage(
+                imageSource = branding.logoImageSource,
+                fallbackRes = R.drawable.udbhash_app_icon_1796696575306,
                 contentDescription = localizedString(id = R.string.onboarding_logo_desc),
                 modifier = Modifier
                     .fillMaxSize()
@@ -149,11 +154,11 @@ fun UdbhashAuthBrandHeader(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = tr("উদ্ভাস", "UDBHASH"),
-            fontFamily = if (isBengali()) BengaliFontFamily else BrandDisplayFontFamily,
+            text = branding.resolvedAppName(bengali),
+            fontFamily = if (bengali) BengaliFontFamily else BrandDisplayFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 24.sp,
-            letterSpacing = if (isBengali()) 1.sp else 3.sp,
+            letterSpacing = if (bengali) 1.sp else 3.sp,
             color = UdbhashNavy,
             textAlign = TextAlign.Center
         )
@@ -161,7 +166,7 @@ fun UdbhashAuthBrandHeader(
         Spacer(modifier = Modifier.height(4.dp))
 
         Text(
-            text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School"),
+            text = branding.resolvedSchoolName(bengali),
             fontFamily = BengaliFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,

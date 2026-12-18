@@ -23,12 +23,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.model.SchoolUserProfile
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.UdbhashCardBorder
@@ -310,9 +313,29 @@ fun SaGlobalReportsScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun SaSystemSettingsScreen(modifier: Modifier = Modifier) {
+fun SaSystemSettingsScreen(
+    profile: SchoolUserProfile = SchoolUserProfile(),
+    appUpdateViewModel: com.example.ui.update.AppUpdateViewModel? = null,
+    appBrandingViewModel: com.example.ui.branding.AppBrandingViewModel? = null,
+    modifier: Modifier = Modifier
+) {
+    val resolvedUpdateViewModel = appUpdateViewModel ?: androidx.lifecycle.viewmodel.compose.viewModel(
+        key = "fallback_sa_update_settings",
+        factory = com.example.ui.update.AppUpdateViewModel.Factory(
+            repository = com.example.data.NoOpAppUpdateRepository()
+        )
+    )
+    val resolvedBrandingViewModel = appBrandingViewModel ?: androidx.lifecycle.viewmodel.compose.viewModel(
+        key = "fallback_sa_branding_settings",
+        factory = com.example.ui.branding.AppBrandingViewModel.Factory(
+            repository = com.example.data.InMemoryAppBrandingRepository()
+        )
+    )
+    val updateState by resolvedUpdateViewModel.uiState.collectAsStateWithLifecycle()
+
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("nav_screen_sa_settings"),
+        horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -322,12 +345,40 @@ fun SaSystemSettingsScreen(modifier: Modifier = Modifier) {
                 fontFamily = BengaliFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp,
-                color = UdbhashNavy
+                color = UdbhashNavy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 720.dp)
+            )
+        }
+        item {
+            com.example.ui.branding.AdminAppBrandingEditorCard(
+                actorProfile = profile,
+                viewModel = resolvedBrandingViewModel,
+                modifier = Modifier.widthIn(max = 720.dp)
+            )
+        }
+        item {
+            com.example.ui.update.AdminAppReleaseManagerCard(
+                uiState = updateState,
+                actorProfile = profile,
+                viewModel = resolvedUpdateViewModel,
+                modifier = Modifier.widthIn(max = 720.dp)
+            )
+        }
+        item {
+            com.example.ui.update.AppVersionAndUpdateCard(
+                uiState = updateState,
+                onCheckForUpdates = resolvedUpdateViewModel::checkForUpdatesManually,
+                onOpenUpdateDialog = resolvedUpdateViewModel::reopenUpdateDialog,
+                modifier = Modifier.widthIn(max = 720.dp)
             )
         }
         item {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 720.dp),
                 shape = RoundedCornerShape(14.dp),
                 color = UdbhashPureWhite,
                 border = BorderStroke(1.dp, UdbhashCardBorder),

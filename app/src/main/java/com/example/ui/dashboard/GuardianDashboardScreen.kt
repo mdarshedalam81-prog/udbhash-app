@@ -48,6 +48,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.model.SchoolUserProfile
+import com.example.ui.branding.DynamicHeroBannerSection
+import com.example.ui.branding.LocalAppBranding
+import com.example.ui.branding.UdbhashBrandImage
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.UdbhashAccentInk
@@ -65,6 +68,7 @@ import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSuccessGreen
 import com.example.ui.theme.UdbhashWhiteText
+import com.example.ui.theme.isBengali
 import com.example.ui.theme.localizedString
 import com.example.ui.theme.tr
 
@@ -84,6 +88,8 @@ fun GuardianDashboardScreen(
     showTopBar: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    val branding = LocalAppBranding.current
+    val bengali = isBengali()
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -102,8 +108,9 @@ fun GuardianDashboardScreen(
                                 color = UdbhashWhiteText,
                                 border = BorderStroke(1.dp, UdbhashCardBorder)
                             ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.udbhash_app_icon_1796696575306),
+                                UdbhashBrandImage(
+                                    imageSource = branding.logoImageSource,
+                                    fallbackRes = R.drawable.udbhash_app_icon_1796696575306,
                                     contentDescription = null,
                                     modifier = Modifier
                                         .fillMaxSize()
@@ -114,14 +121,14 @@ fun GuardianDashboardScreen(
                             }
                             Column {
                                 Text(
-                                    text = tr("উদ্ভাস — অভিভাবক ড্যাশবোর্ড", "UDBHASH — Guardian Dashboard"),
+                                    text = "${branding.resolvedAppName(bengali)} — ${tr("অভিভাবক ড্যাশবোর্ড", "Guardian Dashboard")}",
                                     fontFamily = BengaliFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
                                     color = UdbhashNavy
                                 )
                                 Text(
-                                    text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School"),
+                                    text = branding.resolvedSchoolName(bengali),
                                     fontFamily = BengaliFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp,
@@ -157,6 +164,11 @@ fun GuardianDashboardScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (branding.heroImages.isNotEmpty()) {
+                item {
+                    DynamicHeroBannerSection(branding = branding)
+                }
+            }
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -195,7 +207,7 @@ fun GuardianDashboardScreen(
                                     }
                                     Column {
                                         Text(
-                                            text = tr("উদ্ভাস ডিজিটাল ক্যাম্পাস", "UDBHASH Digital Campus"),
+                                            text = "${branding.resolvedAppName(bengali)} ${tr("ডিজিটাল ক্যাম্পাস", "Digital Campus")}",
                                             fontFamily = BengaliFontFamily,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
@@ -209,7 +221,7 @@ fun GuardianDashboardScreen(
                                             color = UdbhashNavy
                                         )
                                         Text(
-                                            text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School"),
+                                            text = branding.resolvedSchoolName(bengali),
                                             fontFamily = BengaliFontFamily,
                                             fontSize = 12.sp,
                                             color = UdbhashSlateText

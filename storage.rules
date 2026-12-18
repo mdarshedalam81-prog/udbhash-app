@@ -28,6 +28,13 @@ service firebase.storage {
              ct.matches('image/webp');
     }
 
+    function isPermittedApkType(ct) {
+      return ct.matches('application/vnd\\.android\\.package-archive') ||
+             ct.matches('application/octet-stream') ||
+             ct.matches('application/zip') ||
+             ct.matches('application/x-zip-compressed');
+    }
+
     function isPermittedHomeworkType(ct) {
       return ct.matches('application/pdf') ||
              ct.matches('image/jpeg') ||
@@ -172,6 +179,26 @@ service firebase.storage {
                                request.resource.size > 0 &&
                                request.resource.size <= 5 * 1024 * 1024 &&
                                isPermittedPhotoType(request.resource.contentType) &&
+                               request.resource.metadata['uploadedByUid'] == request.auth.uid;
+      allow delete: if isSignedIn() &&
+                       isNotBlockedByClaims() &&
+                       resource != null &&
+                       (resource.metadata['uploadedByUid'] == request.auth.uid || isAdminToken());
+    }
+
+    // Direct APK Releases (max 150 MB, .apk only, Admin upload, Authenticated download)
+    match /app_releases/{schoolCode}/{fileName} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() &&
+                               isNotBlockedByClaims() &&
+                               (!('role' in request.auth.token) ||
+                                request.auth.token.role in ['ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN', 'HEAD_TEACHER'] ||
+                                (request.auth.token.email == 'buddhirbari.7@gmail.com' && request.auth.token.email_verified == true)) &&
+                               fileName.matches('.*\\.(apk|APK)$') &&
+                               request.resource != null &&
+                               request.resource.size > 0 &&
+                               request.resource.size <= 150 * 1024 * 1024 &&
+                               isPermittedApkType(request.resource.contentType) &&
                                request.resource.metadata['uploadedByUid'] == request.auth.uid;
       allow delete: if isSignedIn() &&
                        isNotBlockedByClaims() &&

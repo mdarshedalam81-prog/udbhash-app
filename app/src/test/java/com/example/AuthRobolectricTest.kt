@@ -612,7 +612,7 @@ class AuthRobolectricTest {
             listOf(
                 "sa_schools", "sa_admins", "sa_system", "adm_ai_hub", "sa_reports", "sa_settings",
                 "adm_students", "adm_teachers", "adm_class_teachers", "adm_subject_teachers",
-                "adm_staff", "adm_admissions", "adm_classes", "adm_attendance", "adm_exams",
+                "adm_staff", "adm_smc", "adm_admissions", "adm_classes", "adm_attendance", "adm_exams",
                 "adm_fees", "adm_library", "adm_notices", "adm_reports"
             ),
             adminItems
@@ -622,7 +622,7 @@ class AuthRobolectricTest {
         assertEquals(
             listOf(
                 "adm_students", "adm_teachers", "adm_class_teachers", "adm_subject_teachers",
-                "adm_staff", "adm_admissions", "adm_classes", "adm_attendance", "adm_exams",
+                "adm_staff", "adm_smc", "adm_admissions", "adm_classes", "adm_attendance", "adm_exams",
                 "adm_fees", "adm_library", "adm_ai_hub", "adm_notices", "adm_reports"
             ),
             headTeacherItems
@@ -668,7 +668,7 @@ class AuthRobolectricTest {
 
         val smcItems = UdbhashNavigationRegistry.getRoleSpecificDrawerItems(UserRole.SMC_MEMBER).map { it.route }
         assertEquals(
-            listOf("adm_class_teachers", "adm_subject_teachers", "adm_ai_hub", "adm_notices", "adm_reports"),
+            listOf("adm_smc", "adm_class_teachers", "adm_subject_teachers", "adm_ai_hub", "adm_notices", "adm_reports"),
             smcItems
         )
     }

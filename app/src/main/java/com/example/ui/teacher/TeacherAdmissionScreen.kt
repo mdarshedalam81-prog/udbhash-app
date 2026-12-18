@@ -44,16 +44,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.ProfilePhotoStorageHelper
 import com.example.model.SchoolAcademicCatalog
+import com.example.ui.components.MemberPhotoPickerFormCard
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashDangerBg
@@ -74,6 +78,7 @@ import com.example.ui.theme.UdbhashTeal
 import com.example.ui.theme.isBengali
 import com.example.ui.theme.tr
 import com.example.ui.theme.trStatic
+import kotlinx.coroutines.launch
 
 @Composable
 fun TeacherAdmissionScreen(
@@ -83,10 +88,13 @@ fun TeacherAdmissionScreen(
 ) {
     BackHandler(onBack = onBack)
     val isBn = isBengali()
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val defaultDesignation = if (isBn) "সহকারী শিক্ষক" else "Assistant Teacher"
     val defaultSubject = if (isBn) "পদার্থবিজ্ঞান" else "Physics"
     val defaultClasses = if (isBn) "শ্রেণি ৯ ও ১০" else "Class 9 & 10"
 
+    var photoSource by remember { mutableStateOf<String?>(null) }
     var fullName by remember { mutableStateOf("") }
     var designation by remember { mutableStateOf(defaultDesignation) }
     var qualifications by remember { mutableStateOf("M.Sc, B.Ed") }
@@ -191,6 +199,26 @@ fun TeacherAdmissionScreen(
                         }
                     }
                 }
+
+                MemberPhotoPickerFormCard(
+                    photoSource = photoSource,
+                    fallbackIcon = Icons.Rounded.Badge,
+                    labelBn = "শিক্ষকের ছবি (ফোন গ্যালারি)",
+                    labelEn = "Teacher Photo (Phone Gallery)",
+                    onGalleryPhotoPicked = { uri ->
+                        coroutineScope.launch {
+                            val res = ProfilePhotoStorageHelper(context).compressAvatarFromGallery(uri)
+                            if (res.isSuccess) {
+                                photoSource = res.getOrNull()
+                                errorMsg = null
+                            } else {
+                                errorMsg = res.exceptionOrNull()?.message
+                            }
+                        }
+                    },
+                    onClearPhoto = { photoSource = null },
+                    tagPrefix = "teacher_admission_photo"
+                )
 
                 UdbhashFormSectionCard(
                     title = tr("ব্যক্তিগত ও যোগাযোগের তথ্য", "Personal & Contact Information"),
@@ -332,6 +360,7 @@ fun TeacherAdmissionScreen(
                 ) {
                     OutlinedButton(
                         onClick = {
+                            photoSource = null
                             fullName = ""
                             designation = defaultDesignation
                             qualifications = "M.Sc, B.Ed"
@@ -394,6 +423,7 @@ fun TeacherAdmissionScreen(
                                 joiningDate = joiningDate.trim(),
                                 assignedClasses = assignedClasses.trim(),
                                 salaryAmount = salary,
+                                photoUrl = photoSource,
                                 onSuccess = onBack
                             )
                         },

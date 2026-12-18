@@ -21,7 +21,19 @@ service cloud.firestore {
     }
 
     function isValidId(id) {
-      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return strLen(id, 1, 128) && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function strLen(v, lo, hi) {
+      return v is string && v.size() >= lo && v.size() <= hi;
+    }
+
+    function strMax(v, hi) {
+      return v is string && v.size() <= hi;
+    }
+
+    function ts(v) {
+      return v is timestamp && v <= request.time;
     }
 
     function isAdmin() {
@@ -61,21 +73,15 @@ service cloud.firestore {
     }
 
     function isSchoolAdminUser() {
-      return isPlatformAdminUser() || isApprovedRole(['HEAD_TEACHER']);
+      return isAdmin() || isApprovedRole(['ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN', 'HEAD_TEACHER']);
     }
 
     function isApprovedAnyRole() {
-      return hasUserDoc() &&
-             userStatus() == 'APPROVED' &&
-             isAnyRole(userRole());
+      return isApprovedRole(['STUDENT', 'TEACHER', 'GUARDIAN', 'STAFF', 'ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN', 'HEAD_TEACHER', 'CLASS_TEACHER', 'SUBJECT_TEACHER', 'SMC_MEMBER', 'EDUCATION_ENTHUSIAST']);
     }
 
     function isApprovedInternalRole() {
-      return isPlatformAdminUser() || (
-        hasUserDoc() &&
-        userStatus() == 'APPROVED' &&
-        userRole() in ['HEAD_TEACHER', 'CLASS_TEACHER', 'SUBJECT_TEACHER', 'TEACHER', 'STAFF', 'SMC_MEMBER', 'GUARDIAN', 'STUDENT']
-      );
+      return isAdmin() || isApprovedRole(['ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN', 'HEAD_TEACHER', 'CLASS_TEACHER', 'SUBJECT_TEACHER', 'TEACHER', 'STAFF', 'SMC_MEMBER', 'GUARDIAN', 'STUDENT']);
     }
 
     function isApprovedTeacher() {
@@ -113,213 +119,213 @@ service cloud.firestore {
     }
 
     function isValidSchoolUser(data) {
-      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
-             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
-             data.schoolCode is string && data.schoolCode.size() >= 2 && data.schoolCode.size() <= 40 &&
+      return strLen(data.userId, 1, 128) &&
+             strLen(data.fullName, 2, 100) &&
+             strLen(data.schoolCode, 2, 40) &&
              (!('isActive' in data) || data.isActive is bool) &&
-             (!('studentOrStaffId' in data) || data.studentOrStaffId == null || (data.studentOrStaffId is string && data.studentOrStaffId.size() <= 40)) &&
-             (!('designation' in data) || data.designation == null || (data.designation is string && data.designation.size() <= 60)) &&
-             (!('staffCategory' in data) || data.staffCategory == null || (data.staffCategory is string && data.staffCategory.size() <= 50)) &&
-             (!('department' in data) || data.department == null || (data.department is string && data.department.size() <= 60)) &&
-             (!('assignedClasses' in data) || data.assignedClasses == null || (data.assignedClasses is string && data.assignedClasses.size() <= 200)) &&
+             (!('studentOrStaffId' in data) || data.studentOrStaffId == null || (strMax(data.studentOrStaffId, 40))) &&
+             (!('designation' in data) || data.designation == null || (strMax(data.designation, 60))) &&
+             (!('staffCategory' in data) || data.staffCategory == null || (strMax(data.staffCategory, 50))) &&
+             (!('department' in data) || data.department == null || (strMax(data.department, 60))) &&
+             (!('assignedClasses' in data) || data.assignedClasses == null || (strMax(data.assignedClasses, 200))) &&
              (!('assignedClassesList' in data) || data.assignedClassesList == null || (data.assignedClassesList is list && data.assignedClassesList.size() <= 20)) &&
-             (!('assignedSubjects' in data) || data.assignedSubjects == null || (data.assignedSubjects is string && data.assignedSubjects.size() <= 200)) &&
+             (!('assignedSubjects' in data) || data.assignedSubjects == null || (strMax(data.assignedSubjects, 200))) &&
              (!('assignedSubjectsList' in data) || data.assignedSubjectsList == null || (data.assignedSubjectsList is list && data.assignedSubjectsList.size() <= 30)) &&
-             data.mobileNumber is string && data.mobileNumber.size() >= 6 && data.mobileNumber.size() <= 20 &&
+             strLen(data.mobileNumber, 6, 20) &&
              isAnyRole(data.role) &&
              isAccountStatus(data.accountStatus) &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidRegistrationRequest(data) {
-      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
-             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
-             data.schoolCode is string && data.schoolCode.size() >= 2 && data.schoolCode.size() <= 40 &&
-             data.mobileNumber is string && data.mobileNumber.size() >= 6 && data.mobileNumber.size() <= 20 &&
+      return strLen(data.userId, 1, 128) &&
+             strLen(data.fullName, 2, 100) &&
+             strLen(data.schoolCode, 2, 40) &&
+             strLen(data.mobileNumber, 6, 20) &&
              isPublicRole(data.role) &&
              data.status is string && data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidAttendance(data) {
-      return data.userId is string && data.userId.size() <= 128 &&
-             data.date is string && data.date.size() <= 20 &&
-             data.checkInTime is string && data.checkInTime.size() <= 20 &&
-             (!('checkOutTime' in data) || data.checkOutTime == null || (data.checkOutTime is string && data.checkOutTime.size() <= 20)) &&
+      return strMax(data.userId, 128) &&
+             strMax(data.date, 20) &&
+             strMax(data.checkInTime, 20) &&
+             (!('checkOutTime' in data) || data.checkOutTime == null || (strMax(data.checkOutTime, 20))) &&
              data.status is string && data.status in ['PRESENT', 'LATE', 'HALF_DAY'] &&
-             (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 200)) &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             (!('notes' in data) || data.notes == null || (strMax(data.notes, 200))) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidLeaveRequest(data) {
-      return data.userId is string && data.userId.size() <= 128 &&
+      return strMax(data.userId, 128) &&
              data.leaveType is string && data.leaveType in ['CASUAL', 'MEDICAL', 'ANNUAL', 'SPECIAL'] &&
-             data.startDate is string && data.startDate.size() <= 20 &&
-             data.endDate is string && data.endDate.size() <= 20 &&
+             strMax(data.startDate, 20) &&
+             strMax(data.endDate, 20) &&
              data.daysCount is int && data.daysCount >= 1 && data.daysCount <= 90 &&
-             data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 500 &&
+             strLen(data.reason, 2, 500) &&
              data.status is string && data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
-             (!('adminRemarks' in data) || data.adminRemarks == null || (data.adminRemarks is string && data.adminRemarks.size() <= 300)) &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             (!('adminRemarks' in data) || data.adminRemarks == null || (strMax(data.adminRemarks, 300))) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidDuty(data) {
-      return data.userId is string && data.userId.size() <= 128 &&
-             data.title is string && data.title.size() >= 2 && data.title.size() <= 150 &&
-             data.description is string && data.description.size() <= 500 &&
+      return strMax(data.userId, 128) &&
+             strLen(data.title, 2, 150) &&
+             strMax(data.description, 500) &&
              data.priority is string && data.priority in ['HIGH', 'MEDIUM', 'LOW'] &&
-             data.dueDate is string && data.dueDate.size() <= 30 &&
+             strMax(data.dueDate, 30) &&
              data.status is string && data.status in ['PENDING', 'IN_PROGRESS', 'COMPLETED'] &&
-             data.assignedBy is string && data.assignedBy.size() <= 100 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strMax(data.assignedBy, 100) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidSalary(data) {
-      return data.userId is string && data.userId.size() <= 128 &&
-             data.month is string && data.month.size() <= 40 &&
+      return strMax(data.userId, 128) &&
+             strMax(data.month, 40) &&
              (data.basicSalary is number || data.basicSalary is int) &&
              (data.allowance is number || data.allowance is int) &&
              (data.deductions is number || data.deductions is int) &&
              (data.netSalary is number || data.netSalary is int) &&
              data.paymentStatus is string && data.paymentStatus in ['PAID', 'PROCESSING'] &&
-             data.paymentDate is string && data.paymentDate.size() <= 30 &&
-             (!('paymentMethod' in data) || data.paymentMethod == null || (data.paymentMethod is string && data.paymentMethod.size() <= 50)) &&
-             (!('transactionRef' in data) || data.transactionRef == null || (data.transactionRef is string && data.transactionRef.size() <= 60)) &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strMax(data.paymentDate, 30) &&
+             (!('paymentMethod' in data) || data.paymentMethod == null || (strMax(data.paymentMethod, 50))) &&
+             (!('transactionRef' in data) || data.transactionRef == null || (strMax(data.transactionRef, 60))) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidAdminMessage(data) {
-      return data.userId is string && data.userId.size() <= 128 &&
-             data.senderName is string && data.senderName.size() <= 100 &&
-             data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 150 &&
-             data.message is string && data.message.size() >= 2 && data.message.size() <= 1000 &&
+      return strMax(data.userId, 128) &&
+             strMax(data.senderName, 100) &&
+             strLen(data.subject, 2, 150) &&
+             strLen(data.message, 2, 1000) &&
              data.category is string && data.category in ['GENERAL', 'FACILITY', 'PAYROLL', 'LEAVE_INQUIRY'] &&
-             (!('adminReply' in data) || data.adminReply == null || (data.adminReply is string && data.adminReply.size() <= 1000)) &&
+             (!('adminReply' in data) || data.adminReply == null || (strMax(data.adminReply, 1000))) &&
              data.status is string && data.status in ['OPEN', 'RESOLVED'] &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidNotice(data) {
-      return data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
-             data.content is string && data.content.size() <= 2000 &&
-             data.category is string && data.category.size() <= 50 &&
-             data.publishedDate is string && data.publishedDate.size() <= 30 &&
-             data.priority is string && data.priority.size() <= 30 &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+      return strLen(data.title, 2, 200) &&
+             strMax(data.content, 2000) &&
+             strMax(data.category, 50) &&
+             strMax(data.publishedDate, 30) &&
+             strMax(data.priority, 30) &&
+             ts(data.createdAt);
     }
 
     function isValidOfficialDoc(data) {
-      return data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
-             data.category is string && data.category.size() <= 50 &&
-             data.description is string && data.description.size() <= 500 &&
-             data.fileSize is string && data.fileSize.size() <= 30 &&
-             data.fileType is string && data.fileType.size() <= 20 &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+      return strLen(data.title, 2, 200) &&
+             strMax(data.category, 50) &&
+             strMax(data.description, 500) &&
+             strMax(data.fileSize, 30) &&
+             strMax(data.fileType, 20) &&
+             ts(data.createdAt);
     }
 
     function isValidStudentRecord(data) {
-      return data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 40 &&
-             data.admissionNumber is string && data.admissionNumber.size() >= 1 && data.admissionNumber.size() <= 40 &&
-             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
-             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
-             data.dateOfBirth is string && data.dateOfBirth.size() <= 30 &&
-             data.gender is string && data.gender.size() <= 30 &&
-             (!('bloodGroup' in data) || data.bloodGroup == null || (data.bloodGroup is string && data.bloodGroup.size() <= 20)) &&
-             data.address is string && data.address.size() <= 300 &&
-             data.admissionDate is string && data.admissionDate.size() <= 30 &&
-             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 30 &&
-             data.className is string && data.className.size() >= 1 && data.className.size() <= 40 &&
-             data.section is string && data.section.size() >= 1 && data.section.size() <= 30 &&
+      return strLen(data.studentId, 1, 40) &&
+             strLen(data.admissionNumber, 1, 40) &&
+             strLen(data.fullName, 2, 100) &&
+             (!('photoUrl' in data) || data.photoUrl == null || (strMax(data.photoUrl, 150000))) &&
+             strMax(data.dateOfBirth, 30) &&
+             strMax(data.gender, 30) &&
+             (!('bloodGroup' in data) || data.bloodGroup == null || (strMax(data.bloodGroup, 20))) &&
+             strMax(data.address, 300) &&
+             strMax(data.admissionDate, 30) &&
+             strLen(data.academicYear, 1, 30) &&
+             strLen(data.className, 1, 40) &&
+             strLen(data.section, 1, 30) &&
              data.rollNumber is int && data.rollNumber >= 1 && data.rollNumber <= 500 &&
-             data.guardianName is string && data.guardianName.size() <= 100 &&
-             data.guardianMobile is string && data.guardianMobile.size() >= 6 && data.guardianMobile.size() <= 20 &&
-             (!('previousSchool' in data) || data.previousSchool == null || (data.previousSchool is string && data.previousSchool.size() <= 150)) &&
+             strMax(data.guardianName, 100) &&
+             strLen(data.guardianMobile, 6, 20) &&
+             (!('previousSchool' in data) || data.previousSchool == null || (strMax(data.previousSchool, 150))) &&
              data.status is string && data.status in ['ACTIVE', 'TRANSFERRED', 'ARCHIVED', 'SUSPENDED'] &&
-             data.attendanceRate is string && data.attendanceRate.size() <= 20 &&
-             data.gpa is string && data.gpa.size() <= 20 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strMax(data.attendanceRate, 20) &&
+             strMax(data.gpa, 20) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidTeacherRecord(data) {
-      return data.teacherId is string && data.teacherId.size() >= 1 && data.teacherId.size() <= 40 &&
-             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
-             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
-             data.designation is string && data.designation.size() >= 1 && data.designation.size() <= 80 &&
-             data.qualifications is string && data.qualifications.size() <= 150 &&
-             data.subjectSpecialization is string && data.subjectSpecialization.size() <= 150 &&
-             data.mobileNumber is string && data.mobileNumber.size() >= 6 && data.mobileNumber.size() <= 20 &&
-             data.joiningDate is string && data.joiningDate.size() <= 30 &&
+      return strLen(data.teacherId, 1, 40) &&
+             strLen(data.fullName, 2, 100) &&
+             (!('photoUrl' in data) || data.photoUrl == null || (strMax(data.photoUrl, 150000))) &&
+             strLen(data.designation, 1, 80) &&
+             strMax(data.qualifications, 150) &&
+             strMax(data.subjectSpecialization, 150) &&
+             strLen(data.mobileNumber, 6, 20) &&
+             strMax(data.joiningDate, 30) &&
              data.employmentStatus is string && data.employmentStatus in ['ACTIVE', 'ON_LEAVE', 'DEACTIVATED'] &&
-             data.assignedClasses is string && data.assignedClasses.size() <= 200 &&
-             data.attendanceRate is string && data.attendanceRate.size() <= 20 &&
+             strMax(data.assignedClasses, 200) &&
+             strMax(data.attendanceRate, 20) &&
              (data.salaryAmount is number || data.salaryAmount is int) && data.salaryAmount >= 0 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidStaffRecord(data) {
-      return data.staffId is string && data.staffId.size() >= 1 && data.staffId.size() <= 40 &&
-             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
-             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
-             data.staffCategory is string && data.staffCategory.size() >= 1 && data.staffCategory.size() <= 50 &&
-             data.designation is string && data.designation.size() >= 1 && data.designation.size() <= 80 &&
-             data.department is string && data.department.size() <= 80 &&
-             data.mobileNumber is string && data.mobileNumber.size() >= 6 && data.mobileNumber.size() <= 20 &&
-             data.joiningDate is string && data.joiningDate.size() <= 30 &&
+      return strLen(data.staffId, 1, 40) &&
+             strLen(data.fullName, 2, 100) &&
+             (!('photoUrl' in data) || data.photoUrl == null || (strMax(data.photoUrl, 500))) &&
+             strLen(data.staffCategory, 1, 50) &&
+             strLen(data.designation, 1, 80) &&
+             strMax(data.department, 80) &&
+             strLen(data.mobileNumber, 6, 20) &&
+             strMax(data.joiningDate, 30) &&
              data.employmentStatus is string && data.employmentStatus in ['ACTIVE', 'ON_LEAVE', 'DEACTIVATED'] &&
-             data.assignedDuty is string && data.assignedDuty.size() <= 200 &&
-             data.attendanceRate is string && data.attendanceRate.size() <= 20 &&
+             strMax(data.assignedDuty, 200) &&
+             strMax(data.attendanceRate, 20) &&
              (data.salaryAmount is number || data.salaryAmount is int) && data.salaryAmount >= 0 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidAcademicYear(data) {
-      return data.yearName is string && data.yearName.size() >= 2 && data.yearName.size() <= 30 &&
-             data.startDate is string && data.startDate.size() >= 1 && data.startDate.size() <= 30 &&
-             data.endDate is string && data.endDate.size() >= 1 && data.endDate.size() <= 30 &&
+      return strLen(data.yearName, 2, 30) &&
+             strLen(data.startDate, 1, 30) &&
+             strLen(data.endDate, 1, 30) &&
              data.isActive is bool &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidClassRecord(data) {
-      return data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
-             data.classLevel is string && data.classLevel.size() >= 1 && data.classLevel.size() <= 50 &&
-             data.classTeacherName is string && data.classTeacherName.size() <= 100 &&
-             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 30 &&
+      return strLen(data.className, 1, 60) &&
+             strLen(data.classLevel, 1, 50) &&
+             strMax(data.classTeacherName, 100) &&
+             strLen(data.academicYear, 1, 30) &&
              data.enrolledCount is int && data.enrolledCount >= 0 && data.enrolledCount <= 5000 &&
              data.status is string && data.status in ['ACTIVE', 'ARCHIVED'] &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidSectionRecord(data) {
-      return data.classId is string && data.classId.size() >= 1 && data.classId.size() <= 60 &&
-             data.sectionName is string && data.sectionName.size() >= 1 && data.sectionName.size() <= 40 &&
-             data.sectionTeacherName is string && data.sectionTeacherName.size() <= 100 &&
-             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 30 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+      return strLen(data.classId, 1, 60) &&
+             strLen(data.sectionName, 1, 40) &&
+             strMax(data.sectionTeacherName, 100) &&
+             strLen(data.academicYear, 1, 30) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidSubjectRecord(data) {
-      return data.subjectNameBn is string && data.subjectNameBn.size() >= 1 && data.subjectNameBn.size() <= 100 &&
-             data.subjectNameEn is string && data.subjectNameEn.size() <= 100 &&
-             data.subjectCode is string && data.subjectCode.size() >= 1 && data.subjectCode.size() <= 30 &&
+      return strLen(data.subjectNameBn, 1, 100) &&
+             strMax(data.subjectNameEn, 100) &&
+             strLen(data.subjectCode, 1, 30) &&
              data.isCompulsory is bool &&
-             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
-             data.assignedTeacherName is string && data.assignedTeacherName.size() <= 100 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.className, 1, 60) &&
+             strMax(data.assignedTeacherName, 100) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isOwnGuardianStudentDoc(data) {
@@ -394,51 +400,51 @@ service cloud.firestore {
     }
 
     function isValidRoutineSlot(data) {
-      return data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 30 &&
-             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
-             data.sectionName is string && data.sectionName.size() >= 1 && data.sectionName.size() <= 40 &&
-             data.weekday is string && data.weekday.size() >= 1 && data.weekday.size() <= 30 &&
+      return strLen(data.schoolCode, 1, 40) &&
+             strLen(data.academicYear, 1, 30) &&
+             strLen(data.className, 1, 60) &&
+             strLen(data.sectionName, 1, 40) &&
+             strLen(data.weekday, 1, 30) &&
              data.periodOrder is int && data.periodOrder >= 1 && data.periodOrder <= 20 &&
-             data.periodName is string && data.periodName.size() >= 1 && data.periodName.size() <= 60 &&
-             data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 100 &&
-             (!('teacherId' in data) || data.teacherId == null || (data.teacherId is string && data.teacherId.size() <= 128)) &&
-             data.teacherName is string && data.teacherName.size() <= 100 &&
-             data.startTime is string && data.startTime.size() >= 1 && data.startTime.size() <= 30 &&
-             data.endTime is string && data.endTime.size() >= 1 && data.endTime.size() <= 30 &&
-             (!('roomNumber' in data) || data.roomNumber == null || (data.roomNumber is string && data.roomNumber.size() <= 40)) &&
+             strLen(data.periodName, 1, 60) &&
+             strLen(data.subjectName, 1, 100) &&
+             (!('teacherId' in data) || data.teacherId == null || (strMax(data.teacherId, 128))) &&
+             strMax(data.teacherName, 100) &&
+             strLen(data.startTime, 1, 30) &&
+             strLen(data.endTime, 1, 30) &&
+             (!('roomNumber' in data) || data.roomNumber == null || (strMax(data.roomNumber, 40))) &&
              data.isBreakPeriod is bool &&
              data.status is string && data.status in ['DRAFT', 'PUBLISHED'] &&
-             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.updatedBy, 1, 128) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidCalendarEvent(data) {
-      return data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 30 &&
-             data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
-             data.eventDate is string && data.eventDate.size() >= 4 && data.eventDate.size() <= 30 &&
-             (!('endDate' in data) || data.endDate == null || (data.endDate is string && data.endDate.size() <= 30)) &&
+      return strLen(data.schoolCode, 1, 40) &&
+             strLen(data.academicYear, 1, 30) &&
+             strLen(data.title, 2, 200) &&
+             strLen(data.eventDate, 4, 30) &&
+             (!('endDate' in data) || data.endDate == null || (strMax(data.endDate, 30))) &&
              data.category is string && data.category in ['ACADEMIC_YEAR', 'EXAM', 'HOLIDAY', 'CULTURAL_SPORTS', 'PTM', 'ADMISSION', 'OTHER'] &&
              data.isImportant is bool &&
-             (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 1000)) &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             (!('description' in data) || data.description == null || (strMax(data.description, 1000))) &&
+             strLen(data.createdBy, 1, 128) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidRoutineNotification(data) {
-      return data.dedupeKey is string && data.dedupeKey.size() >= 1 && data.dedupeKey.size() <= 140 &&
-             data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
-             data.message is string && data.message.size() >= 2 && data.message.size() <= 1000 &&
+      return strLen(data.dedupeKey, 1, 140) &&
+             strLen(data.title, 2, 200) &&
+             strLen(data.message, 2, 1000) &&
              data.notificationType is string && data.notificationType in ['ROUTINE_UPDATE', 'CALENDAR_EVENT'] &&
              data.targetRoles is list && data.targetRoles.size() >= 1 && data.targetRoles.size() <= 10 &&
-             (!('targetClassName' in data) || data.targetClassName == null || (data.targetClassName is string && data.targetClassName.size() <= 60)) &&
-             (!('targetSectionName' in data) || data.targetSectionName == null || (data.targetSectionName is string && data.targetSectionName.size() <= 40)) &&
-             (!('relatedEventDate' in data) || data.relatedEventDate == null || (data.relatedEventDate is string && data.relatedEventDate.size() <= 30)) &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+             (!('targetClassName' in data) || data.targetClassName == null || (strMax(data.targetClassName, 60))) &&
+             (!('targetSectionName' in data) || data.targetSectionName == null || (strMax(data.targetSectionName, 40))) &&
+             (!('relatedEventDate' in data) || data.relatedEventDate == null || (strMax(data.relatedEventDate, 30))) &&
+             strLen(data.createdBy, 1, 128) &&
+             ts(data.createdAt);
     }
 
     match /class_routines/{routineId} {
@@ -473,110 +479,110 @@ service cloud.firestore {
     // --- SMART ATTENDANCE MANAGEMENT RULES (ZERO-TRUST) ---
 
     function isValidStudentAttendanceSession(data) {
-      return data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 30 &&
-             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
-             data.sectionName is string && data.sectionName.size() >= 1 && data.sectionName.size() <= 40 &&
-             data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
+      return strLen(data.schoolCode, 1, 40) &&
+             strLen(data.academicYear, 1, 30) &&
+             strLen(data.className, 1, 60) &&
+             strLen(data.sectionName, 1, 40) &&
+             strLen(data.date, 8, 20) &&
              data.isFinalized is bool &&
              data.totalStudents is int && data.totalStudents >= 0 && data.totalStudents <= 1000 &&
              data.presentCount is int && data.presentCount >= 0 && data.presentCount <= 1000 &&
              data.absentCount is int && data.absentCount >= 0 && data.absentCount <= 1000 &&
              data.lateCount is int && data.lateCount >= 0 && data.lateCount <= 1000 &&
              data.excusedCount is int && data.excusedCount >= 0 && data.excusedCount <= 1000 &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.modifiedBy is string && data.modifiedBy.size() >= 1 && data.modifiedBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.createdBy, 1, 128) &&
+             strLen(data.modifiedBy, 1, 128) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidStudentAttendance(data) {
-      return data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 30 &&
-             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
-             data.sectionName is string && data.sectionName.size() >= 1 && data.sectionName.size() <= 40 &&
-             data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
-             data.monthKey is string && data.monthKey.size() >= 7 && data.monthKey.size() <= 10 &&
-             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 60 &&
-             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+      return strLen(data.schoolCode, 1, 40) &&
+             strLen(data.academicYear, 1, 30) &&
+             strLen(data.className, 1, 60) &&
+             strLen(data.sectionName, 1, 40) &&
+             strLen(data.date, 8, 20) &&
+             strLen(data.monthKey, 7, 10) &&
+             strLen(data.studentId, 1, 60) &&
+             strLen(data.studentName, 1, 120) &&
              data.rollNumber is int && data.rollNumber >= 1 && data.rollNumber <= 500 &&
-             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
-             data.guardianName is string && data.guardianName.size() <= 120 &&
-             data.guardianMobile is string && data.guardianMobile.size() <= 30 &&
+             (!('photoUrl' in data) || data.photoUrl == null || (strMax(data.photoUrl, 500))) &&
+             strMax(data.guardianName, 120) &&
+             strMax(data.guardianMobile, 30) &&
              data.status is string && data.status in ['PRESENT', 'ABSENT', 'LATE', 'EXCUSED'] &&
-             data.remarks is string && data.remarks.size() <= 300 &&
+             strMax(data.remarks, 300) &&
              data.isFinalized is bool &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.modifiedBy is string && data.modifiedBy.size() >= 1 && data.modifiedBy.size() <= 128 &&
-             data.correctionReason is string && data.correctionReason.size() <= 350 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.createdBy, 1, 128) &&
+             strLen(data.modifiedBy, 1, 128) &&
+             strMax(data.correctionReason, 350) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidTeacherAttendance(data) {
-      return data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 30 &&
-             data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
-             data.monthKey is string && data.monthKey.size() >= 7 && data.monthKey.size() <= 10 &&
-             data.teacherId is string && data.teacherId.size() >= 1 && data.teacherId.size() <= 60 &&
-             data.teacherUserId is string && data.teacherUserId.size() <= 128 &&
-             data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 120 &&
-             data.designation is string && data.designation.size() <= 80 &&
+      return strLen(data.schoolCode, 1, 40) &&
+             strLen(data.academicYear, 1, 30) &&
+             strLen(data.date, 8, 20) &&
+             strLen(data.monthKey, 7, 10) &&
+             strLen(data.teacherId, 1, 60) &&
+             strMax(data.teacherUserId, 128) &&
+             strLen(data.teacherName, 1, 120) &&
+             strMax(data.designation, 80) &&
              data.status is string && data.status in ['PRESENT', 'ABSENT', 'LATE', 'LEAVE'] &&
-             data.attendanceTime is string && data.attendanceTime.size() >= 1 && data.attendanceTime.size() <= 30 &&
-             data.checkOutTime is string && data.checkOutTime.size() <= 30 &&
-             data.remarks is string && data.remarks.size() <= 300 &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.modifiedBy is string && data.modifiedBy.size() >= 1 && data.modifiedBy.size() <= 128 &&
-             data.correctionReason is string && data.correctionReason.size() <= 350 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.attendanceTime, 1, 30) &&
+             strMax(data.checkOutTime, 30) &&
+             strMax(data.remarks, 300) &&
+             strLen(data.createdBy, 1, 128) &&
+             strLen(data.modifiedBy, 1, 128) &&
+             strMax(data.correctionReason, 350) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidInstitutionalStaffAttendance(data) {
-      return data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 30 &&
-             data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
-             data.monthKey is string && data.monthKey.size() >= 7 && data.monthKey.size() <= 10 &&
-             data.staffId is string && data.staffId.size() >= 1 && data.staffId.size() <= 60 &&
-             data.staffUserId is string && data.staffUserId.size() <= 128 &&
-             data.staffName is string && data.staffName.size() >= 1 && data.staffName.size() <= 120 &&
+      return strLen(data.schoolCode, 1, 40) &&
+             strLen(data.academicYear, 1, 30) &&
+             strLen(data.date, 8, 20) &&
+             strLen(data.monthKey, 7, 10) &&
+             strLen(data.staffId, 1, 60) &&
+             strMax(data.staffUserId, 128) &&
+             strLen(data.staffName, 1, 120) &&
              data.staffCategory is string && data.staffCategory in ['OFFICE_ASSISTANT', 'ACCOUNTANT', 'LIBRARIAN', 'LAB_ASSISTANT', 'COMPUTER_OPERATOR', 'SUPPORT_STAFF', 'OTHER'] &&
-             data.designation is string && data.designation.size() <= 80 &&
-             data.department is string && data.department.size() <= 80 &&
+             strMax(data.designation, 80) &&
+             strMax(data.department, 80) &&
              data.status is string && data.status in ['PRESENT', 'ABSENT', 'LATE', 'LEAVE'] &&
-             data.attendanceTime is string && data.attendanceTime.size() >= 1 && data.attendanceTime.size() <= 30 &&
-             data.remarks is string && data.remarks.size() <= 300 &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.modifiedBy is string && data.modifiedBy.size() >= 1 && data.modifiedBy.size() <= 128 &&
-             data.correctionReason is string && data.correctionReason.size() <= 350 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.attendanceTime, 1, 30) &&
+             strMax(data.remarks, 300) &&
+             strLen(data.createdBy, 1, 128) &&
+             strLen(data.modifiedBy, 1, 128) &&
+             strMax(data.correctionReason, 350) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidAttendanceAuditLog(data) {
       return data.entityType is string && data.entityType in ['STUDENT', 'TEACHER', 'STAFF'] &&
-             data.recordId is string && data.recordId.size() >= 1 && data.recordId.size() <= 128 &&
-             data.targetPersonId is string && data.targetPersonId.size() >= 1 && data.targetPersonId.size() <= 60 &&
-             data.targetPersonName is string && data.targetPersonName.size() >= 1 && data.targetPersonName.size() <= 120 &&
-             data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
-             data.previousStatus is string && data.previousStatus.size() >= 1 && data.previousStatus.size() <= 30 &&
-             data.newStatus is string && data.newStatus.size() >= 1 && data.newStatus.size() <= 30 &&
-             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 350 &&
-             data.changedByUid is string && data.changedByUid.size() >= 1 && data.changedByUid.size() <= 128 &&
-             data.changedByRole is string && data.changedByRole.size() >= 1 && data.changedByRole.size() <= 40 &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+             strLen(data.recordId, 1, 128) &&
+             strLen(data.targetPersonId, 1, 60) &&
+             strLen(data.targetPersonName, 1, 120) &&
+             strLen(data.date, 8, 20) &&
+             strLen(data.previousStatus, 1, 30) &&
+             strLen(data.newStatus, 1, 30) &&
+             strLen(data.reason, 1, 350) &&
+             strLen(data.changedByUid, 1, 128) &&
+             strLen(data.changedByRole, 1, 40) &&
+             ts(data.createdAt);
     }
 
     function isValidAttendanceNotification(data) {
-      return data.dedupeKey is string && data.dedupeKey.size() >= 1 && data.dedupeKey.size() <= 140 &&
-             data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
-             data.message is string && data.message.size() >= 2 && data.message.size() <= 900 &&
+      return strLen(data.dedupeKey, 1, 140) &&
+             strLen(data.title, 2, 200) &&
+             strLen(data.message, 2, 900) &&
              data.notificationType is string && data.notificationType in ['GUARDIAN_ABSENCE', 'TEACHER_UPDATE', 'STAFF_UPDATE'] &&
              data.targetRoles is list && data.targetRoles.size() >= 1 && data.targetRoles.size() <= 8 &&
-             data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+             strLen(data.date, 8, 20) &&
+             strLen(data.createdBy, 1, 128) &&
+             ts(data.createdAt);
     }
 
     match /student_attendance_sessions/{sessionId} {
@@ -747,8 +753,8 @@ service cloud.firestore {
     }
 
     function isValidGradingPolicy(data) {
-      return data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.policyName is string && data.policyName.size() >= 2 && data.policyName.size() <= 120 &&
+      return strLen(data.schoolCode, 1, 40) &&
+             strLen(data.policyName, 2, 120) &&
              (data.scaleMaxGpa is number || data.scaleMaxGpa is int) && data.scaleMaxGpa >= 1 && data.scaleMaxGpa <= 10 &&
              data.optionalSubjectEnabled is bool &&
              (data.optionalSubjectThresholdGp is number || data.optionalSubjectThresholdGp is int) && data.optionalSubjectThresholdGp >= 0 &&
@@ -756,35 +762,35 @@ service cloud.firestore {
              data.requireComponentWisePass is bool &&
              data.gradeRules is list && data.gradeRules.size() >= 1 && data.gradeRules.size() <= 20 &&
              data.isDefault is bool &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.createdBy, 1, 128) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidExamination(data) {
-      return data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.examName is string && data.examName.size() >= 2 && data.examName.size() <= 140 &&
+      return strLen(data.schoolCode, 1, 40) &&
+             strLen(data.examName, 2, 140) &&
              data.examType is string && data.examType in ['CLASS_TEST', 'HALF_YEARLY', 'ANNUAL', 'SELECTION', 'CUSTOM'] &&
-             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 30 &&
-             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
-             data.sectionName is string && data.sectionName.size() >= 1 && data.sectionName.size() <= 40 &&
-             data.startDate is string && data.startDate.size() >= 4 && data.startDate.size() <= 30 &&
+             strLen(data.academicYear, 1, 30) &&
+             strLen(data.className, 1, 60) &&
+             strLen(data.sectionName, 1, 40) &&
+             strLen(data.startDate, 4, 30) &&
              data.status is string && data.status in ['DRAFT', 'ROUTINE_PUBLISHED', 'MARKS_ENTRY', 'UNDER_REVIEW', 'APPROVED', 'PUBLISHED', 'CANCELLED'] &&
              data.routinePublished is bool &&
              data.resultsPublished is bool &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.modifiedBy is string && data.modifiedBy.size() >= 1 && data.modifiedBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.createdBy, 1, 128) &&
+             strLen(data.modifiedBy, 1, 128) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidExamSchedule(data) {
-      return data.examId is string && data.examId.size() >= 1 && data.examId.size() <= 128 &&
-             data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 30 &&
-             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
-             data.subjectCode is string && data.subjectCode.size() >= 1 && data.subjectCode.size() <= 40 &&
-             data.subjectNameBn is string && data.subjectNameBn.size() >= 1 && data.subjectNameBn.size() <= 100 &&
+      return strLen(data.examId, 1, 128) &&
+             strLen(data.schoolCode, 1, 40) &&
+             strLen(data.academicYear, 1, 30) &&
+             strLen(data.className, 1, 60) &&
+             strLen(data.subjectCode, 1, 40) &&
+             strLen(data.subjectNameBn, 1, 100) &&
              (data.maxWritten is number || data.maxWritten is int) && data.maxWritten >= 0 &&
              (data.maxMcq is number || data.maxMcq is int) && data.maxMcq >= 0 &&
              (data.maxPractical is number || data.maxPractical is int) && data.maxPractical >= 0 &&
@@ -794,18 +800,18 @@ service cloud.firestore {
              data.isOptional is bool &&
              data.marksStatus is string && data.marksStatus in ['DRAFT', 'SUBMITTED', 'APPROVED', 'PUBLISHED'] &&
              data.routinePublished is bool &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.modifiedBy is string && data.modifiedBy.size() >= 1 && data.modifiedBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.createdBy, 1, 128) &&
+             strLen(data.modifiedBy, 1, 128) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidStudentExamMark(data) {
-      return data.examId is string && data.examId.size() >= 1 && data.examId.size() <= 128 &&
-             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
-             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 60 &&
-             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
-             data.subjectCode is string && data.subjectCode.size() >= 1 && data.subjectCode.size() <= 40 &&
+      return strLen(data.examId, 1, 128) &&
+             strLen(data.className, 1, 60) &&
+             strLen(data.studentId, 1, 60) &&
+             strLen(data.studentName, 1, 120) &&
+             strLen(data.subjectCode, 1, 40) &&
              (data.writtenMarks is number || data.writtenMarks is int) && data.writtenMarks >= 0 && data.writtenMarks <= data.maxWritten &&
              (data.mcqMarks is number || data.mcqMarks is int) && data.mcqMarks >= 0 && data.mcqMarks <= data.maxMcq &&
              (data.practicalMarks is number || data.practicalMarks is int) && data.practicalMarks >= 0 && data.practicalMarks <= data.maxPractical &&
@@ -816,51 +822,51 @@ service cloud.firestore {
              data.isOptional is bool &&
              data.isPassed is bool &&
              data.submissionStatus is string && data.submissionStatus in ['DRAFT', 'SUBMITTED', 'APPROVED', 'PUBLISHED'] &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.modifiedBy is string && data.modifiedBy.size() >= 1 && data.modifiedBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.createdBy, 1, 128) &&
+             strLen(data.modifiedBy, 1, 128) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidStudentExamResult(data) {
-      return data.examId is string && data.examId.size() >= 1 && data.examId.size() <= 128 &&
-             data.examName is string && data.examName.size() >= 1 && data.examName.size() <= 140 &&
-             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
-             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 60 &&
-             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+      return strLen(data.examId, 1, 128) &&
+             strLen(data.examName, 1, 140) &&
+             strLen(data.className, 1, 60) &&
+             strLen(data.studentId, 1, 60) &&
+             strLen(data.studentName, 1, 120) &&
              (data.totalObtainedMarks is number || data.totalObtainedMarks is int) && data.totalObtainedMarks >= 0 &&
              (data.totalMaxMarks is number || data.totalMaxMarks is int) && data.totalMaxMarks >= 1 &&
              (data.gpa is number || data.gpa is int) && data.gpa >= 0 && data.gpa <= 10 &&
-             data.finalGrade is string && data.finalGrade.size() >= 1 && data.finalGrade.size() <= 12 &&
+             strLen(data.finalGrade, 1, 12) &&
              data.resultStatus is string && data.resultStatus in ['PASSED', 'FAILED'] &&
              data.meritRank is int && data.meritRank >= 0 && data.meritRank <= 5000 &&
              data.approvalStatus is string && data.approvalStatus in ['PENDING_REVIEW', 'APPROVED', 'PUBLISHED'] &&
              data.subjectSummaries is list &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.modifiedBy is string && data.modifiedBy.size() >= 1 && data.modifiedBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.createdBy, 1, 128) &&
+             strLen(data.modifiedBy, 1, 128) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidExamAuditLog(data) {
-      return data.examId is string && data.examId.size() >= 1 && data.examId.size() <= 128 &&
-             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 60 &&
-             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
-             data.subjectCode is string && data.subjectCode.size() >= 1 && data.subjectCode.size() <= 40 &&
-             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 350 &&
-             data.changedByUid is string && data.changedByUid.size() >= 1 && data.changedByUid.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+      return strLen(data.examId, 1, 128) &&
+             strLen(data.studentId, 1, 60) &&
+             strLen(data.className, 1, 60) &&
+             strLen(data.subjectCode, 1, 40) &&
+             strLen(data.reason, 1, 350) &&
+             strLen(data.changedByUid, 1, 128) &&
+             ts(data.createdAt);
     }
 
     function isValidExamNotification(data) {
-      return data.dedupeKey is string && data.dedupeKey.size() >= 1 && data.dedupeKey.size() <= 140 &&
-             data.examId is string && data.examId.size() >= 1 && data.examId.size() <= 128 &&
+      return strLen(data.dedupeKey, 1, 140) &&
+             strLen(data.examId, 1, 128) &&
              data.notificationType is string && data.notificationType in ['EXAM_ROUTINE', 'RESULT_PUBLISHED'] &&
-             data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
-             data.message is string && data.message.size() >= 2 && data.message.size() <= 900 &&
+             strLen(data.title, 2, 200) &&
+             strLen(data.message, 2, 900) &&
              data.targetRoles is list && data.targetRoles.size() >= 1 && data.targetRoles.size() <= 8 &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+             strLen(data.createdBy, 1, 128) &&
+             ts(data.createdAt);
     }
 
     match /grading_policies/{policyId} {
@@ -1050,17 +1056,17 @@ service cloud.firestore {
     }
 
     function isValidHomeworkAssignment(data) {
-      return data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 30 &&
-             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
-             data.sectionName is string && data.sectionName.size() >= 1 && data.sectionName.size() <= 40 &&
-             data.subjectCode is string && data.subjectCode.size() >= 1 && data.subjectCode.size() <= 40 &&
-             data.subjectNameBn is string && data.subjectNameBn.size() >= 1 && data.subjectNameBn.size() <= 100 &&
-             data.chapterName is string && data.chapterName.size() >= 1 && data.chapterName.size() <= 140 &&
-             data.title is string && data.title.size() >= 2 && data.title.size() <= 180 &&
-             data.instructions is string && data.instructions.size() >= 2 && data.instructions.size() <= 3000 &&
-             data.assignedDate is string && data.assignedDate.size() >= 4 && data.assignedDate.size() <= 30 &&
-             data.dueDate is string && data.dueDate.size() >= 4 && data.dueDate.size() <= 30 &&
+      return strLen(data.schoolCode, 1, 40) &&
+             strLen(data.academicYear, 1, 30) &&
+             strLen(data.className, 1, 60) &&
+             strLen(data.sectionName, 1, 40) &&
+             strLen(data.subjectCode, 1, 40) &&
+             strLen(data.subjectNameBn, 1, 100) &&
+             strLen(data.chapterName, 1, 140) &&
+             strLen(data.title, 2, 180) &&
+             strLen(data.instructions, 2, 3000) &&
+             strLen(data.assignedDate, 4, 30) &&
+             strLen(data.dueDate, 4, 30) &&
              (data.maxMarks is number || data.maxMarks is int) && data.maxMarks >= 1 && data.maxMarks <= 500 &&
              data.allowResubmission is bool &&
              data.notifyGuardians is bool &&
@@ -1068,22 +1074,22 @@ service cloud.firestore {
              data.status is string && data.status in ['DRAFT', 'PUBLISHED', 'CLOSED', 'CANCELLED'] &&
              data.isVisibleToStudents == (data.status in ['PUBLISHED', 'CLOSED']) &&
              data.attachments is list && data.attachments.size() <= 10 &&
-             data.teacherUid is string && data.teacherUid.size() >= 1 && data.teacherUid.size() <= 128 &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.modifiedBy is string && data.modifiedBy.size() >= 1 && data.modifiedBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.teacherUid, 1, 128) &&
+             strLen(data.createdBy, 1, 128) &&
+             strLen(data.modifiedBy, 1, 128) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidHomeworkSubmission(data) {
-      return data.homeworkId is string && data.homeworkId.size() >= 1 && data.homeworkId.size() <= 128 &&
-             data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
-             data.subjectCode is string && data.subjectCode.size() >= 1 && data.subjectCode.size() <= 40 &&
-             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 60 &&
-             data.studentUid is string && data.studentUid.size() >= 1 && data.studentUid.size() <= 128 &&
-             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
-             data.answerText is string && data.answerText.size() <= 5000 &&
+      return strLen(data.homeworkId, 1, 128) &&
+             strLen(data.schoolCode, 1, 40) &&
+             strLen(data.className, 1, 60) &&
+             strLen(data.subjectCode, 1, 40) &&
+             strLen(data.studentId, 1, 60) &&
+             strLen(data.studentUid, 1, 128) &&
+             strLen(data.studentName, 1, 120) &&
+             strMax(data.answerText, 5000) &&
              data.attachments is list && data.attachments.size() <= 8 &&
              data.submissionStatus is string && data.submissionStatus in ['DRAFT', 'SUBMITTED', 'REVIEWED', 'NEEDS_IMPROVEMENT', 'COMPLETED'] &&
              data.attemptNumber is int && data.attemptNumber >= 0 && data.attemptNumber <= 50 &&
@@ -1091,43 +1097,43 @@ service cloud.firestore {
              data.resubmissionRequested is bool &&
              (data.maxMarks is number || data.maxMarks is int) && data.maxMarks >= 1 && data.maxMarks <= 500 &&
              (!('marksObtained' in data) || data.marksObtained == null || ((data.marksObtained is number || data.marksObtained is int) && data.marksObtained >= 0 && data.marksObtained <= data.maxMarks)) &&
-             data.teacherFeedback is string && data.teacherFeedback.size() <= 2000 &&
+             strMax(data.teacherFeedback, 2000) &&
              data.submissionHistory is list && data.submissionHistory.size() <= 30 &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.modifiedBy is string && data.modifiedBy.size() >= 1 && data.modifiedBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.createdBy, 1, 128) &&
+             strLen(data.modifiedBy, 1, 128) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidLearningMaterial(data) {
-      return data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 30 &&
-             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
-             data.subjectCode is string && data.subjectCode.size() >= 1 && data.subjectCode.size() <= 40 &&
-             data.subjectNameBn is string && data.subjectNameBn.size() >= 1 && data.subjectNameBn.size() <= 100 &&
-             data.chapterName is string && data.chapterName.size() >= 1 && data.chapterName.size() <= 140 &&
-             data.title is string && data.title.size() >= 2 && data.title.size() <= 180 &&
-             data.description is string && data.description.size() <= 2000 &&
+      return strLen(data.schoolCode, 1, 40) &&
+             strLen(data.academicYear, 1, 30) &&
+             strLen(data.className, 1, 60) &&
+             strLen(data.subjectCode, 1, 40) &&
+             strLen(data.subjectNameBn, 1, 100) &&
+             strLen(data.chapterName, 1, 140) &&
+             strLen(data.title, 2, 180) &&
+             strMax(data.description, 2000) &&
              data.materialType is string && data.materialType in ['PDF', 'DOCUMENT', 'IMAGE', 'VIDEO'] &&
              (!('externalResourceUrl' in data) || data.externalResourceUrl == '' || data.externalResourceUrl.matches('^https://.*')) &&
              data.isPublished is bool &&
-             data.teacherUid is string && data.teacherUid.size() >= 1 && data.teacherUid.size() <= 128 &&
+             strLen(data.teacherUid, 1, 128) &&
              data.downloadCount is int && data.downloadCount >= 0 &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.modifiedBy is string && data.modifiedBy.size() >= 1 && data.modifiedBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.createdBy, 1, 128) &&
+             strLen(data.modifiedBy, 1, 128) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidHomeworkNotification(data) {
-      return data.dedupeKey is string && data.dedupeKey.size() >= 1 && data.dedupeKey.size() <= 140 &&
-             data.homeworkId is string && data.homeworkId.size() >= 1 && data.homeworkId.size() <= 128 &&
+      return strLen(data.dedupeKey, 1, 140) &&
+             strLen(data.homeworkId, 1, 128) &&
              data.notificationType is string && data.notificationType in ['NEW_HOMEWORK', 'DEADLINE_REMINDER', 'NEW_SUBMISSION', 'GUARDIAN_PENDING_ALERT', 'SUBMISSION_EVALUATED'] &&
-             data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
-             data.message is string && data.message.size() >= 2 && data.message.size() <= 900 &&
+             strLen(data.title, 2, 200) &&
+             strLen(data.message, 2, 900) &&
              data.targetRoles is list && data.targetRoles.size() >= 1 && data.targetRoles.size() <= 6 &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+             strLen(data.createdBy, 1, 128) &&
+             ts(data.createdAt);
     }
 
     match /homework_assignments/{homeworkId} {
@@ -1358,26 +1364,26 @@ service cloud.firestore {
     }
 
     function isValidSchoolNoticeBoard(data) {
-      return data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
-             data.description is string && data.description.size() >= 2 && data.description.size() <= 4000 &&
+      return strLen(data.title, 2, 200) &&
+             strLen(data.description, 2, 4000) &&
              data.category is string && data.category in ['GENERAL', 'ACADEMIC', 'EXAM', 'EVENT', 'HOLIDAY', 'ADMINISTRATIVE', 'EMERGENCY'] &&
              data.priority is string && data.priority in ['NORMAL', 'IMPORTANT', 'URGENT'] &&
-             data.schoolCode is string && data.schoolCode.size() >= 2 && data.schoolCode.size() <= 40 &&
+             strLen(data.schoolCode, 2, 40) &&
              data.isSystemWide is bool &&
              data.targetRoles is list && data.targetRoles.size() >= 1 && data.targetRoles.size() <= 8 &&
              (!('targetClassNames' in data) || (data.targetClassNames is list && data.targetClassNames.size() <= 20)) &&
              (!('targetSectionNames' in data) || (data.targetSectionNames is list && data.targetSectionNames.size() <= 20)) &&
-             data.publishedDate is string && data.publishedDate.size() >= 4 && data.publishedDate.size() <= 30 &&
-             (!('expiryDate' in data) || data.expiryDate == null || (data.expiryDate is string && data.expiryDate.size() <= 30)) &&
+             strLen(data.publishedDate, 4, 30) &&
+             (!('expiryDate' in data) || data.expiryDate == null || (strMax(data.expiryDate, 30))) &&
              data.status is string && data.status in ['PUBLISHED', 'ARCHIVED'] &&
              (!('attachments' in data) || (data.attachments is list && data.attachments.size() <= 5)) &&
-             data.publisherUid is string && data.publisherUid.size() >= 1 && data.publisherUid.size() <= 128 &&
-             data.publisherName is string && data.publisherName.size() >= 1 && data.publisherName.size() <= 120 &&
+             strLen(data.publisherUid, 1, 128) &&
+             strLen(data.publisherName, 1, 120) &&
              data.publisherRole is string && isAnyRole(data.publisherRole) &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.modifiedBy is string && data.modifiedBy.size() >= 1 && data.modifiedBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.createdBy, 1, 128) &&
+             strLen(data.modifiedBy, 1, 128) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function hasNoContactPii(data) {
@@ -1386,15 +1392,15 @@ service cloud.firestore {
 
     function isValidCommDirectory(data) {
       return hasNoContactPii(data) &&
-             data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
-             data.schoolCode is string && data.schoolCode.size() >= 2 && data.schoolCode.size() <= 40 &&
-             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 120 &&
+             strLen(data.uid, 1, 128) &&
+             strLen(data.schoolCode, 2, 40) &&
+             strLen(data.displayName, 2, 120) &&
              data.role is string && isAnyRole(data.role) &&
-             (!('contextLabel' in data) || data.contextLabel == null || (data.contextLabel is string && data.contextLabel.size() <= 160)) &&
+             (!('contextLabel' in data) || data.contextLabel == null || (strMax(data.contextLabel, 160))) &&
              (!('assignedClassesList' in data) || (data.assignedClassesList is list && data.assignedClassesList.size() <= 20)) &&
              (!('linkedClassesList' in data) || (data.linkedClassesList is list && data.linkedClassesList.size() <= 20)) &&
              data.isMessagingEnabled is bool &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.updatedAt);
     }
 
     function peerIsAdminDoc(uid) {
@@ -1443,7 +1449,7 @@ service cloud.firestore {
 
     function isValidConversationDoc(data) {
       return hasNoContactPii(data) &&
-             data.schoolCode is string && data.schoolCode.size() >= 2 && data.schoolCode.size() <= 40 &&
+             strLen(data.schoolCode, 2, 40) &&
              data.allowedPairType is string && data.allowedPairType in ['TEACHER_GUARDIAN', 'ADMIN_TEACHER', 'ADMIN_STAFF'] &&
              data.participantUids is list && data.participantUids.size() == 2 &&
              data.participantUids[0] is string && data.participantUids[1] is string &&
@@ -1454,80 +1460,80 @@ service cloud.firestore {
              isAllowedMessagingPair(data.participantRoles[data.participantUids[0]], data.participantRoles[data.participantUids[1]], data.allowedPairType) &&
              data.participantNames is map &&
              (!('participantContexts' in data) || data.participantContexts is map) &&
-             (!('lastMessagePreview' in data) || (data.lastMessagePreview is string && data.lastMessagePreview.size() <= 400)) &&
-             (!('lastMessageSenderUid' in data) || (data.lastMessageSenderUid is string && data.lastMessageSenderUid.size() <= 128)) &&
-             (!('lastMessageTimeText' in data) || (data.lastMessageTimeText is string && data.lastMessageTimeText.size() <= 60)) &&
+             (!('lastMessagePreview' in data) || (strMax(data.lastMessagePreview, 400))) &&
+             (!('lastMessageSenderUid' in data) || (strMax(data.lastMessageSenderUid, 128))) &&
+             (!('lastMessageTimeText' in data) || (strMax(data.lastMessageTimeText, 60))) &&
              (!('unreadCounts' in data) || data.unreadCounts is map) &&
              data.blockedByUids is list && data.blockedByUids.size() <= 2 &&
              data.reportedByUids is list && data.reportedByUids.size() <= 2 &&
-             (!('reportReason' in data) || (data.reportReason is string && data.reportReason.size() <= 500)) &&
+             (!('reportReason' in data) || (strMax(data.reportReason, 500))) &&
              data.moderationStatus is string && data.moderationStatus in ['NONE', 'REPORTED', 'RESOLVED', 'LOCKED'] &&
-             (!('moderationNote' in data) || (data.moderationNote is string && data.moderationNote.size() <= 500)) &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             (!('moderationNote' in data) || (strMax(data.moderationNote, 500))) &&
+             strLen(data.createdBy, 1, 128) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidDirectMessage(data) {
       return hasNoContactPii(data) &&
-             data.threadId is string && data.threadId.size() >= 1 && data.threadId.size() <= 128 &&
-             data.schoolCode is string && data.schoolCode.size() >= 2 && data.schoolCode.size() <= 40 &&
+             strLen(data.threadId, 1, 128) &&
+             strLen(data.schoolCode, 2, 40) &&
              data.participantUids is list && data.participantUids.size() == 2 &&
-             data.senderUid is string && data.senderUid.size() >= 1 && data.senderUid.size() <= 128 &&
-             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120 &&
+             strLen(data.senderUid, 1, 128) &&
+             strLen(data.senderName, 1, 120) &&
              data.senderRole is string && isAnyRole(data.senderRole) &&
-             data.bodyText is string && data.bodyText.size() <= 2000 &&
+             strMax(data.bodyText, 2000) &&
              data.attachments is list && data.attachments.size() <= 3 &&
              (data.bodyText.size() >= 1 || data.attachments.size() >= 1) &&
              data.readByUids is list && data.readByUids.size() >= 1 && data.readByUids.size() <= 2 &&
-             (!('sentTimeText' in data) || (data.sentTimeText is string && data.sentTimeText.size() <= 60)) &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             (!('sentTimeText' in data) || (strMax(data.sentTimeText, 60))) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidModerationReport(data) {
-      return data.threadId is string && data.threadId.size() >= 1 && data.threadId.size() <= 128 &&
-             data.schoolCode is string && data.schoolCode.size() >= 2 && data.schoolCode.size() <= 40 &&
-             data.reporterUid is string && data.reporterUid.size() >= 1 && data.reporterUid.size() <= 128 &&
-             data.reportedUid is string && data.reportedUid.size() >= 1 && data.reportedUid.size() <= 128 &&
-             data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 500 &&
-             (!('excerpt' in data) || (data.excerpt is string && data.excerpt.size() <= 400)) &&
+      return strLen(data.threadId, 1, 128) &&
+             strLen(data.schoolCode, 2, 40) &&
+             strLen(data.reporterUid, 1, 128) &&
+             strLen(data.reportedUid, 1, 128) &&
+             strLen(data.reason, 2, 500) &&
+             (!('excerpt' in data) || (strMax(data.excerpt, 400))) &&
              data.status is string && data.status in ['OPEN', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED'] &&
-             (!('resolutionNote' in data) || (data.resolutionNote is string && data.resolutionNote.size() <= 500)) &&
-             (!('resolvedByUid' in data) || (data.resolvedByUid is string && data.resolvedByUid.size() <= 128)) &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             (!('resolutionNote' in data) || (strMax(data.resolutionNote, 500))) &&
+             (!('resolvedByUid' in data) || (strMax(data.resolvedByUid, 128))) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidCommAuditLog(data) {
-      return data.actionType is string && data.actionType.size() >= 2 && data.actionType.size() <= 60 &&
-             data.entityId is string && data.entityId.size() >= 1 && data.entityId.size() <= 128 &&
-             data.schoolCode is string && data.schoolCode.size() >= 2 && data.schoolCode.size() <= 40 &&
-             data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 400 &&
-             data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+      return strLen(data.actionType, 2, 60) &&
+             strLen(data.entityId, 1, 128) &&
+             strLen(data.schoolCode, 2, 40) &&
+             strLen(data.summary, 2, 400) &&
+             strLen(data.actorUid, 1, 128) &&
              data.actorRole is string && isAnyRole(data.actorRole) &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+             ts(data.createdAt);
     }
 
     function isValidCommNotification(data) {
-      return data.dedupeKey is string && data.dedupeKey.size() >= 2 && data.dedupeKey.size() <= 128 &&
+      return strLen(data.dedupeKey, 2, 128) &&
              data.eventType is string && data.eventType in ['NEW_NOTICE', 'URGENT_ANNOUNCEMENT', 'EXAM_SCHEDULE', 'ROUTINE_CHANGE', 'HOMEWORK_ASSIGNMENT', 'HOMEWORK_DEADLINE', 'RESULT_PUBLICATION', 'ATTENDANCE_UPDATE', 'DIRECT_MESSAGE'] &&
              data.priority is string && data.priority in ['NORMAL', 'IMPORTANT', 'URGENT'] &&
-             data.schoolCode is string && data.schoolCode.size() >= 2 && data.schoolCode.size() <= 40 &&
-             data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
-             data.message is string && data.message.size() >= 2 && data.message.size() <= 500 &&
+             strLen(data.schoolCode, 2, 40) &&
+             strLen(data.title, 2, 200) &&
+             strLen(data.message, 2, 500) &&
              data.targetRoles is list && data.targetRoles.size() <= 7 &&
              data.targetUserIds is list && data.targetUserIds.size() <= 10 &&
-             (!('targetClassName' in data) || (data.targetClassName is string && data.targetClassName.size() <= 60)) &&
-             (!('targetSectionName' in data) || (data.targetSectionName is string && data.targetSectionName.size() <= 40)) &&
-             data.deepLinkRoute is string && data.deepLinkRoute.size() >= 1 && data.deepLinkRoute.size() <= 80 &&
-             (!('relatedEntityId' in data) || (data.relatedEntityId is string && data.relatedEntityId.size() <= 128)) &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+             (!('targetClassName' in data) || (strMax(data.targetClassName, 60))) &&
+             (!('targetSectionName' in data) || (strMax(data.targetSectionName, 40))) &&
+             strLen(data.deepLinkRoute, 1, 80) &&
+             (!('relatedEntityId' in data) || (strMax(data.relatedEntityId, 128))) &&
+             strLen(data.createdBy, 1, 128) &&
+             ts(data.createdAt);
     }
 
     function isValidNotificationPrefs(data) {
-      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+      return strLen(data.userId, 1, 128) &&
              data.pushEnabled is bool &&
              data.soundEnabled is bool &&
              (!('urgentOnlyBypass' in data) || data.urgentOnlyBypass is bool) &&
@@ -1537,21 +1543,21 @@ service cloud.firestore {
              (!('homeworkAlerts' in data) || data.homeworkAlerts is bool) &&
              (!('attendanceAlerts' in data) || data.attendanceAlerts is bool) &&
              (!('messageAlerts' in data) || data.messageAlerts is bool) &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.updatedAt);
     }
 
     function isValidNotificationState(data) {
-      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
-             data.notificationKey is string && data.notificationKey.size() >= 2 && data.notificationKey.size() <= 128 &&
+      return strLen(data.userId, 1, 128) &&
+             strLen(data.notificationKey, 2, 128) &&
              data.isRead is bool &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.updatedAt);
     }
 
     function isValidFcmToken(data) {
-      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
-             data.token is string && data.token.size() >= 10 && data.token.size() <= 512 &&
+      return strLen(data.userId, 1, 128) &&
+             strLen(data.token, 10, 512) &&
              data.platform is string && data.platform in ['ANDROID', 'WEB', 'IOS'] &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.updatedAt);
     }
 
     match /school_notices/{noticeId} {
@@ -1957,70 +1963,70 @@ service cloud.firestore {
     }
 
     function isValidLibraryBook(data) {
-      return data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 200 &&
-             data.titleEn is string && data.titleEn.size() <= 200 &&
-             data.authorBn is string && data.authorBn.size() <= 150 &&
-             data.authorEn is string && data.authorEn.size() <= 150 &&
-             data.publisher is string && data.publisher.size() <= 150 &&
-             data.isbn is string && data.isbn.size() <= 40 &&
+      return strLen(data.schoolCode, 1, 40) &&
+             strLen(data.titleBn, 1, 200) &&
+             strMax(data.titleEn, 200) &&
+             strMax(data.authorBn, 150) &&
+             strMax(data.authorEn, 150) &&
+             strMax(data.publisher, 150) &&
+             strMax(data.isbn, 40) &&
              data.category is string && data.category in ['TEXTBOOK', 'REFERENCE', 'FICTION', 'SCIENCE', 'RELIGIOUS', 'GENERAL', 'MAGAZINE', 'ICT_COMPUTER'] &&
-             data.coverImageUrl is string && data.coverImageUrl.size() <= 500 &&
-             data.publicationYear is string && data.publicationYear.size() <= 20 &&
+             strMax(data.coverImageUrl, 500) &&
+             strMax(data.publicationYear, 20) &&
              data.totalCopies is int && data.totalCopies >= 0 && data.totalCopies <= 10000 &&
              data.availableCopies is int && data.availableCopies >= 0 && data.availableCopies <= data.totalCopies &&
-             data.shelfNumber is string && data.shelfNumber.size() <= 40 &&
-             data.location is string && data.location.size() <= 100 &&
+             strMax(data.shelfNumber, 40) &&
+             strMax(data.location, 100) &&
              data.isArchived is bool &&
              (!('updatedBy' in data) || data.updatedBy == request.auth.uid) &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidLibraryIssue(data) {
-      return data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.bookId is string && data.bookId.size() >= 1 && data.bookId.size() <= 128 &&
-             data.bookTitle is string && data.bookTitle.size() >= 1 && data.bookTitle.size() <= 200 &&
-             data.memberId is string && data.memberId.size() >= 1 && data.memberId.size() <= 60 &&
-             data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 120 &&
+      return strLen(data.schoolCode, 1, 40) &&
+             strLen(data.bookId, 1, 128) &&
+             strLen(data.bookTitle, 1, 200) &&
+             strLen(data.memberId, 1, 60) &&
+             strLen(data.memberName, 1, 120) &&
              data.memberRole is string && data.memberRole in ['STUDENT', 'TEACHER', 'STAFF'] &&
-             data.issueDate is string && data.issueDate.size() <= 30 &&
-             data.dueDate is string && data.dueDate.size() <= 30 &&
-             data.returnDate is string && data.returnDate.size() <= 30 &&
+             strMax(data.issueDate, 30) &&
+             strMax(data.dueDate, 30) &&
+             strMax(data.returnDate, 30) &&
              data.status is string && data.status in ['ISSUED', 'RETURNED', 'OVERDUE', 'LOST'] &&
              (data.fineAmount is number || data.fineAmount is int) && data.fineAmount >= 0 &&
              data.finePaid is bool &&
-             data.issuedBy is string && data.issuedBy.size() <= 100 &&
-             data.auditLog is string && data.auditLog.size() <= 400 &&
+             strMax(data.issuedBy, 100) &&
+             strMax(data.auditLog, 400) &&
              (!('updatedBy' in data) || data.updatedBy == request.auth.uid) &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidLibraryMember(data) {
-      return data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.memberId is string && data.memberId.size() >= 1 && data.memberId.size() <= 60 &&
-             data.nameBn is string && data.nameBn.size() >= 1 && data.nameBn.size() <= 120 &&
-             data.nameEn is string && data.nameEn.size() <= 120 &&
+      return strLen(data.schoolCode, 1, 40) &&
+             strLen(data.memberId, 1, 60) &&
+             strLen(data.nameBn, 1, 120) &&
+             strMax(data.nameEn, 120) &&
              data.role is string && data.role in ['STUDENT', 'TEACHER', 'STAFF'] &&
-             data.mobile is string && data.mobile.size() <= 20 &&
-             data.email is string && data.email.size() <= 120 &&
+             strMax(data.mobile, 20) &&
+             strMax(data.email, 120) &&
              data.maxAllowedBooks is int && data.maxAllowedBooks >= 1 && data.maxAllowedBooks <= 50 &&
              data.currentlyIssuedCount is int && data.currentlyIssuedCount >= 0 &&
              data.isActive is bool &&
              (!('updatedBy' in data) || data.updatedBy == request.auth.uid) &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidFeeStructure(data) {
-      return data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 20 &&
-             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
-             data.sectionName is string && data.sectionName.size() >= 1 && data.sectionName.size() <= 40 &&
+      return strLen(data.schoolCode, 1, 40) &&
+             strLen(data.academicYear, 1, 20) &&
+             strLen(data.className, 1, 60) &&
+             strLen(data.sectionName, 1, 40) &&
              data.category is string && data.category in ['TUITION', 'ADMISSION', 'EXAMINATION', 'SESSION_CHARGE', 'LABORATORY', 'LIBRARY', 'SPORTS_CULTURAL', 'TRANSPORT', 'ICT_COMPUTER', 'OTHER'] &&
-             data.headNameBn is string && data.headNameBn.size() <= 150 &&
-             data.headNameEn is string && data.headNameEn.size() <= 150 &&
+             strMax(data.headNameBn, 150) &&
+             strMax(data.headNameEn, 150) &&
              (data.amount is number || data.amount is int) && data.amount >= 0 &&
              data.frequency is string && data.frequency in ['MONTHLY', 'TERM_WISE', 'YEARLY', 'ONE_TIME'] &&
              data.dueDayOfMonth is int && data.dueDayOfMonth >= 1 && data.dueDayOfMonth <= 31 &&
@@ -2028,26 +2034,26 @@ service cloud.firestore {
              data.lateFineGraceDays is int && data.lateFineGraceDays >= 0 &&
              data.isMandatory is bool &&
              data.isActive is bool &&
-             data.description is string && data.description.size() <= 400 &&
+             strMax(data.description, 400) &&
              data.createdAt is int && data.createdAt >= 0 &&
              data.updatedAt is int && data.updatedAt >= 0 &&
              data.updatedBy == request.auth.uid &&
-             data.serverUpdatedAt is timestamp && data.serverUpdatedAt <= request.time;
+             ts(data.serverUpdatedAt);
     }
 
     function isValidFeeInvoice(data) {
-      return data.invoiceId is string && data.invoiceId.size() >= 1 && data.invoiceId.size() <= 80 &&
-             data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 20 &&
-             data.monthYear is string && data.monthYear.size() >= 1 && data.monthYear.size() <= 40 &&
-             data.monthKey is string && data.monthKey.size() >= 1 && data.monthKey.size() <= 20 &&
-             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 60 &&
-             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+      return strLen(data.invoiceId, 1, 80) &&
+             strLen(data.schoolCode, 1, 40) &&
+             strLen(data.academicYear, 1, 20) &&
+             strLen(data.monthYear, 1, 40) &&
+             strLen(data.monthKey, 1, 20) &&
+             strLen(data.studentId, 1, 60) &&
+             strLen(data.studentName, 1, 120) &&
              data.studentRoll is int && data.studentRoll >= 1 && data.studentRoll <= 500 &&
-             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
-             data.sectionName is string && data.sectionName.size() >= 1 && data.sectionName.size() <= 40 &&
-             data.guardianName is string && data.guardianName.size() <= 120 &&
-             data.guardianMobile is string && data.guardianMobile.size() <= 20 &&
+             strLen(data.className, 1, 60) &&
+             strLen(data.sectionName, 1, 40) &&
+             strMax(data.guardianName, 120) &&
+             strMax(data.guardianMobile, 20) &&
              data.items is list && data.items.size() <= 40 &&
              (data.subTotal is number || data.subTotal is int) && data.subTotal >= 0 &&
              (data.totalWaiverDiscount is number || data.totalWaiverDiscount is int) && data.totalWaiverDiscount >= 0 &&
@@ -2057,77 +2063,77 @@ service cloud.firestore {
              (data.paidAmount is number || data.paidAmount is int) && data.paidAmount >= 0 &&
              (data.dueAmount is number || data.dueAmount is int) && data.dueAmount >= 0 &&
              data.status is string && data.status in ['PAID', 'PARTIAL', 'UNPAID', 'OVERDUE', 'WAIVED'] &&
-             data.issueDate is string && data.issueDate.size() <= 30 &&
-             data.dueDate is string && data.dueDate.size() <= 30 &&
-             (!('lastPaymentDate' in data) || data.lastPaymentDate == null || (data.lastPaymentDate is string && data.lastPaymentDate.size() <= 40)) &&
+             strMax(data.issueDate, 30) &&
+             strMax(data.dueDate, 30) &&
+             (!('lastPaymentDate' in data) || data.lastPaymentDate == null || (strMax(data.lastPaymentDate, 40))) &&
              data.receiptIds is list && data.receiptIds.size() <= 50 &&
-             data.remarks is string && data.remarks.size() <= 400 &&
+             strMax(data.remarks, 400) &&
              data.createdAt is int && data.createdAt >= 0 &&
              data.updatedAt is int && data.updatedAt >= 0 &&
              data.updatedBy == request.auth.uid &&
-             data.serverUpdatedAt is timestamp && data.serverUpdatedAt <= request.time;
+             ts(data.serverUpdatedAt);
     }
 
     function isValidFeeTransaction(data) {
-      return data.receiptNumber is string && data.receiptNumber.size() >= 1 && data.receiptNumber.size() <= 80 &&
-             data.invoiceId is string && data.invoiceId.size() >= 1 && data.invoiceId.size() <= 80 &&
-             data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 20 &&
-             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 60 &&
-             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+      return strLen(data.receiptNumber, 1, 80) &&
+             strLen(data.invoiceId, 1, 80) &&
+             strLen(data.schoolCode, 1, 40) &&
+             strLen(data.academicYear, 1, 20) &&
+             strLen(data.studentId, 1, 60) &&
+             strLen(data.studentName, 1, 120) &&
              data.studentRoll is int && data.studentRoll >= 1 && data.studentRoll <= 500 &&
-             data.className is string && data.className.size() <= 60 &&
-             data.sectionName is string && data.sectionName.size() <= 40 &&
-             data.guardianMobile is string && data.guardianMobile.size() <= 20 &&
+             strMax(data.className, 60) &&
+             strMax(data.sectionName, 40) &&
+             strMax(data.guardianMobile, 20) &&
              (data.amountPaid is number || data.amountPaid is int) && data.amountPaid > 0 &&
              data.paymentMethod is string && data.paymentMethod in ['BKASH', 'NAGAD', 'ROCKET', 'UPAY', 'BANK_TRANSFER', 'CASH_COUNTER', 'OTHER_DIGITAL'] &&
-             data.transactionId is string && data.transactionId.size() <= 80 &&
-             data.senderPhoneNumber is string && data.senderPhoneNumber.size() <= 30 &&
-             data.bankName is string && data.bankName.size() <= 80 &&
-             data.collectedBy is string && data.collectedBy.size() <= 120 &&
+             strMax(data.transactionId, 80) &&
+             strMax(data.senderPhoneNumber, 30) &&
+             strMax(data.bankName, 80) &&
+             strMax(data.collectedBy, 120) &&
              data.paymentTimestamp is int && data.paymentTimestamp >= 0 &&
-             data.formattedDate is string && data.formattedDate.size() <= 50 &&
+             strMax(data.formattedDate, 50) &&
              (data.remainingDueAfterPayment is number || data.remainingDueAfterPayment is int) && data.remainingDueAfterPayment >= 0 &&
-             data.remarks is string && data.remarks.size() <= 400 &&
+             strMax(data.remarks, 400) &&
              data.isVerified is bool &&
              data.createdBy == request.auth.uid &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+             ts(data.createdAt);
     }
 
     function isValidFeeWaiver(data) {
-      return data.waiverId is string && data.waiverId.size() >= 1 && data.waiverId.size() <= 80 &&
-             data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 60 &&
-             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
-             data.className is string && data.className.size() <= 60 &&
-             data.sectionName is string && data.sectionName.size() <= 40 &&
-             data.titleBn is string && data.titleBn.size() <= 150 &&
-             data.titleEn is string && data.titleEn.size() <= 150 &&
+      return strLen(data.waiverId, 1, 80) &&
+             strLen(data.schoolCode, 1, 40) &&
+             strLen(data.studentId, 1, 60) &&
+             strLen(data.studentName, 1, 120) &&
+             strMax(data.className, 60) &&
+             strMax(data.sectionName, 40) &&
+             strMax(data.titleBn, 150) &&
+             strMax(data.titleEn, 150) &&
              data.waiverType is string && data.waiverType in ['PERCENTAGE', 'FIXED_AMOUNT'] &&
              (data.waiverValue is number || data.waiverValue is int) && data.waiverValue > 0 &&
              (!('applicableCategory' in data) || data.applicableCategory == null || data.applicableCategory in ['TUITION', 'ADMISSION', 'EXAMINATION', 'SESSION_CHARGE', 'LABORATORY', 'LIBRARY', 'SPORTS_CULTURAL', 'TRANSPORT', 'ICT_COMPUTER', 'OTHER']) &&
-             data.approvedBy is string && data.approvedBy.size() <= 100 &&
-             data.reason is string && data.reason.size() <= 400 &&
-             data.validUntil is string && data.validUntil.size() <= 30 &&
+             strMax(data.approvedBy, 100) &&
+             strMax(data.reason, 400) &&
+             strMax(data.validUntil, 30) &&
              data.isActive is bool &&
              data.createdAt is int && data.createdAt >= 0 &&
              data.updatedBy == request.auth.uid &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.updatedAt);
     }
 
     function isValidFeeReminder(data) {
-      return data.schoolCode is string && data.schoolCode.size() >= 1 && data.schoolCode.size() <= 40 &&
-             data.targetClass is string && data.targetClass.size() >= 1 && data.targetClass.size() <= 60 &&
-             data.targetSection is string && data.targetSection.size() >= 1 && data.targetSection.size() <= 40 &&
-             (!('targetStudentId' in data) || data.targetStudentId == null || (data.targetStudentId is string && data.targetStudentId.size() <= 60)) &&
-             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
-             data.message is string && data.message.size() >= 1 && data.message.size() <= 1000 &&
-             data.dueDate is string && data.dueDate.size() <= 30 &&
+      return strLen(data.schoolCode, 1, 40) &&
+             strLen(data.targetClass, 1, 60) &&
+             strLen(data.targetSection, 1, 40) &&
+             (!('targetStudentId' in data) || data.targetStudentId == null || (strMax(data.targetStudentId, 60))) &&
+             strLen(data.title, 1, 200) &&
+             strLen(data.message, 1, 1000) &&
+             strMax(data.dueDate, 30) &&
              data.sentAt is int && data.sentAt >= 0 &&
-             data.senderName is string && data.senderName.size() <= 120 &&
+             strMax(data.senderName, 120) &&
              data.recipientsCount is int && data.recipientsCount >= 0 &&
              data.createdBy == request.auth.uid &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+             ts(data.createdAt);
     }
 
     function isOwnStudentFeeDoc(data) {
@@ -2250,17 +2256,17 @@ service cloud.firestore {
 
     // --- GUARDIANS COLLECTION (Parent/Guardian Directory & Student Linkages) ---
     function isValidGuardianRecord(data) {
-      return data.guardianId is string && data.guardianId.size() >= 1 && data.guardianId.size() <= 60 &&
-             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
-             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
-             data.mobileNumber is string && data.mobileNumber.size() >= 6 && data.mobileNumber.size() <= 20 &&
-             (!('relation' in data) || data.relation == null || (data.relation is string && data.relation.size() <= 40)) &&
-             (!('address' in data) || data.address == null || (data.address is string && data.address.size() <= 300)) &&
+      return strLen(data.guardianId, 1, 60) &&
+             strLen(data.fullName, 2, 100) &&
+             (!('photoUrl' in data) || data.photoUrl == null || (strMax(data.photoUrl, 500))) &&
+             strLen(data.mobileNumber, 6, 20) &&
+             (!('relation' in data) || data.relation == null || (strMax(data.relation, 40))) &&
+             (!('address' in data) || data.address == null || (strMax(data.address, 300))) &&
              (!('studentIds' in data) || data.studentIds == null || (data.studentIds is list && data.studentIds.size() <= 20)) &&
              (!('studentNames' in data) || data.studentNames == null || (data.studentNames is list && data.studentNames.size() <= 20)) &&
-             data.schoolCode is string && data.schoolCode.size() >= 2 && data.schoolCode.size() <= 40 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.schoolCode, 2, 40) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     match /guardians/{guardianId} {
@@ -2280,34 +2286,34 @@ service cloud.firestore {
 
     // --- INSTITUTION & SYSTEM SETTINGS ---
     function isValidLegacySchoolSettings(data) {
-      return data.schoolCode is string && data.schoolCode.size() >= 2 && data.schoolCode.size() <= 40 &&
-             data.institutionNameBn is string && data.institutionNameBn.size() >= 2 && data.institutionNameBn.size() <= 150 &&
-             data.institutionNameEn is string && data.institutionNameEn.size() >= 2 && data.institutionNameEn.size() <= 150 &&
-             (!('academicYear' in data) || data.academicYear == null || (data.academicYear is string && data.academicYear.size() <= 30)) &&
-             (!('contactEmail' in data) || data.contactEmail == null || (data.contactEmail is string && data.contactEmail.size() <= 100)) &&
-             (!('contactPhone' in data) || data.contactPhone == null || (data.contactPhone is string && data.contactPhone.size() <= 30)) &&
-             (!('address' in data) || data.address == null || (data.address is string && data.address.size() <= 300)) &&
+      return strLen(data.schoolCode, 2, 40) &&
+             strLen(data.institutionNameBn, 2, 150) &&
+             strLen(data.institutionNameEn, 2, 150) &&
+             (!('academicYear' in data) || data.academicYear == null || (strMax(data.academicYear, 30))) &&
+             (!('contactEmail' in data) || data.contactEmail == null || (strMax(data.contactEmail, 100))) &&
+             (!('contactPhone' in data) || data.contactPhone == null || (strMax(data.contactPhone, 30))) &&
+             (!('address' in data) || data.address == null || (strMax(data.address, 300))) &&
              (!('featuresEnabled' in data) || data.featuresEnabled == null || data.featuresEnabled is map) &&
-             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strLen(data.updatedBy, 1, 128) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidCanonicalSchoolSettings(data) {
-      return data.schoolNameBn is string && data.schoolNameBn.size() >= 2 && data.schoolNameBn.size() <= 150 &&
-             data.schoolNameEn is string && data.schoolNameEn.size() >= 2 && data.schoolNameEn.size() <= 150 &&
-             data.schoolCode is string && data.schoolCode.size() >= 2 && data.schoolCode.size() <= 40 &&
-             (!('eiin' in data) || data.eiin is string && data.eiin.size() <= 40) &&
-             (!('establishedYear' in data) || data.establishedYear is string && data.establishedYear.size() <= 20) &&
-             (!('activeSession' in data) || data.activeSession is string && data.activeSession.size() <= 30) &&
-             (!('address' in data) || data.address is string && data.address.size() <= 300) &&
-             (!('contactEmail' in data) || data.contactEmail is string && data.contactEmail.size() <= 100) &&
-             (!('contactPhone' in data) || data.contactPhone is string && data.contactPhone.size() <= 30) &&
+      return strLen(data.schoolNameBn, 2, 150) &&
+             strLen(data.schoolNameEn, 2, 150) &&
+             strLen(data.schoolCode, 2, 40) &&
+             (!('eiin' in data) || strMax(data.eiin, 40)) &&
+             (!('establishedYear' in data) || strMax(data.establishedYear, 20)) &&
+             (!('activeSession' in data) || strMax(data.activeSession, 30)) &&
+             (!('address' in data) || strMax(data.address, 300)) &&
+             (!('contactEmail' in data) || strMax(data.contactEmail, 100)) &&
+             (!('contactPhone' in data) || strMax(data.contactPhone, 30)) &&
              (!('allowPublicFeedback' in data) || data.allowPublicFeedback is bool) &&
              (!('autoBackupEnabled' in data) || data.autoBackupEnabled is bool) &&
-             (!('lastBackupNote' in data) || data.lastBackupNote is string && data.lastBackupNote.size() <= 300) &&
+             (!('lastBackupNote' in data) || strMax(data.lastBackupNote, 300)) &&
              data.updatedByUid == request.auth.uid &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.updatedAt);
     }
 
     function isValidSchoolSettings(data) {
@@ -2409,27 +2415,27 @@ service cloud.firestore {
     // --- CLASS TEACHER & SUBJECT TEACHER ASSIGNMENT PANELS (ZERO-TRUST) ---
 
     function isValidClassTeacherAssignment(data) {
-      return data.teacherId is string && data.teacherId.size() >= 1 && data.teacherId.size() <= 60 &&
-             data.teacherName is string && data.teacherName.size() >= 2 && data.teacherName.size() <= 120 &&
-             data.classId is string && data.classId.size() >= 1 && data.classId.size() <= 60 &&
-             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
-             data.section is string && data.section.size() >= 1 && data.section.size() <= 60 &&
+      return strLen(data.teacherId, 1, 60) &&
+             strLen(data.teacherName, 2, 120) &&
+             strLen(data.classId, 1, 60) &&
+             strLen(data.className, 1, 60) &&
+             strLen(data.section, 1, 60) &&
              data.status is string && data.status in ['ACTIVE', 'INACTIVE'] &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     function isValidSubjectTeacherAssignment(data) {
-      return data.teacherId is string && data.teacherId.size() >= 1 && data.teacherId.size() <= 60 &&
-             data.teacherName is string && data.teacherName.size() >= 2 && data.teacherName.size() <= 120 &&
-             data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 60 &&
-             data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 120 &&
+      return strLen(data.teacherId, 1, 60) &&
+             strLen(data.teacherName, 2, 120) &&
+             strLen(data.subjectId, 1, 60) &&
+             strLen(data.subjectName, 1, 120) &&
              data.classIds is list && data.classIds.size() >= 1 && data.classIds.size() <= 20 &&
              data.classIds[0] is string &&
-             data.section is string && data.section.size() <= 60 &&
+             strMax(data.section, 60) &&
              data.status is string && data.status in ['ACTIVE', 'INACTIVE'] &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     match /class_teacher_assignments/{assignmentId} {
@@ -2473,15 +2479,15 @@ service cloud.firestore {
     }
 
     function isValidSystemAuditLog(data) {
-      return data.actionType is string && data.actionType.size() >= 2 && data.actionType.size() <= 80 &&
-             data.targetCollection is string && data.targetCollection.size() >= 2 && data.targetCollection.size() <= 80 &&
-             data.targetEntityId is string && data.targetEntityId.size() >= 1 && data.targetEntityId.size() <= 128 &&
-             data.summary is string && data.summary.size() <= 400 &&
+      return strLen(data.actionType, 2, 80) &&
+             strLen(data.targetCollection, 2, 80) &&
+             strLen(data.targetEntityId, 1, 128) &&
+             strMax(data.summary, 400) &&
              data.actorUid == request.auth.uid &&
-             data.actorName is string && data.actorName.size() <= 120 &&
-             data.actorRole is string && data.actorRole.size() <= 40 &&
-             data.schoolCode is string && data.schoolCode.size() <= 40 &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+             strMax(data.actorName, 120) &&
+             strMax(data.actorRole, 40) &&
+             strMax(data.schoolCode, 40) &&
+             ts(data.createdAt);
     }
 
     match /audit_logs/{logId} {
@@ -2491,19 +2497,19 @@ service cloud.firestore {
     }
 
     function isValidBehaviourProgressRecord(data) {
-      return data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 60 &&
-             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
-             data.className is string && data.className.size() <= 60 &&
-             data.sectionName is string && data.sectionName.size() <= 40 &&
-             data.subjectName is string && data.subjectName.size() <= 100 &&
+      return strLen(data.studentId, 1, 60) &&
+             strLen(data.studentName, 1, 120) &&
+             strMax(data.className, 60) &&
+             strMax(data.sectionName, 40) &&
+             strMax(data.subjectName, 100) &&
              data.recordType is string && data.recordType in ['BEHAVIOUR', 'PROGRESS', 'FEEDBACK'] &&
              data.rating is string && data.rating in ['EXCELLENT', 'GOOD', 'NEEDS_ATTENTION'] &&
-             data.notes is string && data.notes.size() >= 2 && data.notes.size() <= 600 &&
-             data.schoolCode is string && data.schoolCode.size() <= 40 &&
+             strLen(data.notes, 2, 600) &&
+             strMax(data.schoolCode, 40) &&
              data.recordedByUid == request.auth.uid &&
-             data.recordedByName is string && data.recordedByName.size() <= 120 &&
-             data.recordedByRole is string && data.recordedByRole.size() <= 40 &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+             strMax(data.recordedByName, 120) &&
+             strMax(data.recordedByRole, 40) &&
+             ts(data.createdAt);
     }
 
     match /behaviour_progress_records/{recordId} {
@@ -2529,23 +2535,23 @@ service cloud.firestore {
 
     function isValidTeacherSubmittedReport(data) {
       return data.reportType is string && data.reportType in ['CLASS_REPORT', 'SUBJECT_REPORT'] &&
-             data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
-             data.className is string && data.className.size() <= 60 &&
-             data.sectionName is string && data.sectionName.size() <= 40 &&
-             data.subjectName is string && data.subjectName.size() <= 100 &&
-             data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 1000 &&
-             data.attendanceSummary is string && data.attendanceSummary.size() <= 240 &&
-             data.academicHighlights is string && data.academicHighlights.size() <= 500 &&
-             data.concerns is string && data.concerns.size() <= 500 &&
+             strLen(data.title, 2, 160) &&
+             strMax(data.className, 60) &&
+             strMax(data.sectionName, 40) &&
+             strMax(data.subjectName, 100) &&
+             strLen(data.summary, 2, 1000) &&
+             strMax(data.attendanceSummary, 240) &&
+             strMax(data.academicHighlights, 500) &&
+             strMax(data.concerns, 500) &&
              data.status is string && data.status in ['SUBMITTED', 'REVIEWED', 'ACKNOWLEDGED'] &&
-             data.headTeacherRemarks is string && data.headTeacherRemarks.size() <= 600 &&
-             data.schoolCode is string && data.schoolCode.size() <= 40 &&
-             data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
-             data.authorName is string && data.authorName.size() <= 120 &&
-             data.authorRole is string && data.authorRole.size() <= 40 &&
-             data.reviewedByUid is string && data.reviewedByUid.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strMax(data.headTeacherRemarks, 600) &&
+             strMax(data.schoolCode, 40) &&
+             strLen(data.authorUid, 1, 128) &&
+             strMax(data.authorName, 120) &&
+             strMax(data.authorRole, 40) &&
+             strMax(data.reviewedByUid, 128) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     match /class_reports/{reportId} {
@@ -2597,25 +2603,25 @@ service cloud.firestore {
     }
 
     function isValidStudentLeaveRequest(data) {
-      return data.studentId is string && data.studentId.size() <= 60 &&
-             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
-             data.className is string && data.className.size() <= 60 &&
-             data.sectionName is string && data.sectionName.size() <= 40 &&
-             data.guardianUid is string && data.guardianUid.size() >= 1 && data.guardianUid.size() <= 128 &&
-             data.guardianName is string && data.guardianName.size() <= 120 &&
-             data.guardianMobile is string && data.guardianMobile.size() <= 20 &&
-             data.startDate is string && data.startDate.size() >= 4 && data.startDate.size() <= 30 &&
-             data.endDate is string && data.endDate.size() <= 30 &&
+      return strMax(data.studentId, 60) &&
+             strLen(data.studentName, 1, 120) &&
+             strMax(data.className, 60) &&
+             strMax(data.sectionName, 40) &&
+             strLen(data.guardianUid, 1, 128) &&
+             strMax(data.guardianName, 120) &&
+             strMax(data.guardianMobile, 20) &&
+             strLen(data.startDate, 4, 30) &&
+             strMax(data.endDate, 30) &&
              data.daysCount is int && data.daysCount >= 1 && data.daysCount <= 90 &&
-             data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 600 &&
+             strLen(data.reason, 2, 600) &&
              data.status is string && data.status in ['PENDING', 'FORWARDED', 'APPROVED', 'REJECTED'] &&
-             data.forwardedByUid is string && data.forwardedByUid.size() <= 128 &&
-             data.forwardedNote is string && data.forwardedNote.size() <= 500 &&
-             data.decisionByUid is string && data.decisionByUid.size() <= 128 &&
-             data.decisionRemarks is string && data.decisionRemarks.size() <= 500 &&
-             data.schoolCode is string && data.schoolCode.size() <= 40 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strMax(data.forwardedByUid, 128) &&
+             strMax(data.forwardedNote, 500) &&
+             strMax(data.decisionByUid, 128) &&
+             strMax(data.decisionRemarks, 500) &&
+             strMax(data.schoolCode, 40) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     match /student_leave_requests/{leaveId} {
@@ -2659,19 +2665,19 @@ service cloud.firestore {
     }
 
     function isValidSmcReport(data) {
-      return data.title is string && data.title.size() >= 2 && data.title.size() <= 180 &&
+      return strLen(data.title, 2, 180) &&
              data.category is string && data.category in ['INSTITUTIONAL', 'ACADEMIC', 'FINANCIAL_SUMMARY', 'INFRASTRUCTURE'] &&
-             data.sessionYear is string && data.sessionYear.size() <= 30 &&
-             data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 1500 &&
-             data.financialOverview is string && data.financialOverview.size() <= 600 &&
-             data.academicOverview is string && data.academicOverview.size() <= 600 &&
-             data.attendanceRateSummary is string && data.attendanceRateSummary.size() <= 200 &&
+             strMax(data.sessionYear, 30) &&
+             strLen(data.summary, 2, 1500) &&
+             strMax(data.financialOverview, 600) &&
+             strMax(data.academicOverview, 600) &&
+             strMax(data.attendanceRateSummary, 200) &&
              data.status is string && data.status in ['DRAFT', 'PUBLISHED', 'ARCHIVED'] &&
-             data.schoolCode is string && data.schoolCode.size() <= 40 &&
-             data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
-             data.authorName is string && data.authorName.size() <= 120 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strMax(data.schoolCode, 40) &&
+             strLen(data.authorUid, 1, 128) &&
+             strMax(data.authorName, 120) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     match /smc_reports/{reportId} {
@@ -2688,16 +2694,16 @@ service cloud.firestore {
     }
 
     function isValidSmcMeeting(data) {
-      return data.title is string && data.title.size() >= 2 && data.title.size() <= 180 &&
-             data.meetingDate is string && data.meetingDate.size() >= 4 && data.meetingDate.size() <= 30 &&
-             data.agenda is string && data.agenda.size() <= 1000 &&
-             data.decisionsSummary is string && data.decisionsSummary.size() <= 1000 &&
-             data.venue is string && data.venue.size() <= 160 &&
+      return strLen(data.title, 2, 180) &&
+             strLen(data.meetingDate, 4, 30) &&
+             strMax(data.agenda, 1000) &&
+             strMax(data.decisionsSummary, 1000) &&
+             strMax(data.venue, 160) &&
              data.status is string && data.status in ['SCHEDULED', 'COMPLETED', 'CANCELLED'] &&
-             data.schoolCode is string && data.schoolCode.size() <= 40 &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strMax(data.schoolCode, 40) &&
+             strLen(data.createdBy, 1, 128) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     match /smc_meetings/{meetingId} {
@@ -2714,17 +2720,17 @@ service cloud.firestore {
     }
 
     function isValidSmcSuggestion(data) {
-      return data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+      return strLen(data.title, 2, 160) &&
              data.category is string && data.category in ['DEVELOPMENT', 'QUALITY', 'DISCIPLINE', 'INFRASTRUCTURE'] &&
-             data.suggestionText is string && data.suggestionText.size() >= 2 && data.suggestionText.size() <= 1200 &&
+             strLen(data.suggestionText, 2, 1200) &&
              data.status is string && data.status in ['OPEN', 'UNDER_REVIEW', 'ADDRESSED'] &&
-             data.responseNote is string && data.responseNote.size() <= 1000 &&
-             data.respondedByUid is string && data.respondedByUid.size() <= 128 &&
-             data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
-             data.authorName is string && data.authorName.size() <= 120 &&
-             data.schoolCode is string && data.schoolCode.size() <= 40 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strMax(data.responseNote, 1000) &&
+             strMax(data.respondedByUid, 128) &&
+             strLen(data.authorUid, 1, 128) &&
+             strMax(data.authorName, 120) &&
+             strMax(data.schoolCode, 40) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     match /smc_suggestions/{suggestionId} {
@@ -2751,18 +2757,18 @@ service cloud.firestore {
     }
 
     function isValidPublicSchoolInfo(data) {
-      return data.schoolNameBn is string && data.schoolNameBn.size() <= 150 &&
-             data.schoolNameEn is string && data.schoolNameEn.size() <= 150 &&
-             data.eiin is string && data.eiin.size() <= 40 &&
-             data.establishedYear is string && data.establishedYear.size() <= 20 &&
-             data.aboutBn is string && data.aboutBn.size() <= 1500 &&
-             data.visionBn is string && data.visionBn.size() <= 1000 &&
-             data.headTeacherMessageBn is string && data.headTeacherMessageBn.size() <= 1200 &&
-             data.campusSummaryBn is string && data.campusSummaryBn.size() <= 1000 &&
-             data.addressBn is string && data.addressBn.size() <= 300 &&
-             data.contactEmail is string && data.contactEmail.size() <= 120 &&
+      return strMax(data.schoolNameBn, 150) &&
+             strMax(data.schoolNameEn, 150) &&
+             strMax(data.eiin, 40) &&
+             strMax(data.establishedYear, 20) &&
+             strMax(data.aboutBn, 1500) &&
+             strMax(data.visionBn, 1000) &&
+             strMax(data.headTeacherMessageBn, 1200) &&
+             strMax(data.campusSummaryBn, 1000) &&
+             strMax(data.addressBn, 300) &&
+             strMax(data.contactEmail, 120) &&
              data.updatedByUid == request.auth.uid &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             ts(data.updatedAt);
     }
 
     match /public_school_info/{docId} {
@@ -2772,13 +2778,13 @@ service cloud.firestore {
     }
 
     function isValidPublicAchievement(data) {
-      return data.title is string && data.title.size() >= 2 && data.title.size() <= 180 &&
+      return strLen(data.title, 2, 180) &&
              data.category is string && data.category in ['ACADEMIC', 'SPORTS', 'CO_CURRICULAR', 'DIGITAL'] &&
-             data.year is string && data.year.size() <= 20 &&
-             data.description is string && data.description.size() <= 1000 &&
-             data.highlightMetric is string && data.highlightMetric.size() <= 80 &&
-             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+             strMax(data.year, 20) &&
+             strMax(data.description, 1000) &&
+             strMax(data.highlightMetric, 80) &&
+             strLen(data.createdBy, 1, 128) &&
+             ts(data.createdAt);
     }
 
     match /public_achievements/{achievementId} {
@@ -2795,14 +2801,14 @@ service cloud.firestore {
     }
 
     function isValidPublicFeedback(data) {
-      return data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
-             data.authorName is string && data.authorName.size() <= 120 &&
-             data.topic is string && data.topic.size() >= 2 && data.topic.size() <= 160 &&
-             data.message is string && data.message.size() >= 2 && data.message.size() <= 1000 &&
+      return strLen(data.authorUid, 1, 128) &&
+             strMax(data.authorName, 120) &&
+             strLen(data.topic, 2, 160) &&
+             strLen(data.message, 2, 1000) &&
              data.status is string && data.status in ['OPEN', 'REVIEWED'] &&
-             data.adminReply is string && data.adminReply.size() <= 1000 &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+             strMax(data.adminReply, 1000) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
     }
 
     match /public_feedback/{feedbackId} {
@@ -2825,6 +2831,95 @@ service cloud.firestore {
                        incoming().authorUid == existing().authorUid &&
                        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt']);
       allow delete: if false;
+    }
+
+    // --- DIRECT APK APP RELEASES (SUPER ADMIN / ADMIN PUBLISH, SIGNED-IN READ) ---
+    function isValidAppRelease(data) {
+      return data.latestVersionCode is int && data.latestVersionCode >= 1 && data.latestVersionCode <= 1000000 &&
+             strLen(data.latestVersionName, 1, 40) &&
+             data.minSupportedVersionCode is int && data.minSupportedVersionCode >= 1 && data.minSupportedVersionCode <= data.latestVersionCode &&
+             strLen(data.apkDownloadUrl, 10, 1000) &&
+             data.apkDownloadUrl.matches('^https://.*') &&
+             data.sha256Checksum is string && (data.sha256Checksum == '' || data.sha256Checksum.matches('^[a-fA-F0-9]{64}$')) &&
+             strMax(data.releaseNotesBn, 1500) &&
+             strMax(data.releaseNotesEn, 1500) &&
+             data.mandatoryUpdate is bool &&
+             data.fileSizeBytes is int && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 200000000 &&
+             strLen(data.publishedByUid, 1, 128) &&
+             strMax(data.publishedByName, 120) &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
+    }
+
+    match /app_releases/{releaseId} {
+      allow get: if isSignedIn() && isValidId(releaseId);
+      allow list: if isSignedIn();
+      allow create: if isPlatformAdminUser() &&
+                       isValidId(releaseId) &&
+                       isValidAppRelease(incoming()) &&
+                       incoming().publishedByUid == request.auth.uid;
+      allow update: if isPlatformAdminUser() &&
+                       isValidId(releaseId) &&
+                       resource != null &&
+                       isValidAppRelease(incoming()) &&
+                       incoming().publishedByUid == request.auth.uid &&
+                       (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt);
+      allow delete: if isPlatformAdminUser() && isValidId(releaseId);
+    }
+
+    // --- DYNAMIC APP BRANDING & HERO MEDIA (PUBLIC SINGLE-DOC READ, PLATFORM ADMIN WRITE) ---
+    function isValidAppBranding(data) {
+      return data.keys().hasOnly([
+               'appNameBn', 'appNameEn', 'schoolNameBn', 'schoolNameEn',
+               'taglineBn', 'taglineEn', 'logoImageSource',
+               'heroImages', 'updatedByUid', 'updatedAt'
+             ]) &&
+             strMax(data.appNameBn, 60) &&
+             strMax(data.appNameEn, 60) &&
+             strMax(data.schoolNameBn, 150) &&
+             strMax(data.schoolNameEn, 150) &&
+             strMax(data.taglineBn, 160) &&
+             strMax(data.taglineEn, 160) &&
+             strMax(data.logoImageSource, 180000) &&
+             data.heroImages is list && data.heroImages.size() <= 5 &&
+             data.updatedByUid == request.auth.uid &&
+             ts(data.updatedAt);
+    }
+
+    match /app_branding/{brandingId} {
+      allow get: if brandingId == 'main';
+      allow list: if false;
+      allow create, update: if isPlatformAdminUser() &&
+                               brandingId == 'main' &&
+                               isValidAppBranding(incoming());
+      allow delete: if isPlatformAdminUser() && brandingId == 'main';
+    }
+
+    // --- SMC MEMBERS DIRECTORY (SCHOOL ADMIN CRUD, APPROVED SMC & ADMIN READ) ---
+    function isValidSmcMemberRecord(data) {
+      return strLen(data.memberCode, 1, 40) &&
+             strLen(data.fullName, 2, 100) &&
+             (!('photoUrl' in data) || data.photoUrl == null || strMax(data.photoUrl, 150000)) &&
+             strLen(data.designation, 1, 80) &&
+             strLen(data.committeeCategory, 1, 40) &&
+             strMax(data.mobileNumber, 20) &&
+             strMax(data.termPeriod, 60) &&
+             strMax(data.occupationOrDetails, 160) &&
+             data.memberStatus is string && data.memberStatus in ['ACTIVE', 'INACTIVE'] &&
+             ts(data.createdAt) &&
+             ts(data.updatedAt);
+    }
+
+    match /smc_members/{memberId} {
+      allow get: if isValidId(memberId) && (isSchoolAdminUser() || isApprovedRole(['SMC_MEMBER']));
+      allow list: if isSchoolAdminUser() || isApprovedRole(['SMC_MEMBER']);
+      allow create: if isSchoolAdminUser() && isValidId(memberId) && isValidSmcMemberRecord(incoming());
+      allow update: if isSchoolAdminUser() &&
+                       isValidId(memberId) &&
+                       resource != null &&
+                       isValidSmcMemberRecord(incoming()) &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isSchoolAdminUser() && isValidId(memberId);
     }
   }
 }

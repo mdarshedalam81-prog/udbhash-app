@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.HowToReg
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Person
@@ -43,16 +44,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.ProfilePhotoStorageHelper
 import com.example.model.StaffCategory
+import com.example.ui.components.MemberPhotoPickerFormCard
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.UdbhashCanvas
 import com.example.ui.theme.UdbhashDangerBg
@@ -72,6 +77,7 @@ import com.example.ui.theme.UdbhashSuccessGreen
 import com.example.ui.theme.isBengali
 import com.example.ui.theme.tr
 import com.example.ui.theme.trStatic
+import kotlinx.coroutines.launch
 
 @Composable
 fun StaffAdmissionScreen(
@@ -81,10 +87,13 @@ fun StaffAdmissionScreen(
 ) {
     BackHandler(onBack = onBack)
     val isBn = isBengali()
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val defaultDesignation = if (isBn) "অফিস সহকারী" else "Office Assistant"
     val defaultDepartment = if (isBn) "প্রশাসন শাখা" else "Administration Dept."
     val defaultDuty = if (isBn) "দাপ্তরিক নথি ও চিঠি ব্যবস্থাপনা" else "Official Documents & Correspondence"
 
+    var photoSource by remember { mutableStateOf<String?>(null) }
     var fullName by remember { mutableStateOf("") }
     var staffCategory by remember { mutableStateOf(StaffCategory.OFFICE_ASSISTANT.name) }
     var designation by remember { mutableStateOf(defaultDesignation) }
@@ -174,6 +183,26 @@ fun StaffAdmissionScreen(
                         }
                     }
                 }
+
+                MemberPhotoPickerFormCard(
+                    photoSource = photoSource,
+                    fallbackIcon = Icons.Rounded.Group,
+                    labelBn = "স্টাফের ছবি (ফোন গ্যালারি)",
+                    labelEn = "Staff Photo (Phone Gallery)",
+                    onGalleryPhotoPicked = { uri ->
+                        coroutineScope.launch {
+                            val res = ProfilePhotoStorageHelper(context).compressAvatarFromGallery(uri)
+                            if (res.isSuccess) {
+                                photoSource = res.getOrNull()
+                                errorMsg = null
+                            } else {
+                                errorMsg = res.exceptionOrNull()?.message
+                            }
+                        }
+                    },
+                    onClearPhoto = { photoSource = null },
+                    tagPrefix = "staff_admission_photo"
+                )
 
                 UdbhashFormSectionCard(
                     title = tr("স্টাফ পরিচিতি ও পদবী", "Staff Identity & Role"),
@@ -299,6 +328,7 @@ fun StaffAdmissionScreen(
                 ) {
                     OutlinedButton(
                         onClick = {
+                            photoSource = null
                             fullName = ""
                             staffCategory = StaffCategory.OFFICE_ASSISTANT.name
                             designation = defaultDesignation
@@ -361,6 +391,7 @@ fun StaffAdmissionScreen(
                                 joiningDate = joiningDate.trim(),
                                 assignedDuty = assignedDuty.trim(),
                                 salaryAmount = salary,
+                                photoUrl = photoSource,
                                 onSuccess = onBack
                             )
                         },

@@ -105,6 +105,7 @@ class StaffManagementViewModel(
         joiningDate: String,
         assignedDuty: String,
         salaryAmount: Double,
+        photoUrl: String? = null,
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch {
@@ -113,6 +114,7 @@ class StaffManagementViewModel(
             val newStaff = StaffRecord(
                 staffId = staffId,
                 fullName = fullName,
+                photoUrl = photoUrl?.trim()?.takeIf { it.isNotEmpty() },
                 staffCategory = staffCategory,
                 designation = designation,
                 department = department,

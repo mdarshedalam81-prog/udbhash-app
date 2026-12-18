@@ -51,8 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
 import com.example.model.StaffRecord
+import com.example.ui.components.MemberAvatarImage
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.UdbhashAccentInk
 import com.example.ui.theme.UdbhashActionDanger
@@ -135,30 +135,16 @@ fun StaffProfileScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Surface(
-                        modifier = Modifier.size(80.dp),
-                        shape = CircleShape,
-                        color = UdbhashAccentInk.copy(alpha = 0.15f),
-                        border = BorderStroke(2.dp, UdbhashAccentInk)
-                    ) {
-                        if (!liveStaff.photoUrl.isNullOrBlank()) {
-                            AsyncImage(
-                                model = liveStaff.photoUrl,
-                                contentDescription = liveStaff.fullName,
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Group,
-                                    contentDescription = null,
-                                    tint = UdbhashAccentInk,
-                                    modifier = Modifier.size(40.dp)
-                                )
-                            }
+                    MemberAvatarImage(
+                        photoSource = liveStaff.photoUrl,
+                        fallbackIcon = Icons.Rounded.Group,
+                        contentDescription = liveStaff.fullName,
+                        size = 84.dp,
+                        borderWidth = 2.dp,
+                        onClick = {
+                            galleryLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         }
-                    }
+                    )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),

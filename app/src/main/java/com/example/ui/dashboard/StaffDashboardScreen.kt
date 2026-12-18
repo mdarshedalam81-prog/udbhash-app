@@ -115,6 +115,9 @@ import com.example.model.StaffLeaveRequest
 import com.example.model.StaffSalaryRecord
 import com.example.ui.auth.BannerTone
 import com.example.ui.auth.UdbhashStatusBanner
+import com.example.ui.branding.DynamicHeroBannerSection
+import com.example.ui.branding.LocalAppBranding
+import com.example.ui.branding.UdbhashBrandImage
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.UdbhashAccentInk
@@ -303,6 +306,8 @@ private fun StaffTopBar(
     profile: SchoolUserProfile,
     onSignOutClick: () -> Unit
 ) {
+    val branding = LocalAppBranding.current
+    val bengali = isBengali()
     TopAppBar(
         title = {
             Row(
@@ -315,8 +320,9 @@ private fun StaffTopBar(
                     color = UdbhashPureWhite,
                     border = BorderStroke(1.dp, UdbhashCardBorder)
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.udbhash_app_icon_1796696575306),
+                    UdbhashBrandImage(
+                        imageSource = branding.logoImageSource,
+                        fallbackRes = R.drawable.udbhash_app_icon_1796696575306,
                         contentDescription = null,
                         modifier = Modifier
                             .fillMaxSize()
@@ -327,14 +333,14 @@ private fun StaffTopBar(
                 }
                 Column {
                     Text(
-                        text = tr("উদ্ভাস — স্টাফ ড্যাশবোর্ড", "UDBHASH — Staff Dashboard"),
+                        text = "${branding.resolvedAppName(bengali)} — ${tr("স্টাফ ড্যাশবোর্ড", "Staff Dashboard")}",
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = UdbhashNavy
                     )
                     Text(
-                        text = "${profile.fullName} • ${tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School")}",
+                        text = "${profile.fullName} • ${branding.resolvedSchoolName(bengali)}",
                         fontFamily = BengaliFontFamily,
                         fontSize = 12.sp,
                         color = UdbhashAccentInk,
@@ -511,6 +517,7 @@ private fun StaffOverviewTab(
     onGoToDuties: () -> Unit,
     onDutyStatusChange: (String, String) -> Unit
 ) {
+    val overviewBranding = LocalAppBranding.current
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -518,6 +525,11 @@ private fun StaffOverviewTab(
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (overviewBranding.heroImages.isNotEmpty()) {
+            item {
+                DynamicHeroBannerSection(branding = overviewBranding)
+            }
+        }
         item {
             StaffProfileWelcomeCard(profile = profile)
         }
@@ -1089,9 +1101,11 @@ private fun StaffProfileWelcomeCard(profile: SchoolUserProfile) {
                                 )
                             }
                         }
+                        val cardBranding = LocalAppBranding.current
+                        val cardBengali = isBengali()
                         Column {
                             Text(
-                                text = tr("উদ্ভাস ডিজিটাল ক্যাম্পাস", "UDBHASH Digital Campus"),
+                                text = "${cardBranding.resolvedAppName(cardBengali)} ${tr("ডিজিটাল ক্যাম্পাস", "Digital Campus")}",
                                 fontFamily = BengaliFontFamily,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -1105,7 +1119,7 @@ private fun StaffProfileWelcomeCard(profile: SchoolUserProfile) {
                                 color = UdbhashNavy
                             )
                             Text(
-                                text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School"),
+                                text = cardBranding.resolvedSchoolName(cardBengali),
                                 fontFamily = BengaliFontFamily,
                                 fontSize = 12.sp,
                                 color = UdbhashSlateText

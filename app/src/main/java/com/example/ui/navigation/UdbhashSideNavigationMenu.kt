@@ -71,6 +71,8 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.model.SchoolUserProfile
 import com.example.model.UserRole
+import com.example.ui.branding.LocalAppBranding
+import com.example.ui.branding.UdbhashBrandImage
 import com.example.ui.theme.ActiveThemeStatusBadge
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
@@ -223,11 +225,10 @@ fun UdbhashSideNavigationDrawerSheet(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
+                    val drawerBranding = LocalAppBranding.current
+                    val drawerBn = com.example.ui.theme.isBengali()
                     Text(
-                        text = tr(
-                            "উজানগ্রাম মাধ্যমিক বিদ্যালয় • উদ্ভাস ১.০",
-                            "Ujangram Secondary School • UDBHASH 1.0"
-                        ),
+                        text = "${drawerBranding.resolvedSchoolName(drawerBn)} • ${drawerBranding.resolvedAppName(drawerBn)}",
                         fontFamily = BengaliFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
@@ -235,6 +236,16 @@ fun UdbhashSideNavigationDrawerSheet(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
+                    Text(
+                        text = "v${com.example.BuildConfig.VERSION_NAME} (Build ${com.example.BuildConfig.VERSION_CODE})",
+                        fontFamily = BengaliFontFamily,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = SidebarPalette.TextMuted.copy(alpha = 0.8f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
                     )
                 }
             }
@@ -269,6 +280,8 @@ private fun SidebarBrandAndProfileHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
+                val headerBranding = LocalAppBranding.current
+                val headerBn = com.example.ui.theme.isBengali()
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -286,8 +299,9 @@ private fun SidebarBrandAndProfileHeader(
                         color = SidebarPalette.WhiteBackground,
                         border = BorderStroke(1.dp, SidebarPalette.SoftBorder)
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.udbhash_app_icon_1796696575306),
+                        UdbhashBrandImage(
+                            imageSource = headerBranding.logoImageSource,
+                            fallbackRes = R.drawable.udbhash_app_icon_1796696575306,
                             contentDescription = localizedString(id = R.string.onboarding_logo_desc),
                             modifier = Modifier
                                 .fillMaxSize()
@@ -299,7 +313,11 @@ private fun SidebarBrandAndProfileHeader(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "UDBHASH (উদ্ভাস)",
+                            text = if (headerBranding.appNameEn.equals(headerBranding.appNameBn, ignoreCase = true)) {
+                                headerBranding.resolvedAppName(headerBn)
+                            } else {
+                                "${headerBranding.appNameEn} (${headerBranding.appNameBn})"
+                            },
                             fontFamily = BrandDisplayFontFamily,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 16.sp,
@@ -310,7 +328,7 @@ private fun SidebarBrandAndProfileHeader(
                         )
                         Spacer(modifier = Modifier.height(1.dp))
                         Text(
-                            text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School"),
+                            text = headerBranding.resolvedSchoolName(headerBn),
                             fontFamily = BengaliFontFamily,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Medium,

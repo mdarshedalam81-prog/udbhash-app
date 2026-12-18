@@ -50,6 +50,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.model.SchoolUserProfile
+import com.example.ui.branding.DynamicHeroBannerSection
+import com.example.ui.branding.LocalAppBranding
+import com.example.ui.branding.UdbhashBrandImage
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.UdbhashAccentInk
@@ -68,6 +71,7 @@ import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSuccessGreen
 import com.example.ui.theme.UdbhashWhiteText
+import com.example.ui.theme.isBengali
 import com.example.ui.theme.localizedString
 import com.example.ui.theme.tr
 
@@ -83,6 +87,7 @@ fun SchoolAdminDashboardScreen(
     onOpenLibrary: () -> Unit = {},
     onOpenAiHub: () -> Unit = {},
     onOpenAdmissions: () -> Unit = {},
+    onOpenSmcMembers: () -> Unit = {},
     activeNoticesCount: Int? = null,
     activeExamsCount: Int? = null,
     activeRoutineSlotsCount: Int? = null,
@@ -90,6 +95,8 @@ fun SchoolAdminDashboardScreen(
     modifier: Modifier = Modifier
 ) {
     val isHeadTeacher = profile.resolvedRole == com.example.model.UserRole.HEAD_TEACHER
+    val branding = LocalAppBranding.current
+    val bengali = isBengali()
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -108,8 +115,9 @@ fun SchoolAdminDashboardScreen(
                                 color = UdbhashPureWhite,
                                 border = BorderStroke(1.dp, UdbhashCardBorder)
                             ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.udbhash_app_icon_1796696575306),
+                                UdbhashBrandImage(
+                                    imageSource = branding.logoImageSource,
+                                    fallbackRes = R.drawable.udbhash_app_icon_1796696575306,
                                     contentDescription = null,
                                     modifier = Modifier
                                         .fillMaxSize()
@@ -121,9 +129,9 @@ fun SchoolAdminDashboardScreen(
                             Column {
                                 Text(
                                     text = if (isHeadTeacher) {
-                                        tr("উদ্ভাস — প্রধান শিক্ষক ড্যাশবোর্ড", "UDBHASH — Head Teacher Dashboard")
+                                        "${branding.resolvedAppName(bengali)} — ${tr("প্রধান শিক্ষক ড্যাশবোর্ড", "Head Teacher Dashboard")}"
                                     } else {
-                                        tr("উদ্ভাস — স্কুল অ্যাডমিন ড্যাশবোর্ড", "UDBHASH — School Admin Dashboard")
+                                        "${branding.resolvedAppName(bengali)} — ${tr("স্কুল অ্যাডমিন ড্যাশবোর্ড", "School Admin Dashboard")}"
                                     },
                                     fontFamily = BengaliFontFamily,
                                     fontWeight = FontWeight.Bold,
@@ -131,7 +139,7 @@ fun SchoolAdminDashboardScreen(
                                     color = UdbhashNavy
                                 )
                                 Text(
-                                    text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয় • কোড: ${profile.schoolCode}", "Ujangram Secondary School • Code: ${profile.schoolCode}"),
+                                    text = "${branding.resolvedSchoolName(bengali)} • ${tr("কোড", "Code")}: ${profile.schoolCode}",
                                     fontFamily = BengaliFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp,
@@ -167,6 +175,11 @@ fun SchoolAdminDashboardScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (branding.heroImages.isNotEmpty()) {
+                item {
+                    DynamicHeroBannerSection(branding = branding)
+                }
+            }
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -205,7 +218,7 @@ fun SchoolAdminDashboardScreen(
                                     }
                                     Column {
                                         Text(
-                                            text = tr("উদ্ভাস ডিজিটাল ক্যাম্পাস", "UDBHASH Digital Campus"),
+                                            text = "${branding.resolvedAppName(bengali)} ${tr("ডিজিটাল ক্যাম্পাস", "Digital Campus")}",
                                             fontFamily = BengaliFontFamily,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
@@ -219,7 +232,7 @@ fun SchoolAdminDashboardScreen(
                                             color = UdbhashNavy
                                         )
                                         Text(
-                                            text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School"),
+                                            text = branding.resolvedSchoolName(bengali),
                                             fontFamily = BengaliFontFamily,
                                             fontSize = 12.sp,
                                             color = UdbhashSlateText
@@ -473,6 +486,27 @@ fun SchoolAdminDashboardScreen(
                 ) {
                     Text(
                         text = tr("এআই লার্নিং, কুইজ ও ডাউট সলভার", "AI Learning, Quiz & Doubt Solver"),
+                        fontFamily = BengaliFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = UdbhashNavy
+                    )
+                }
+            }
+
+            item {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = onOpenSmcMembers,
+                    border = BorderStroke(1.dp, UdbhashCardBorder),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = UdbhashPureWhite),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("admin_dashboard_open_smc_button")
+                ) {
+                    Text(
+                        text = tr("এসএমসি সদস্য ও ছবি ব্যবস্থাপনা", "SMC Members & Photo Directory"),
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,

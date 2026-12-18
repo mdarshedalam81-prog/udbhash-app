@@ -3349,4 +3349,430 @@ test("Class Teacher & Subject Teacher Assignment Panels: Admin CRUD, 8-role read
   }
 });
 
+test("Direct APK app_releases: Platform Admin CRUD, signed-in read, unauth denied, and URL/SHA-256/version validation", async () => {
+  const adminUid = "release_admin_1";
+  const teacherUid = "release_teacher_1";
+  const guardianUid = "release_guardian_1";
+  const studentUid = "release_student_1";
+  const headTeacherUid = "release_head_1";
+  const now = new Date(Date.now() - 3000);
+
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    for (const [uid, role] of [
+      [adminUid, "SUPER_ADMIN"],
+      [headTeacherUid, "HEAD_TEACHER"],
+      [teacherUid, "TEACHER"],
+      [guardianUid, "GUARDIAN"],
+      [studentUid, "STUDENT"],
+    ]) {
+      await db.collection("users").doc(uid).set({
+        userId: uid,
+        fullName: `Release User ${uid}`,
+        schoolCode: "UD-101",
+        mobileNumber: "01710000200",
+        role,
+        accountStatus: "APPROVED",
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+  });
+
+  const adminDb = testEnv.authenticatedContext(adminUid).firestore();
+  const headTeacherDb = testEnv.authenticatedContext(headTeacherUid).firestore();
+  const teacherDb = testEnv.authenticatedContext(teacherUid).firestore();
+  const guardianDb = testEnv.authenticatedContext(guardianUid).firestore();
+  const studentDb = testEnv.authenticatedContext(studentUid).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+
+  const validRelease = {
+    latestVersionCode: 2,
+    latestVersionName: "1.1",
+    minSupportedVersionCode: 1,
+    apkDownloadUrl: "https://github.com/buddhirbari7-ship-it/UDBHASH/releases/download/v1.1/app-debug.apk",
+    sha256Checksum: "fd8a9b56edc61f7a208c012c4c9ed5168ec66ebb7114ef22939096c319066c15",
+    releaseNotesBn: "নতুন ডিরেক্ট APK আপডেট ও বাগ ফিক্স",
+    releaseNotesEn: "Direct APK update & bug fixes",
+    mandatoryUpdate: false,
+    fileSizeBytes: 38200182,
+    publishedByUid: adminUid,
+    publishedByName: "Super Admin",
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  // 1. Platform Admin can create valid release manifest
+  await assertSucceeds(
+    adminDb.collection("app_releases").doc("android_latest").set(validRelease)
+  );
+
+  // 2. Reject invalid schemas: HTTP URL, bad SHA-256, minSupported > latest, forged publishedByUid
+  await assertFails(
+    adminDb.collection("app_releases").doc("bad_http").set({
+      ...validRelease,
+      apkDownloadUrl: "http://example.com/app.apk",
+    })
+  );
+  await assertFails(
+    adminDb.collection("app_releases").doc("bad_sha").set({
+      ...validRelease,
+      sha256Checksum: "not-a-valid-sha256",
+    })
+  );
+  await assertFails(
+    adminDb.collection("app_releases").doc("bad_min_ver").set({
+      ...validRelease,
+      minSupportedVersionCode: 99,
+    })
+  );
+  await assertFails(
+    adminDb.collection("app_releases").doc("forged_uid").set({
+      ...validRelease,
+      publishedByUid: teacherUid,
+    })
+  );
+
+  // 3. Platform Admin can update release while preserving createdAt; mutating createdAt fails
+  await assertFails(
+    adminDb.collection("app_releases").doc("android_latest").update({
+      latestVersionCode: 3,
+      createdAt: new Date(Date.now() - 1000),
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertSucceeds(
+    adminDb.collection("app_releases").doc("android_latest").update({
+      latestVersionCode: 3,
+      latestVersionName: "1.2",
+      mandatoryUpdate: true,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // 4. Signed-in users can read & list; none of them (including HEAD_TEACHER) can write/delete
+  for (const db of [headTeacherDb, teacherDb, guardianDb, studentDb]) {
+    await assertSucceeds(db.collection("app_releases").doc("android_latest").get());
+    await assertSucceeds(db.collection("app_releases").get());
+
+    await assertFails(
+      db.collection("app_releases").doc("hijacked").set(validRelease)
+    );
+    await assertFails(
+      db.collection("app_releases").doc("android_latest").update({
+        latestVersionCode: 999,
+        updatedAt: new Date(Date.now() - 200),
+      })
+    );
+    await assertFails(
+      db.collection("app_releases").doc("android_latest").delete()
+    );
+  }
+
+  // 5. Unauthenticated reads & writes are denied
+  await assertFails(unauthDb.collection("app_releases").doc("android_latest").get());
+  await assertFails(unauthDb.collection("app_releases").get());
+  await assertFails(unauthDb.collection("app_releases").doc("unauth").set(validRelease));
+});
+
+test("App Branding & Hero Media: single-doc public read, no list, strict super-admin write/delete & schema validation", async () => {
+  const adminUid = "branding_admin_1";
+  const headTeacherUid = "branding_head_1";
+  const teacherUid = "branding_teacher_1";
+  const studentUid = "branding_student_1";
+  const now = new Date(Date.now() - 3000);
+
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    for (const [uid, role] of [
+      [adminUid, "SUPER_ADMIN"],
+      [headTeacherUid, "HEAD_TEACHER"],
+      [teacherUid, "TEACHER"],
+      [studentUid, "STUDENT"],
+    ]) {
+      await db.collection("users").doc(uid).set({
+        userId: uid,
+        fullName: `Branding User ${uid}`,
+        schoolCode: "UD-101",
+        mobileNumber: "01710000300",
+        role,
+        accountStatus: "APPROVED",
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+  });
+
+  const adminDb = testEnv.authenticatedContext(adminUid).firestore();
+  const headTeacherDb = testEnv.authenticatedContext(headTeacherUid).firestore();
+  const teacherDb = testEnv.authenticatedContext(teacherUid).firestore();
+  const studentDb = testEnv.authenticatedContext(studentUid).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+
+  const validBranding = {
+    appNameBn: "নতুন উদ্ভাস",
+    appNameEn: "UDBHASH Pro",
+    schoolNameBn: "উজানগ্রাম আদর্শ উচ্চ বিদ্যালয়",
+    schoolNameEn: "Ujangram Ideal High School",
+    taglineBn: "ডিজিটাল শিক্ষা ও স্কুল ব্যবস্থাপনা",
+    taglineEn: "Digital Education & School Management",
+    logoImageSource: "data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=",
+    heroImages: [
+      {
+        id: "hero_1",
+        titleBn: "বার্ষিক ক্রীড়া প্রতিযোগিতা",
+        titleEn: "Annual Sports Day",
+        subtitleBn: "২০২৬ মৌসুম",
+        subtitleEn: "Season 2026",
+        imageSource: "https://example.com/hero1.webp",
+      },
+      {
+        id: "hero_2",
+        titleBn: "বিজ্ঞান মেলা",
+        titleEn: "Science Fair",
+        subtitleBn: "ছাত্র-ছাত্রীদের উদ্ভাবন",
+        subtitleEn: "Student Innovation",
+        imageSource: "https://example.com/hero2.webp",
+      },
+    ],
+    updatedByUid: adminUid,
+    updatedAt: now,
+  };
+
+  // 1. Platform Admin (SUPER_ADMIN) can create & update /app_branding/main
+  await assertSucceeds(
+    adminDb.collection("app_branding").doc("main").set(validBranding)
+  );
+  await assertSucceeds(
+    adminDb.collection("app_branding").doc("main").update({
+      appNameEn: "UDBHASH Campus",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // 2. Writing to any doc ID other than 'main' fails even for SUPER_ADMIN
+  await assertFails(
+    adminDb.collection("app_branding").doc("other").set(validBranding)
+  );
+
+  // 3. Reject invalid schemas: > 5 hero slides, forged updatedByUid, unexpected keys, oversized logo
+  const sixSlides = Array.from({ length: 6 }, (_, idx) => ({
+    id: `s_${idx}`,
+    titleBn: `স্লাইড ${idx}`,
+    titleEn: `Slide ${idx}`,
+    subtitleBn: "",
+    subtitleEn: "",
+    imageSource: "https://example.com/s.webp",
+  }));
+  await assertFails(
+    adminDb.collection("app_branding").doc("main").set({
+      ...validBranding,
+      heroImages: sixSlides,
+    })
+  );
+  await assertFails(
+    adminDb.collection("app_branding").doc("main").set({
+      ...validBranding,
+      updatedByUid: teacherUid,
+    })
+  );
+  await assertFails(
+    adminDb.collection("app_branding").doc("main").set({
+      ...validBranding,
+      unexpectedField: "hack",
+    })
+  );
+
+  // 4. Unauthenticated & signed-in users can GET /app_branding/main (needed on Splash/Onboarding/Login),
+  //    but LIST on /app_branding is blocked for everyone.
+  for (const db of [unauthDb, studentDb, teacherDb, headTeacherDb, adminDb]) {
+    await assertSucceeds(db.collection("app_branding").doc("main").get());
+    await assertFails(db.collection("app_branding").get());
+  }
+
+  // 5. Non-platform-admin roles (HEAD_TEACHER, TEACHER, STUDENT) & unauth cannot write or delete
+  for (const db of [unauthDb, studentDb, teacherDb, headTeacherDb]) {
+    await assertFails(
+      db.collection("app_branding").doc("main").set({
+        ...validBranding,
+        appNameBn: "হ্যাক",
+      })
+    );
+    await assertFails(
+      db.collection("app_branding").doc("main").update({
+        appNameEn: "Hacked",
+      })
+    );
+    await assertFails(db.collection("app_branding").doc("main").delete());
+  }
+
+  // 6. Platform Admin can delete /app_branding/main (reset to defaults)
+  await assertSucceeds(adminDb.collection("app_branding").doc("main").delete());
+});
+
+test("Member Gallery Photos & SMC Members Directory: Base64 WebP photoUrl sizing, photo removal, and SMC CRUD/RBAC", async () => {
+  const headTeacherUid = "smc_head_1";
+  const adminUid = "smc_super_1";
+  const smcUid = "smc_member_1";
+  const teacherUid = "smc_teacher_1";
+  const studentUid = "smc_student_1";
+  const now = new Date(Date.now() - 4000);
+
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    for (const [uid, role] of [
+      [adminUid, "SUPER_ADMIN"],
+      [headTeacherUid, "HEAD_TEACHER"],
+      [smcUid, "SMC_MEMBER"],
+      [teacherUid, "TEACHER"],
+      [studentUid, "STUDENT"],
+    ]) {
+      await db.collection("users").doc(uid).set({
+        userId: uid,
+        fullName: `Member Test ${uid}`,
+        schoolCode: "UD-101",
+        mobileNumber: "01710000400",
+        role,
+        accountStatus: "APPROVED",
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+  });
+
+  const headDb = testEnv.authenticatedContext(headTeacherUid).firestore();
+  const adminDb = testEnv.authenticatedContext(adminUid).firestore();
+  const smcDb = testEnv.authenticatedContext(smcUid).firestore();
+  const teacherDb = testEnv.authenticatedContext(teacherUid).firestore();
+  const studentDb = testEnv.authenticatedContext(studentUid).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+
+  const validWebpDataUrl = "data:image/webp;base64," + "A".repeat(25000);
+  const oversizedWebpDataUrl = "data:image/webp;base64," + "A".repeat(150100);
+
+  // 1. Teachers & Staff accept compact WebP Base64 photoUrl (>500, <=150000) and allow clearing to ""
+  const baseTeacher = {
+    teacherId: "TCH-2026-888",
+    fullName: "ড. রফিকুল ইসলাম",
+    photoUrl: validWebpDataUrl,
+    designation: "সহকারী শিক্ষক",
+    qualifications: "M.Sc, B.Ed",
+    subjectSpecialization: "পদার্থবিজ্ঞান",
+    mobileNumber: "01711223344",
+    joiningDate: "01-01-2024",
+    employmentStatus: "ACTIVE",
+    assignedClasses: "শ্রেণি ৯ ও ১০",
+    attendanceRate: "98%",
+    salaryAmount: 42000,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await assertSucceeds(headDb.collection("teachers").doc("tch_photo_1").set(baseTeacher));
+  await assertSucceeds(
+    headDb.collection("teachers").doc("tch_photo_1").update({
+      photoUrl: "",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertFails(
+    headDb.collection("teachers").doc("tch_photo_2").set({
+      ...baseTeacher,
+      photoUrl: oversizedWebpDataUrl,
+    })
+  );
+
+  const baseStaff = {
+    staffId: "STF-2026-888",
+    fullName: "মোস্তফা জামান",
+    photoUrl: validWebpDataUrl,
+    staffCategory: "OFFICE_ASSISTANT",
+    designation: "অফিস সহকারী",
+    department: "প্রশাসন শাখা",
+    mobileNumber: "01755667799",
+    joiningDate: "01-03-2022",
+    employmentStatus: "ACTIVE",
+    assignedDuty: "দাপ্তরিক নথি ব্যবস্থাপনা",
+    attendanceRate: "97%",
+    salaryAmount: 25000,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await assertSucceeds(headDb.collection("staff_members").doc("stf_photo_1").set(baseStaff));
+  await assertSucceeds(
+    headDb.collection("staff_members").doc("stf_photo_1").update({
+      photoUrl: "",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertFails(
+    headDb.collection("staff_members").doc("stf_photo_2").set({
+      ...baseStaff,
+      photoUrl: oversizedWebpDataUrl,
+    })
+  );
+
+  // 2. SMC Members: HEAD_TEACHER & SUPER_ADMIN can create, read, list, update photoUrl, and delete
+  const validSmc = {
+    memberCode: "SMC-2026-01",
+    fullName: "আলহাজ্ব আবুল কালাম",
+    photoUrl: validWebpDataUrl,
+    designation: "সভাপতি",
+    committeeCategory: "EXECUTIVE",
+    mobileNumber: "01711009988",
+    termPeriod: "২০২৫ - ২০২৭",
+    occupationOrDetails: "শিক্ষানুরাগী ও সমাজসেবক",
+    memberStatus: "ACTIVE",
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  await assertSucceeds(headDb.collection("smc_members").doc("smc_01").set(validSmc));
+  await assertSucceeds(
+    adminDb.collection("smc_members").doc("smc_01").update({
+      photoUrl: "",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertFails(
+    headDb.collection("smc_members").doc("smc_02").set({
+      ...validSmc,
+      photoUrl: oversizedWebpDataUrl,
+    })
+  );
+  // Reject mutating createdAt on update
+  await assertFails(
+    headDb.collection("smc_members").doc("smc_01").update({
+      fullName: "Changed",
+      createdAt: new Date(Date.now() - 100),
+      updatedAt: new Date(Date.now() - 100),
+    })
+  );
+
+  // 3. SMC_MEMBER role can get & list, but cannot create, update, or delete
+  await assertSucceeds(smcDb.collection("smc_members").doc("smc_01").get());
+  await assertSucceeds(smcDb.collection("smc_members").get());
+  await assertFails(smcDb.collection("smc_members").doc("smc_03").set(validSmc));
+  await assertFails(
+    smcDb.collection("smc_members").doc("smc_01").update({
+      photoUrl: "",
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+  await assertFails(smcDb.collection("smc_members").doc("smc_01").delete());
+
+  // 4. Non-admin / non-SMC roles and unauthenticated cannot read or write smc_members
+  for (const db of [teacherDb, studentDb, unauthDb]) {
+    await assertFails(db.collection("smc_members").doc("smc_01").get());
+    await assertFails(db.collection("smc_members").get());
+    await assertFails(db.collection("smc_members").doc("smc_04").set(validSmc));
+    await assertFails(db.collection("smc_members").doc("smc_01").delete());
+  }
+
+  // 5. School admin can delete SMC member
+  await assertSucceeds(headDb.collection("smc_members").doc("smc_01").delete());
+});
+
+
+
+
 

@@ -164,6 +164,7 @@
     <string name="nav_adm_class_teachers">শ্রেণি শিক্ষক প্যানেল</string>
     <string name="nav_adm_subject_teachers">বিষয় শিক্ষক প্যানেল</string>
     <string name="nav_adm_staff">কর্মচারীবৃন্দ</string>
+    <string name="nav_adm_smc">এসএমসি সদস্যবৃন্দ</string>
     <string name="nav_adm_admissions">ভর্তি ও নিবন্ধন</string>
     <string name="nav_adm_classes">শ্রেণি ও শাখা</string>
     <string name="nav_adm_attendance">উপস্থিতি তদারকি</string>

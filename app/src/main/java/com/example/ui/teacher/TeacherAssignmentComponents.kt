@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -85,43 +86,41 @@ fun TeacherCircleAvatar(
     size: Dp = 52.dp,
     accentColor: Color = IconPurple
 ) {
-    val cleanUrl = photoUrl?.trim().orEmpty()
-    var loadFailed by remember(cleanUrl) { mutableStateOf(false) }
-
-    val initials = remember(name) {
-        val parts = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
-        when {
-            parts.isEmpty() -> "T"
-            parts.size == 1 -> parts.first().take(1).uppercase()
-            else -> "${parts.first().take(1)}${parts.last().take(1)}".uppercase()
-        }
-    }
-
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(accentColor.copy(alpha = 0.12f))
-            .border(1.5.dp, accentColor.copy(alpha = 0.28f), CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = initials,
-            fontFamily = BengaliFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = (size.value * 0.36f).sp,
-            color = accentColor
+    val trimmedUrl = photoUrl?.trim().orEmpty()
+    if (trimmedUrl.isNotBlank()) {
+        com.example.ui.components.MemberAvatarImage(
+            photoSource = trimmedUrl,
+            fallbackIcon = Icons.Rounded.Badge,
+            contentDescription = tr("$name এর ছবি", "Photo of $name"),
+            modifier = modifier,
+            size = size,
+            accentColor = accentColor,
+            borderWidth = 1.5.dp
         )
+    } else {
+        val initials = remember(name) {
+            val parts = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+            when {
+                parts.isEmpty() -> "T"
+                parts.size == 1 -> parts.first().take(1).uppercase()
+                else -> "${parts.first().take(1)}${parts.last().take(1)}".uppercase()
+            }
+        }
 
-        if (cleanUrl.isNotBlank() && !loadFailed) {
-            AsyncImage(
-                model = cleanUrl,
-                contentDescription = tr("$name এর ছবি", "Photo of $name"),
-                contentScale = ContentScale.Crop,
-                onError = { loadFailed = true },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(CircleShape)
+        Box(
+            modifier = modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(accentColor.copy(alpha = 0.12f))
+                .border(1.5.dp, accentColor.copy(alpha = 0.28f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = initials,
+                fontFamily = BengaliFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = (size.value * 0.36f).sp,
+                color = accentColor
             )
         }
     }

@@ -136,8 +136,21 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Build Debug APK with Auto-Incremented Version
+        run: |
+          BUILD_CODE=$(( ${{ github.run_number }} + 2 ))
+          VERSION_NAME="1.1.${{ github.run_number }}"
+          echo "Building APK: versionCode=${BUILD_CODE}, versionName=${VERSION_NAME}"
+          ./gradlew :app:assembleDebug -PversionCode=${BUILD_CODE} -PversionName="${VERSION_NAME}" --stacktrace
+
+          echo "### 🚀 UDBHASH APK Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "- **App Name:** UDBHASH" >> $GITHUB_STEP_SUMMARY
+          echo "- **Version Name:** \`${VERSION_NAME}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Version Code:** \`${BUILD_CODE}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Run Number:** \`${{ github.run_number }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Branch:** \`${{ github.ref_name }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **APK Artifact:** \`UDBHASH-Debug-APK\`" >> $GITHUB_STEP_SUMMARY
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

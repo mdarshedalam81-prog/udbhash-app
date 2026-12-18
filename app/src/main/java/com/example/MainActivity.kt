@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.data.AppBrandingRepository
 import com.example.data.AppLanguage
 import com.example.data.AppThemeMode
 import com.example.data.DataStoreAuthPreferencesRepository
@@ -28,21 +30,26 @@ import com.example.data.DataStoreLanguagePreferencesRepository
 import com.example.data.DataStoreOnboardingPreferencesRepository
 import com.example.data.DataStoreThemePreferencesRepository
 import com.example.data.DataStoreVoicePreferencesRepository
+import com.example.data.FirebaseAppBrandingRepository
 import com.example.data.FirebaseSchoolUserRepository
+import com.example.data.InMemoryAppBrandingRepository
 import com.example.data.RetrofitSchoolServerAuthClient
 import com.example.data.SharedPendingRegistrationDraftStore
 import com.example.messaging.UdbhashNotificationManager
+import com.example.model.AppBrandingConfig
 import com.example.model.CommunicationDeepLink
 import com.example.security.configureAppCheck
 import com.example.ui.auth.AuthFlowScreen
 import com.example.ui.auth.AuthViewModel
 import com.example.ui.auth.SessionGateScreen
 import com.example.ui.auth.SessionProfileViewModel
+import com.example.ui.branding.LocalAppBranding
 import com.example.ui.navigation.StartupNavigationViewModel
 import com.example.ui.navigation.StartupRoute
 import com.example.ui.onboarding.OnboardingScreen
 import com.example.ui.splash.SplashScreen
 import com.example.ui.theme.MyApplicationTheme
+import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -62,12 +69,19 @@ class MainActivity : ComponentActivity() {
     val themePreferencesRepository = DataStoreThemePreferencesRepository(appContext)
     val voicePreferencesRepository = DataStoreVoicePreferencesRepository(appContext)
     val userRepository = FirebaseSchoolUserRepository(appContext)
+    val brandingRepository: AppBrandingRepository = if (FirebaseApp.getApps(appContext).isNotEmpty()) {
+      FirebaseAppBrandingRepository(appContext)
+    } else {
+      InMemoryAppBrandingRepository()
+    }
 
     setContent {
       val selectedLanguage by languagePreferencesRepository.selectedLanguage
         .collectAsStateWithLifecycle(initialValue = AppLanguage.BENGALI)
       val selectedThemeMode by themePreferencesRepository.selectedThemeMode
         .collectAsStateWithLifecycle(initialValue = AppThemeMode.LIGHT)
+      val appBranding by brandingRepository.observeBranding()
+        .collectAsStateWithLifecycle(initialValue = AppBrandingConfig.DEFAULT)
       val coroutineScope = rememberCoroutineScope()
 
       MyApplicationTheme(
@@ -84,6 +98,7 @@ class MainActivity : ComponentActivity() {
           }
         }
       ) {
+        CompositionLocalProvider(LocalAppBranding provides appBranding) {
         val startupViewModel: StartupNavigationViewModel = viewModel(
           factory = StartupNavigationViewModel.Factory(
             onboardingRepository = onboardingRepository,
@@ -170,6 +185,7 @@ class MainActivity : ComponentActivity() {
               }
             }
           }
+        }
         }
       }
     }

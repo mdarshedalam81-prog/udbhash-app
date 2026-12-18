@@ -133,6 +133,8 @@ fun UdbhashRoleNavigationScaffold(
     communicationRepository: com.example.data.CommunicationRepository? = null,
     communicationFileGateway: com.example.data.CommunicationFileGateway? = null,
     notificationPreferencesRepository: com.example.data.NotificationPreferencesRepository? = null,
+    appUpdateRepository: com.example.data.AppUpdateRepository? = null,
+    appBrandingRepository: com.example.data.AppBrandingRepository? = null,
     deepLink: com.example.model.CommunicationDeepLink? = null,
     onDeepLinkConsumed: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -298,6 +300,34 @@ fun UdbhashRoleNavigationScaffold(
     )
     val communicationUiState by communicationViewModel.uiState.collectAsStateWithLifecycle()
 
+    val resolvedAppUpdateRepo = remember(context, appUpdateRepository, isFirebaseInitialized) {
+        appUpdateRepository ?: if (isFirebaseInitialized) {
+            com.example.data.FirebaseAppUpdateRepository(context.applicationContext)
+        } else {
+            com.example.data.NoOpAppUpdateRepository()
+        }
+    }
+
+    val appUpdateViewModel: com.example.ui.update.AppUpdateViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+        key = "nav_app_update_vm_${profile.userId}",
+        factory = com.example.ui.update.AppUpdateViewModel.Factory(repository = resolvedAppUpdateRepo)
+    )
+    val appUpdateUiState by appUpdateViewModel.uiState.collectAsStateWithLifecycle()
+
+    val resolvedBrandingRepo = remember(context, appBrandingRepository, isFirebaseInitialized) {
+        appBrandingRepository ?: if (isFirebaseInitialized) {
+            com.example.data.FirebaseAppBrandingRepository(context.applicationContext)
+        } else {
+            com.example.data.InMemoryAppBrandingRepository()
+        }
+    }
+
+    val appBrandingViewModel: com.example.ui.branding.AppBrandingViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+        key = "nav_app_branding_vm_${profile.userId}",
+        factory = com.example.ui.branding.AppBrandingViewModel.Factory(repository = resolvedBrandingRepo)
+    )
+    val appBrandingUiState by appBrandingViewModel.uiState.collectAsStateWithLifecycle()
+
     androidx.compose.runtime.LaunchedEffect(currentRole) {
         if (currentRole == UserRole.STAFF) {
             staffViewModel.ensureLoaded()
@@ -333,6 +363,9 @@ fun UdbhashRoleNavigationScaffold(
         }
     }
 
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.example.ui.branding.LocalAppBranding provides appBrandingUiState.liveBranding
+    ) {
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -366,14 +399,17 @@ fun UdbhashRoleNavigationScaffold(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                val branding = com.example.ui.branding.LocalAppBranding.current
+                                val bengali = isBengali()
                                 Surface(
                                     modifier = Modifier.size(34.dp),
                                     shape = RoundedCornerShape(8.dp),
                                     color = UdbhashPureWhite,
                                     border = BorderStroke(1.dp, UdbhashCardBorder)
                                 ) {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.udbhash_app_icon_1796696575306),
+                                    com.example.ui.branding.UdbhashBrandImage(
+                                        imageSource = branding.logoImageSource,
+                                        fallbackRes = R.drawable.udbhash_app_icon_1796696575306,
                                         contentDescription = null,
                                         modifier = Modifier
                                             .fillMaxSize()
@@ -393,7 +429,7 @@ fun UdbhashRoleNavigationScaffold(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "${tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School")} • ${tr(currentRole.titleBn, currentRole.titleEn)}",
+                                        text = "${branding.resolvedSchoolName(bengali)} • ${tr(currentRole.titleBn, currentRole.titleEn)}",
                                         fontFamily = BengaliFontFamily,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium,
@@ -642,6 +678,8 @@ fun UdbhashRoleNavigationScaffold(
                         communicationViewModel = communicationViewModel,
                         communicationUiState = communicationUiState,
                         teacherAssignmentViewModel = teacherAssignmentViewModel,
+                        appUpdateViewModel = appUpdateViewModel,
+                        appBrandingViewModel = appBrandingViewModel,
                         onNavigateRoute = { currentRoute = it },
                         onSignOutClick = { showLogoutDialog = true }
                     )
@@ -649,6 +687,16 @@ fun UdbhashRoleNavigationScaffold(
             }
         }
     }
+    }
+
+    com.example.ui.update.AppUpdatePromptDialog(
+        uiState = appUpdateUiState,
+        onDownloadAndInstall = { appUpdateViewModel.startDownloadAndInstall(context) },
+        onInstallReadyApk = { appUpdateViewModel.installReadyApk(context) },
+        onResumeAfterInstallPermission = { appUpdateViewModel.onInstallPermissionSettingsReturned(context) },
+        onCancelDownload = appUpdateViewModel::cancelDownload,
+        onDismissOptional = appUpdateViewModel::dismissOptionalUpdateDialog
+    )
 
     if (showLogoutDialog) {
         AlertDialog(
@@ -728,6 +776,8 @@ private fun RenderNavigationDestination(
     communicationViewModel: com.example.ui.communication.CommunicationViewModel,
     communicationUiState: com.example.ui.communication.CommunicationUiState,
     teacherAssignmentViewModel: com.example.ui.teacher.TeacherAssignmentViewModel,
+    appUpdateViewModel: com.example.ui.update.AppUpdateViewModel,
+    appBrandingViewModel: com.example.ui.branding.AppBrandingViewModel,
     onNavigateRoute: (String) -> Unit,
     onSignOutClick: () -> Unit
 ) {
@@ -761,6 +811,7 @@ private fun RenderNavigationDestination(
                     onOpenLibrary = { onNavigateRoute("adm_library") },
                     onOpenAiHub = { onNavigateRoute("adm_ai_hub") },
                     onOpenAdmissions = { onNavigateRoute("adm_admissions") },
+                    onOpenSmcMembers = { onNavigateRoute("adm_smc") },
                     activeNoticesCount = communicationUiState.notices.size,
                     activeExamsCount = examUiState.examinations.size,
                     activeRoutineSlotsCount = routineUiState.todayClasses.count { !it.isBreakPeriod },
@@ -805,6 +856,7 @@ private fun RenderNavigationDestination(
                     onOpenNotices = { onNavigateRoute("adm_notices") },
                     onOpenClassTeachers = { onNavigateRoute("adm_class_teachers") },
                     onOpenSubjectTeachers = { onNavigateRoute("adm_subject_teachers") },
+                    onOpenSmcMembers = { onNavigateRoute("adm_smc") },
                     onOpenAiHub = { onNavigateRoute("adm_ai_hub") },
                     modifier = Modifier.testTag("active_dashboard_SMC_MEMBER")
                 )
@@ -868,14 +920,23 @@ private fun RenderNavigationDestination(
             communicationViewModel = communicationViewModel
         )
         "help_support" -> HelpSupportScreen()
-        "settings" -> SettingsScreen(communicationViewModel = communicationViewModel)
+        "settings" -> SettingsScreen(
+            communicationViewModel = communicationViewModel,
+            profile = profile,
+            appUpdateViewModel = appUpdateViewModel,
+            appBrandingViewModel = appBrandingViewModel
+        )
 
         // Super Admin destinations
         "sa_schools" -> SaSchoolManagementScreen()
         "sa_admins" -> SaAdministratorsScreen()
         "sa_system" -> SaSystemOverviewScreen()
         "sa_reports" -> SaGlobalReportsScreen()
-        "sa_settings" -> SaSystemSettingsScreen()
+        "sa_settings" -> SaSystemSettingsScreen(
+            profile = profile,
+            appUpdateViewModel = appUpdateViewModel,
+            appBrandingViewModel = appBrandingViewModel
+        )
         "sa_notices" -> Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -894,6 +955,7 @@ private fun RenderNavigationDestination(
             viewModel = teacherAssignmentViewModel
         )
         "adm_staff" -> AdmStaffScreen()
+        "adm_smc" -> com.example.ui.smc.AdmSmcMembersScreen(profile = profile)
         "adm_admissions" -> AdmAdmissionsScreen()
         "adm_classes" -> AdmClassesSectionsScreen(
             profile = profile,
@@ -1082,6 +1144,7 @@ private fun resolveScreenTitle(route: String, role: UserRole): String {
         "adm_class_teachers" -> localizedString(id = R.string.nav_adm_class_teachers)
         "adm_subject_teachers" -> localizedString(id = R.string.nav_adm_subject_teachers)
         "adm_staff" -> localizedString(id = R.string.nav_adm_staff)
+        "adm_smc" -> localizedString(id = R.string.nav_adm_smc)
         "adm_admissions" -> localizedString(id = R.string.nav_adm_admissions)
         "adm_classes" -> localizedString(id = R.string.nav_adm_classes)
         "adm_routine" -> localizedString(id = R.string.nav_tea_routine)
@@ -1122,7 +1185,7 @@ private fun resolveScreenTitle(route: String, role: UserRole): String {
         "stf_notices" -> localizedString(id = R.string.nav_stf_notices)
         "stf_schedule" -> localizedString(id = R.string.nav_stf_schedule)
         "staff_calendar_only" -> localizedString(id = R.string.nav_stu_calendar)
-        else -> tr("উদ্ভাস স্কুল ম্যানেজমেন্ট", "Udbhash School Management")
+        else -> "${com.example.ui.branding.LocalAppBranding.current.resolvedAppName(isBengali())} ${tr("স্কুল ম্যানেজমেন্ট", "School Management")}"
     }
 }
 

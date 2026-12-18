@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -365,18 +366,35 @@ fun HelpSupportScreen(
 @Composable
 fun SettingsScreen(
     communicationViewModel: com.example.ui.communication.CommunicationViewModel? = null,
+    profile: SchoolUserProfile = SchoolUserProfile(),
+    appUpdateViewModel: com.example.ui.update.AppUpdateViewModel? = null,
+    appBrandingViewModel: com.example.ui.branding.AppBrandingViewModel? = null,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val resolvedViewModel = communicationViewModel ?: androidx.lifecycle.viewmodel.compose.viewModel(
         key = "fallback_comm_settings",
         factory = com.example.ui.communication.CommunicationViewModel.Factory(
             repository = com.example.data.UnconfiguredCommunicationRepository(),
             fileGateway = com.example.data.NoOpCommunicationFileGateway(),
             preferencesRepository = com.example.data.InMemoryNotificationPreferencesRepository(),
-            userProfile = SchoolUserProfile()
+            userProfile = profile
+        )
+    )
+    val resolvedUpdateViewModel = appUpdateViewModel ?: androidx.lifecycle.viewmodel.compose.viewModel(
+        key = "fallback_update_settings",
+        factory = com.example.ui.update.AppUpdateViewModel.Factory(
+            repository = com.example.data.NoOpAppUpdateRepository()
+        )
+    )
+    val resolvedBrandingViewModel = appBrandingViewModel ?: androidx.lifecycle.viewmodel.compose.viewModel(
+        key = "fallback_branding_settings",
+        factory = com.example.ui.branding.AppBrandingViewModel.Factory(
+            repository = com.example.data.InMemoryAppBrandingRepository()
         )
     )
     val state by resolvedViewModel.uiState.collectAsStateWithLifecycle()
+    val updateState by resolvedUpdateViewModel.uiState.collectAsStateWithLifecycle()
 
     LazyColumn(
         modifier = modifier
@@ -405,6 +423,36 @@ fun SettingsScreen(
 
         item {
             SettingsLanguageSelectorCard(modifier = Modifier.widthIn(max = 720.dp))
+        }
+
+        if (profile.resolvedRole == UserRole.ADMIN) {
+            item {
+                com.example.ui.branding.AdminAppBrandingEditorCard(
+                    actorProfile = profile,
+                    viewModel = resolvedBrandingViewModel,
+                    modifier = Modifier.widthIn(max = 720.dp)
+                )
+            }
+        }
+
+        item {
+            com.example.ui.update.AppVersionAndUpdateCard(
+                uiState = updateState,
+                onCheckForUpdates = resolvedUpdateViewModel::checkForUpdatesManually,
+                onOpenUpdateDialog = resolvedUpdateViewModel::reopenUpdateDialog,
+                modifier = Modifier.widthIn(max = 720.dp)
+            )
+        }
+
+        if (profile.resolvedRole == UserRole.ADMIN) {
+            item {
+                com.example.ui.update.AdminAppReleaseManagerCard(
+                    uiState = updateState,
+                    actorProfile = profile,
+                    viewModel = resolvedUpdateViewModel,
+                    modifier = Modifier.widthIn(max = 720.dp)
+                )
+            }
         }
 
         item {

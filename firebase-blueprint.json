@@ -1409,6 +1409,64 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["teacherId", "teacherName", "subjectId", "subjectName", "classIds", "section", "status", "createdAt", "updatedAt"]
+    },
+    "AppRelease": {
+      "title": "AppRelease",
+      "description": "Direct APK over-the-air update manifest published by authorized platform admins.",
+      "type": "object",
+      "properties": {
+        "latestVersionCode": { "type": "integer" },
+        "latestVersionName": { "type": "string" },
+        "minSupportedVersionCode": { "type": "integer" },
+        "apkDownloadUrl": { "type": "string" },
+        "sha256Checksum": { "type": "string" },
+        "releaseNotesBn": { "type": "string" },
+        "releaseNotesEn": { "type": "string" },
+        "mandatoryUpdate": { "type": "boolean" },
+        "fileSizeBytes": { "type": "integer" },
+        "publishedByUid": { "type": "string" },
+        "publishedByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["latestVersionCode", "latestVersionName", "minSupportedVersionCode", "apkDownloadUrl", "sha256Checksum", "releaseNotesBn", "releaseNotesEn", "mandatoryUpdate", "fileSizeBytes", "publishedByUid", "publishedByName", "createdAt", "updatedAt"]
+    },
+    "AppBranding": {
+      "title": "AppBranding",
+      "description": "Admin-managed live app name, school name, logo image, and hero banner carousel slides.",
+      "type": "object",
+      "properties": {
+        "appNameBn": { "type": "string" },
+        "appNameEn": { "type": "string" },
+        "schoolNameBn": { "type": "string" },
+        "schoolNameEn": { "type": "string" },
+        "taglineBn": { "type": "string" },
+        "taglineEn": { "type": "string" },
+        "logoImageSource": { "type": "string" },
+        "heroImages": { "type": "array" },
+        "updatedByUid": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appNameBn", "appNameEn", "schoolNameBn", "schoolNameEn", "taglineBn", "taglineEn", "logoImageSource", "heroImages", "updatedByUid", "updatedAt"]
+    },
+    "SmcMemberRecord": {
+      "title": "SmcMemberRecord",
+      "description": "School Managing Committee (SMC) member directory record with gallery WebP avatar support.",
+      "type": "object",
+      "properties": {
+        "memberCode": { "type": "string" },
+        "fullName": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "designation": { "type": "string" },
+        "committeeCategory": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "termPeriod": { "type": "string" },
+        "occupationOrDetails": { "type": "string" },
+        "memberStatus": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberCode", "fullName", "designation", "committeeCategory", "memberStatus", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -1639,6 +1697,18 @@
     "/subject_teacher_assignments/{assignmentId}": {
       "schema": { "$ref": "#/entities/SubjectTeacherAssignment" },
       "description": "Subject teacher assignments mapped to subject and one or more classes."
+    },
+    "/app_releases/{releaseId}": {
+      "schema": { "$ref": "#/entities/AppRelease" },
+      "description": "Direct APK release manifests for in-app updates across all signed-in devices."
+    },
+    "/app_branding/{brandingId}": {
+      "schema": { "$ref": "#/entities/AppBranding" },
+      "description": "Live dynamic app name, school name, logo, and hero banner slides."
+    },
+    "/smc_members/{memberId}": {
+      "schema": { "$ref": "#/entities/SmcMemberRecord" },
+      "description": "School Managing Committee (SMC) member directory and profile photos."
     }
   }
 }

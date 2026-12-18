@@ -53,6 +53,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.model.SchoolUserProfile
+import com.example.ui.branding.DynamicHeroBannerSection
+import com.example.ui.branding.LocalAppBranding
+import com.example.ui.branding.UdbhashBrandImage
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.UdbhashAccentInk
@@ -71,6 +74,7 @@ import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
 import com.example.ui.theme.UdbhashSuccessGreen
 import com.example.ui.theme.UdbhashWhiteText
+import com.example.ui.theme.isBengali
 import com.example.ui.theme.localizedString
 import com.example.ui.theme.tr
 
@@ -88,6 +92,8 @@ fun SuperAdminDashboardScreen(
     showTopBar: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    val branding = LocalAppBranding.current
+    val bengali = isBengali()
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -106,8 +112,9 @@ fun SuperAdminDashboardScreen(
                                 color = UdbhashPureWhite,
                                 border = BorderStroke(1.dp, UdbhashCardBorder)
                             ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.udbhash_app_icon_1796696575306),
+                                UdbhashBrandImage(
+                                    imageSource = branding.logoImageSource,
+                                    fallbackRes = R.drawable.udbhash_app_icon_1796696575306,
                                     contentDescription = null,
                                     modifier = Modifier
                                         .fillMaxSize()
@@ -118,14 +125,14 @@ fun SuperAdminDashboardScreen(
                             }
                             Column {
                                 Text(
-                                    text = tr("উদ্ভাস — অ্যাডমিন", "UDBHASH — Admin"),
+                                    text = "${branding.resolvedAppName(bengali)} — ${tr("অ্যাডমিন", "Admin")}",
                                     fontFamily = BengaliFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
                                     color = UdbhashNavy
                                 )
                                 Text(
-                                    text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয় • কেন্দ্রীয় নিয়ন্ত্রণ", "Ujangram Secondary School • Central Control"),
+                                    text = "${branding.resolvedSchoolName(bengali)} • ${tr("কেন্দ্রীয় নিয়ন্ত্রণ", "Central Control")}",
                                     fontFamily = BengaliFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp,
@@ -162,6 +169,11 @@ fun SuperAdminDashboardScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (branding.heroImages.isNotEmpty()) {
+                item {
+                    DynamicHeroBannerSection(branding = branding)
+                }
+            }
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),

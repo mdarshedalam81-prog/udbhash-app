@@ -79,6 +79,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.DataStoreVoicePreferencesRepository
 import com.example.data.VoicePreferencesRepository
+import com.example.model.AppBrandingConfig
+import com.example.ui.branding.LocalAppBranding
+import com.example.ui.branding.UdbhashBrandImage
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.LocalIsDarkTheme
@@ -580,8 +583,10 @@ fun SplashScreen(
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.udbhash_launcher_foreground),
+                            val branding = LocalAppBranding.current
+                            UdbhashBrandImage(
+                                imageSource = branding.logoImageSource,
+                                fallbackRes = R.drawable.udbhash_launcher_foreground,
                                 contentDescription = stringResource(id = R.string.onboarding_logo_desc),
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
@@ -595,6 +600,17 @@ fun SplashScreen(
                 Spacer(modifier = Modifier.height(if (isCompactHeight) 22.dp else 30.dp))
 
                 // Brand Title Lockup: "উদ্ভাস" + subtle accent hairline + "UDBHASH"
+                val branding = LocalAppBranding.current
+                val displayBrandBn = branding.appNameBn.ifBlank { stringResource(id = R.string.splash_brand_bn) }
+                val displayBrandEn = branding.appNameEn.ifBlank { stringResource(id = R.string.splash_brand_en) }.uppercase()
+                val displayTagline = if (
+                    branding.taglineBn == AppBrandingConfig.DEFAULT_TAGLINE_BN &&
+                    branding.taglineEn == AppBrandingConfig.DEFAULT_TAGLINE_EN
+                ) {
+                    stringResource(id = R.string.splash_tagline)
+                } else {
+                    branding.resolvedTagline(com.example.ui.theme.isBengali())
+                }
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.graphicsLayer {
@@ -603,7 +619,7 @@ fun SplashScreen(
                     }
                 ) {
                     Text(
-                        text = stringResource(id = R.string.splash_brand_bn),
+                        text = displayBrandBn,
                         style = TextStyle(
                             fontFamily = BengaliFontFamily,
                             fontSize = bengaliTitleSize,
@@ -642,7 +658,7 @@ fun SplashScreen(
                     Spacer(modifier = Modifier.height(if (isCompactHeight) 10.dp else 12.dp))
 
                     Text(
-                        text = stringResource(id = R.string.splash_brand_en),
+                        text = displayBrandEn,
                         fontFamily = BrandDisplayFontFamily,
                         fontSize = englishTitleSize,
                         fontWeight = FontWeight.Bold,
@@ -656,9 +672,9 @@ fun SplashScreen(
 
                 Spacer(modifier = Modifier.height(if (isCompactHeight) 14.dp else 18.dp))
 
-                // Brand Tagline: "আলোর পথে, জ্ঞানের সাথে"
+                // Brand Tagline
                 Text(
-                    text = stringResource(id = R.string.splash_tagline),
+                    text = displayTagline,
                     fontFamily = BengaliFontFamily,
                     fontSize = taglineSize,
                     fontWeight = FontWeight.SemiBold,

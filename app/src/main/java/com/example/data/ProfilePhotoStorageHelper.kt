@@ -1,25 +1,29 @@
 package com.example.data
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
+import android.util.Base64
 import com.example.ui.theme.trStatic
-import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
-import com.google.firebase.storage.FirebaseStorage
-import com.google.firebase.storage.storage
-import com.google.firebase.storage.storageMetadata
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 
+/**
+ * Compresses gallery/camera photos picked via zero-permission Photo Picker or TakePicture
+ * into compact WebP data URLs (`data:image/webp;base64,...`) stored in Firestore so
+ * teacher, staff, and SMC member profile photos work without Firebase Storage / Blaze billing.
+ */
 class ProfilePhotoStorageHelper(
-    private val context: Context,
-    private val storageProvider: () -> FirebaseStorage = { Firebase.storage },
-    private val authProvider: () -> FirebaseAuth = { Firebase.auth }
+    private val context: Context
 ) {
     companion object {
-        const val MAX_PHOTO_BYTES = 5L * 1024 * 1024 // 5 MB
+        const val MAX_PHOTO_BYTES = 5L * 1024 * 1024 // 5 MB raw file sanity cap
+        const val MAX_ENCODED_DATA_URL_CHARS = 135_000 // ~98 KB WebP well within Firestore 150k char rule
+        private const val TARGET_AVATAR_MAX_DIM_PX = 256
         private val ALLOWED_MIME_TYPES = setOf("image/jpeg", "image/png", "image/webp")
 
         internal fun normalizeAllowedMimeType(rawMime: String?): String? {
@@ -30,101 +34,146 @@ class ProfilePhotoStorageHelper(
     }
 
     suspend fun uploadTeacherPhoto(teacherId: String, uri: Uri): Result<String> =
-        uploadProfilePhoto(
-            targetType = "teacher",
-            pathPrefix = "teachers/photos",
-            targetId = teacherId,
-            uri = uri
-        )
+        processValidatedAvatar(targetId = teacherId, uri = uri)
 
     suspend fun uploadStaffPhoto(staffId: String, uri: Uri): Result<String> =
-        uploadProfilePhoto(
-            targetType = "staff",
-            pathPrefix = "staff/photos",
-            targetId = staffId,
-            uri = uri
-        )
+        processValidatedAvatar(targetId = staffId, uri = uri)
 
-    private suspend fun uploadProfilePhoto(
-        targetType: String,
-        pathPrefix: String,
-        targetId: String,
-        uri: Uri
-    ): Result<String> = withContext(Dispatchers.IO) {
-        try {
-            val cleanId = targetId.trim()
-            if (cleanId.isEmpty() || cleanId.contains('/')) {
-                return@withContext Result.failure(
-                    IllegalArgumentException(
-                        trStatic("সঠিক আইডি পাওয়া যায়নি।", "A valid profile ID is required.")
-                    )
+    suspend fun uploadSmcMemberPhoto(memberId: String, uri: Uri): Result<String> =
+        processValidatedAvatar(targetId = memberId, uri = uri)
+
+    suspend fun compressAvatarFromGallery(uri: Uri): Result<String> =
+        compressUriToWebpDataUrl(uri)
+
+    private suspend fun processValidatedAvatar(targetId: String, uri: Uri): Result<String> {
+        val cleanId = targetId.trim()
+        if (cleanId.isEmpty() || cleanId.contains('/')) {
+            return Result.failure(
+                IllegalArgumentException(
+                    trStatic("সঠিক আইডি পাওয়া যায়নি।", "A valid profile ID is required.")
                 )
-            }
+            )
+        }
+        return compressUriToWebpDataUrl(uri)
+    }
 
-            val uid = authProvider().currentUser?.uid?.trim().orEmpty()
-            if (uid.isEmpty()) {
-                return@withContext Result.failure(
-                    IllegalStateException(
-                        trStatic("ছবি আপলোড করতে অনুগ্রহ করে লগইন করুন।", "Authentication required to upload photo.")
+    private suspend fun compressUriToWebpDataUrl(uri: Uri): Result<String> =
+        withContext(Dispatchers.IO) {
+            try {
+                val resolver = context.contentResolver
+                val rawMime = resolver.getType(uri)
+                if (!rawMime.isNullOrBlank() && normalizeAllowedMimeType(rawMime) == null && !rawMime.startsWith("image/", ignoreCase = true)) {
+                    return@withContext Result.failure(
+                        IllegalArgumentException(
+                            trStatic("শুধুমাত্র JPG, PNG বা WEBP ছবি ব্যবহার করা যাবে।", "Only JPG, PNG, or WEBP image files are allowed.")
+                        )
                     )
-                )
-            }
+                }
 
-            val resolver = context.contentResolver
-            val normalizedMime = normalizeAllowedMimeType(resolver.getType(uri))
-                ?: return@withContext Result.failure(
-                    IllegalArgumentException(
-                        trStatic("শুধুমাত্র JPG, PNG বা WEBP ছবি আপলোড করা যাবে।", "Only JPG, PNG, or WEBP image files are allowed.")
-                    )
-                )
-
-            var size = 0L
-            val inputStream = resolver.openInputStream(uri)
-                ?: return@withContext Result.failure(
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                resolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream, null, bounds)
+                } ?: return@withContext Result.failure(
                     IllegalArgumentException(
                         trStatic("নির্বাচিত ছবি ফাইলটি পড়া যায়নি।", "Selected image file could not be opened.")
                     )
                 )
 
-            inputStream.use { stream ->
-                val buffer = ByteArray(16 * 1024)
-                while (true) {
-                    val read = stream.read(buffer)
-                    if (read == -1) break
-                    size += read
-                    if (size > MAX_PHOTO_BYTES) break
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                    return@withContext Result.failure(
+                        IllegalArgumentException(
+                            trStatic("সঠিক ছবি ফাইল নির্বাচন করুন।", "Please choose a valid image file.")
+                        )
+                    )
                 }
-            }
 
-            if (size <= 0L) {
-                return@withContext Result.failure(
-                    IllegalArgumentException(
-                        trStatic("খালি ছবি আপলোড করা যাবে না।", "Selected image file is empty.")
+                val sampleSize = calculateInSampleSize(
+                    bounds.outWidth,
+                    bounds.outHeight,
+                    TARGET_AVATAR_MAX_DIM_PX,
+                    TARGET_AVATAR_MAX_DIM_PX
+                )
+                val decodeOpts = BitmapFactory.Options().apply {
+                    inSampleSize = sampleSize
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                }
+                val rawBitmap = resolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream, null, decodeOpts)
+                } ?: return@withContext Result.failure(
+                    IllegalStateException(
+                        trStatic("ছবিটি প্রক্রিয়াজাত করা যায়নি।", "Could not decode selected image.")
+                    )
+                )
+
+                val scaledBitmap = scaleBitmapToMaxDimension(rawBitmap, TARGET_AVATAR_MAX_DIM_PX)
+                if (scaledBitmap !== rawBitmap) {
+                    rawBitmap.recycle()
+                }
+
+                val compressFormat = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    Bitmap.CompressFormat.WEBP_LOSSY
+                } else {
+                    @Suppress("DEPRECATION")
+                    Bitmap.CompressFormat.WEBP
+                }
+
+                var finalDataUrl = ""
+                val qualities = intArrayOf(82, 68, 52, 38)
+                for (q in qualities) {
+                    val out = ByteArrayOutputStream()
+                    scaledBitmap.compress(compressFormat, q, out)
+                    val encoded = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                    val candidate = "data:image/webp;base64,$encoded"
+                    if (candidate.length <= MAX_ENCODED_DATA_URL_CHARS) {
+                        finalDataUrl = candidate
+                        break
+                    }
+                }
+                scaledBitmap.recycle()
+
+                if (finalDataUrl.isEmpty()) {
+                    return@withContext Result.failure(
+                        IllegalArgumentException(
+                            trStatic(
+                                "ছবিটি অতিরিক্ত বড়। অনুগ্রহ করে ছোট বা কম রেজোলিউশনের ছবি বেছে নিন।",
+                                "Image is too large even after compression. Please choose a smaller image."
+                            )
+                        )
+                    )
+                }
+
+                Result.success(finalDataUrl)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(
+                    IllegalStateException(
+                        trStatic("ছবি প্রক্রিয়াজাত করতে ব্যর্থ হয়েছে।", "Failed to process selected photo."),
+                        e
                     )
                 )
             }
-
-            if (size > MAX_PHOTO_BYTES) {
-                return@withContext Result.failure(
-                    IllegalArgumentException(
-                        trStatic("ছবির সাইজ ৫ মেগাবাইটের বেশি হতে পারবে না।", "Photo size cannot exceed 5 MB.")
-                    )
-                )
-            }
-
-            val metadata = storageMetadata {
-                contentType = normalizedMime
-                setCustomMetadata("uploadedByUid", uid)
-                setCustomMetadata("targetType", targetType)
-                setCustomMetadata("targetId", cleanId)
-            }
-
-            val storageRef = storageProvider().reference.child("$pathPrefix/$cleanId/profile.jpg")
-            storageRef.putFile(uri, metadata).await()
-            val downloadUrl = storageRef.downloadUrl.await().toString()
-            Result.success(downloadUrl)
-        } catch (e: Exception) {
-            Result.failure(e)
         }
+
+    private fun calculateInSampleSize(width: Int, height: Int, reqWidth: Int, reqHeight: Int): Int {
+        var inSampleSize = 1
+        if (height > reqHeight || width > reqWidth) {
+            val halfHeight = height / 2
+            val halfWidth = width / 2
+            while ((halfHeight / inSampleSize) >= reqHeight && (halfWidth / inSampleSize) >= reqWidth) {
+                inSampleSize *= 2
+            }
+        }
+        return inSampleSize.coerceAtLeast(1)
+    }
+
+    private fun scaleBitmapToMaxDimension(bitmap: Bitmap, maxDim: Int): Bitmap {
+        val w = bitmap.width
+        val h = bitmap.height
+        if (w <= maxDim && h <= maxDim) return bitmap
+        val ratio = minOf(maxDim.toFloat() / w.toFloat(), maxDim.toFloat() / h.toFloat())
+        val targetW = (w * ratio).toInt().coerceAtLeast(1)
+        val targetH = (h * ratio).toInt().coerceAtLeast(1)
+        return Bitmap.createScaledBitmap(bitmap, targetW, targetH, true)
     }
 }

@@ -78,6 +78,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.branding.LocalAppBranding
+import com.example.ui.branding.UdbhashBrandImage
 import com.example.ui.theme.ActiveThemeStatusBadge
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
@@ -214,6 +216,8 @@ private fun OnboardingTopBar(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val branding = LocalAppBranding.current
+            val bengali = com.example.ui.theme.isBengali()
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -226,8 +230,9 @@ private fun OnboardingTopBar(
                     border = BorderStroke(1.dp, UdbhashCardBorder),
                     shadowElevation = 2.dp
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.udbhash_app_icon_1796696575306),
+                    UdbhashBrandImage(
+                        imageSource = branding.logoImageSource,
+                        fallbackRes = R.drawable.udbhash_app_icon_1796696575306,
                         contentDescription = localizedString(id = R.string.onboarding_logo_desc),
                         modifier = Modifier
                             .fillMaxSize()
@@ -239,7 +244,7 @@ private fun OnboardingTopBar(
 
                 Column {
                     Text(
-                        text = tr("উদ্ভাস", "UDBHASH"),
+                        text = branding.resolvedAppName(bengali),
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
@@ -249,7 +254,7 @@ private fun OnboardingTopBar(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School"),
+                        text = branding.resolvedSchoolName(bengali),
                         fontFamily = BengaliFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.5.sp,
@@ -385,13 +390,15 @@ private fun OnboardingPageContent(
                             .padding(if (isUltraCompactHeight) 10.dp else 16.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Image(
-                            painter = painterResource(id = page.imageRes),
+                        val customHeroImage = LocalAppBranding.current.heroImages.getOrNull(pageIndex)?.imageSource.orEmpty()
+                        UdbhashBrandImage(
+                            imageSource = customHeroImage,
+                            fallbackRes = page.imageRes,
                             contentDescription = titleText,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(RoundedCornerShape(if (isUltraCompactHeight) 14.dp else 18.dp)),
-                            contentScale = ContentScale.Fit
+                            contentScale = if (customHeroImage.isNotBlank()) ContentScale.Crop else ContentScale.Fit
                         )
                     }
                 }

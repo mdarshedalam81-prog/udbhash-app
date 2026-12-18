@@ -35,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.SchoolUserProfile
+import com.example.ui.branding.DynamicHeroBannerSection
+import com.example.ui.branding.LocalAppBranding
 import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.BrandDisplayFontFamily
 import com.example.ui.theme.IconAmber
@@ -47,6 +49,7 @@ import com.example.ui.theme.UdbhashOnPrimary
 import com.example.ui.theme.UdbhashPureWhite
 import com.example.ui.theme.UdbhashRoyalBlue
 import com.example.ui.theme.UdbhashSlateText
+import com.example.ui.theme.isBengali
 import com.example.ui.theme.tr
 
 @Composable
@@ -58,9 +61,12 @@ fun SmcDashboardScreen(
     onOpenNotices: () -> Unit = {},
     onOpenClassTeachers: () -> Unit = {},
     onOpenSubjectTeachers: () -> Unit = {},
+    onOpenSmcMembers: () -> Unit = {},
     onOpenAiHub: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val branding = LocalAppBranding.current
+    val bengali = isBengali()
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
@@ -73,6 +79,11 @@ fun SmcDashboardScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (branding.heroImages.isNotEmpty()) {
+            item {
+                DynamicHeroBannerSection(branding = branding)
+            }
+        }
         item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -122,7 +133,7 @@ fun SmcDashboardScreen(
                                     color = UdbhashNavy
                                 )
                                 Text(
-                                    text = tr("উজানগ্রাম মাধ্যমিক বিদ্যালয়", "Ujangram Secondary School"),
+                                    text = branding.resolvedSchoolName(bengali),
                                     fontFamily = BengaliFontFamily,
                                     fontSize = 12.sp,
                                     color = UdbhashSlateText
@@ -291,6 +302,27 @@ fun SmcDashboardScreen(
                         color = UdbhashNavy
                     )
                 }
+            }
+        }
+
+        item {
+            OutlinedButton(
+                onClick = onOpenSmcMembers,
+                border = BorderStroke(1.dp, UdbhashCardBorder),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = UdbhashPureWhite),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("smc_dashboard_open_members_button")
+            ) {
+                Text(
+                    text = tr("এসএমসি সদস্যবৃন্দ ও ছবি তালিকা", "SMC Members & Photo Directory"),
+                    fontFamily = BengaliFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = UdbhashNavy
+                )
             }
         }
 
