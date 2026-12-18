@@ -138,8 +138,8 @@ jobs:
 
       - name: Build Debug APK with Auto-Incremented Version
         run: |
-          BUILD_CODE=$(( ${{ github.run_number }} + 2 ))
-          VERSION_NAME="1.1.${{ github.run_number }}"
+          BUILD_CODE=$(( ${{ github.run_number }} + 3 ))
+          VERSION_NAME="1.2.${{ github.run_number }}"
           echo "Building APK: versionCode=${BUILD_CODE}, versionName=${VERSION_NAME}"
           ./gradlew :app:assembleDebug -PversionCode=${BUILD_CODE} -PversionName="${VERSION_NAME}" --stacktrace
 

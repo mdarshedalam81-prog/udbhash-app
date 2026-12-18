@@ -59,26 +59,34 @@ jobs:
           if [ -f "./debug.keystore" ]; then
             echo "Found existing ./debug.keystore; skipping temporary keystore creation."
           else
-            if [ -z "${JAVA_HOME:-}" ] || [ ! -x "${JAVA_HOME}/bin/keytool" ]; then
-              echo "::error::keytool from the configured Java 17 installation was not found."
-              exit 1
+            if [ -f "./debug.keystore.base64" ]; then
+              base64 -d "./debug.keystore.base64" > ./debug.keystore || rm -f ./debug.keystore
             fi
-            echo "Creating temporary ./debug.keystore using Java 17 keytool..."
-            "${JAVA_HOME}/bin/keytool" -genkeypair \
-              -noprompt \
-              -keystore ./debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-            if [ ! -f "./debug.keystore" ]; then
+            if [ -s "./debug.keystore" ]; then
+              echo "Prepared temporary ./debug.keystore from repository base64 keystore."
+            else
+              rm -f ./debug.keystore
+              if [ -z "${JAVA_HOME:-}" ] || [ ! -x "${JAVA_HOME}/bin/keytool" ]; then
+                echo "::error::keytool from the configured Java 17 installation was not found."
+                exit 1
+              fi
+              echo "Creating temporary ./debug.keystore using Java 17 keytool..."
+              "${JAVA_HOME}/bin/keytool" -genkeypair \
+                -noprompt \
+                -keystore ./debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+            if [ ! -s "./debug.keystore" ]; then
               echo "::error::Failed to create temporary ./debug.keystore."
               exit 1
             fi
-            echo "Temporary ./debug.keystore created successfully."
+            echo "Temporary ./debug.keystore is ready."
           fi
 
       - name: Build debug APK

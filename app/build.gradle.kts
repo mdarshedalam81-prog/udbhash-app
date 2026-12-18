@@ -18,11 +18,11 @@ android {
     targetSdk = 36
     val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
     val vCode = (project.findProperty("versionCode") as? String)?.toIntOrNull()
-      ?: ciRunNumber?.let { it + 2 }
-      ?: 2
+      ?: ciRunNumber?.let { it + 3 }
+      ?: 3
     val vName = (project.findProperty("versionName") as? String)
-      ?: ciRunNumber?.let { "1.1.$it" }
-      ?: "1.1"
+      ?: ciRunNumber?.let { "1.2.$it" }
+      ?: "1.2"
     versionCode = vCode
     versionName = vName
 
