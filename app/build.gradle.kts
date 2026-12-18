@@ -16,8 +16,13 @@ android {
     applicationId = "com.aistudio.udbhash.kxmpzq"
     minSdk = 24
     targetSdk = 36
-    val vCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 2
-    val vName = (project.findProperty("versionName") as? String) ?: "1.1"
+    val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+    val vCode = (project.findProperty("versionCode") as? String)?.toIntOrNull()
+      ?: ciRunNumber?.let { it + 2 }
+      ?: 2
+    val vName = (project.findProperty("versionName") as? String)
+      ?: ciRunNumber?.let { "1.1.$it" }
+      ?: "1.1"
     versionCode = vCode
     versionName = vName
 
